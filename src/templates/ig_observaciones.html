@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ data.titulo }}</title>
+</head>
+
+<body>
+
+    <form action="{{ url_for('ig_observaciones') }}" method="get">
+        <select name="sheet" id="sheets">
+            {% for sheet in data.sheets %}
+            <option value="{{ loop.index0 }}" {% if loop.index0==data.selected_sheet %} selected {% endif %}>{{ sheet }}
+            </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">Ver hoja</button>
+    </form>
+
+    <table border="1">
+        <thead>
+            <tr>
+                <th>Numero de registro</th>
+                <th>Codigo de clasificacion</th>
+                <th>Nombre del expediente</th>
+                <th>Documentacion</th>
+                <th>Fecha Apertura</th>
+                <th>Fecha de cierre</th>
+                <th>PC AT</th>
+                <th>PC AC</th>
+                <th>Ubicacion</th>
+                <th>Observaciones</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for row in data.info %}
+            {% set i = loop.index0 %} {# índice de fila #}
+            <tr>
+                {% for col in row.values() %}
+                {% set j = loop.index0 %} {# índice de columna #}
+                <td {% if data.pins[i][j] %} style="background-color: yellow;" {% endif %}>{{ col }}</td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+
+    </table>
+</body>
+
+</html>

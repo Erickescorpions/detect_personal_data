@@ -38,16 +38,15 @@
         </thead>
 
         <tbody>
-            {% for row in data.info %}
-            {% set i = loop.index0 %} {# índice de fila #}
+            {% for row_index, row in data.info.items() %}
             <tr>
-                {% for col in row.values() %}
-                {% set j = loop.index0 %} {# índice de columna #}
-                <td {% if data.pins[i][j] %} style="background-color: yellow;" {% endif %}>{{ col }}</td>
+                {% for col_index, col_value in row.items() %}
+                <td>{{ col_value | safe }}</td>
                 {% endfor %}
             </tr>
             {% endfor %}
         </tbody>
+
 
     </table>
 </body>

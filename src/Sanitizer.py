@@ -8,10 +8,12 @@ class Sanitizer:
         if pd.isna(text):
             return text
         text = str(text).lower()
+        # eliminamos todos los saltos de linea y tabulaciones
+        text = text.replace("\n", " ").replace("\r", " ").replace("\t", " ")
+        # normalizamos los acentos
         text = unicodedata.normalize('NFKD', text)
         text = "".join([c for c in text if not unicodedata.combining(c)])
-        clean = "".join([c for c in text if c.isalnum() or c.isspace()])
-        return clean.strip()
+        return text.strip()
 
     @classmethod
     def clean_data(cls, df):

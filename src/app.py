@@ -85,7 +85,7 @@ def ig_observaciones():
                     for email in pins[row_idx][col_idx]['emails']:
                         cell_value = cell_value.replace(
                             email,
-                            f'<span style="background-color: purple;">{email}</span>'
+                            f'<span style="background-color: #e9c2ff;">{email}</span>'
                         )
 
             highlighted[row_idx][col_idx] = cell_value

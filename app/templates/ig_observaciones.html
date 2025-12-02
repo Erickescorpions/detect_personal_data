@@ -9,7 +9,7 @@
 </head>
 
 <body>
-    <form action="{{ url_for('ig_observaciones') }}" method="get">
+    <form action="{{ url_for('main.ig_observaciones') }}" method="get">
         <select name="sheet" id="sheets">
             {% for sheet in data.sheets %}
             <option value="{{ loop.index0 }}" {% if loop.index0==data.selected_sheet %} selected {% endif %}>{{ sheet }}

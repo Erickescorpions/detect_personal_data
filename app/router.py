@@ -1,18 +1,17 @@
 from flask import request
-from flask import Flask, render_template
-from IgExcelReader import IgExcelReader
-from Sanitizer import Sanitizer
-from PersonalDataDetector import PersonalDataDetector
+from flask import render_template, Blueprint
+from .IgExcelReader import IgExcelReader
+from .Sanitizer import Sanitizer
+from .PersonalDataDetector import PersonalDataDetector
 import os
 import pandas as pd
 
-# creamos una aplicacion
-app = Flask(__name__)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 EXCEL_PATH = os.path.join(BASE_DIR, 'file', 'FD_414_IG_2024_4o_trim.xlsm')
 
+main_bp = Blueprint('main', __name__)
 
-@app.route('/')
+@main_bp.route('/')
 def index():
     dataframes = IgExcelReader.read(EXCEL_PATH)
     cleaned_dataframes = {}
@@ -37,7 +36,7 @@ def index():
     return render_template('index.html', data=data)
 
 
-@app.route('/ig/observaciones')
+@main_bp.route('/ig/observaciones')
 def ig_observaciones():
     # obtenemos el nombre de la hoja que queremos ver
     req_sheet_idx = request.args.get('sheet', default=0, type=int)
@@ -99,7 +98,3 @@ def ig_observaciones():
     }
 
     return render_template('ig_observaciones.html', data=data)
-
-
-if __name__ == '__main__':
-    app.run(debug=True, port=5000)

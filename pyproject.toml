@@ -1,0 +1,13 @@
+[project]
+name = "detect_personal_data"
+version = "0.1.0"
+dependencies = [
+  "flask",
+  "pytest",
+  "pandas",
+  "openpyxl",
+  "spacy"
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

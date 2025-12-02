@@ -1,7 +1,6 @@
 import pandas as pd
 import unicodedata
 
-
 class Sanitizer:
     @classmethod
     def clean_text(cls, text):

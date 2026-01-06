@@ -8,35 +8,11 @@ import pandas as pd
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 EXCEL_PATH = os.path.join(BASE_DIR, 'file', 'FD_414_IG_2024_4o_trim.xlsm')
+# EXCEL_PATH = os.path.join(BASE_DIR, 'file', 'CL_616_IG_2025_1er_trim.xlsm')
 
 main_bp = Blueprint('main', __name__)
 
 @main_bp.route('/')
-def index():
-    dataframes = IgExcelReader.read(EXCEL_PATH)
-    cleaned_dataframes = {}
-
-    for sheet, df in dataframes.items():
-        cleaned_dataframes[sheet] = Sanitizer.clean_data(df)
-
-    detector = PersonalDataDetector()
-    for sheet, df in cleaned_dataframes.items():
-        pins = detector.detect_personal_data(df)
-        cleaned_dataframes[sheet] = {
-            "dataframe": df,
-            "pins": pins
-        }
-
-    data = {
-        'titulo': 'Home',
-        'info': cleaned_dataframes['1 SECRETARIA GENERAL']['dataframe'].to_dict(orient='records'),
-        'pins': cleaned_dataframes['1 SECRETARIA GENERAL']['pins']
-    }
-
-    return render_template('index.html', data=data)
-
-
-@main_bp.route('/ig/observaciones')
 def ig_observaciones():
     # obtenemos el nombre de la hoja que queremos ver
     req_sheet_idx = request.args.get('sheet', default=0, type=int)
@@ -48,53 +24,55 @@ def ig_observaciones():
         req_sheet_idx = 0
 
     # obtenemos la info de la hoja
-    dataframe = IgExcelReader.read_per_sheet(
-        EXCEL_PATH, sheet_names[req_sheet_idx])
-    cleaned_dataframe = Sanitizer.clean_data(dataframe)
-    detector = PersonalDataDetector()
-    pins = detector.detect_personal_data(cleaned_dataframe)
+    dataframe = IgExcelReader.read_per_sheet(EXCEL_PATH, sheet_names[req_sheet_idx])
 
-    print(pins)
-    highlighted = {}
+    info = {}
 
-    for row_idx, row in cleaned_dataframe.iterrows():
-        highlighted[row_idx] = {}
-        for col_idx, value in row.items():
-            # Convertimos a string y manejamos NaN
-            if pd.isna(value):
-                cell_value = ""
-            else:
-                cell_value = str(value)
+    if dataframe is not None:
+        cleaned_dataframe = Sanitizer.clean_data(dataframe)
+        detector = PersonalDataDetector()
+        pins = detector.detect_personal_data(cleaned_dataframe)
 
-            if pins.get(row_idx) and pins[row_idx].get(col_idx):
-                if pins[row_idx][col_idx].get('personal_names'):
-                    for name in pins[row_idx][col_idx]['personal_names']:
-                        cell_value = cell_value.replace(
-                            name,
-                            f'<span style="background-color: yellow;">{name}</span>'
-                        )
-                elif pins[row_idx][col_idx].get('filesystem_paths'):
-                    for path in pins[row_idx][col_idx]['filesystem_paths']:
-                        cell_value = cell_value.replace(
-                            path,
-                            f'<span style="background-color: orange;">{path}</span>'
-                        )
+        print(pins)
 
-                elif pins[row_idx][col_idx].get('emails'):
-                    for email in pins[row_idx][col_idx]['emails']:
-                        cell_value = cell_value.replace(
-                            email,
-                            f'<span style="background-color: #e9c2ff;">{email}</span>'
-                        )
+        for row_idx, row in cleaned_dataframe.iterrows():
+            info[row_idx] = {}
+            for col_idx, value in row.items():
+                # Convertimos a string y manejamos NaN
+                if pd.isna(value):
+                    cell_value = ""
+                else:
+                    cell_value = str(value)
 
-            highlighted[row_idx][col_idx] = cell_value
+                if pins.get(row_idx) and pins[row_idx].get(col_idx):
+                    if pins[row_idx][col_idx].get('personal_names'):
+                        for name in pins[row_idx][col_idx]['personal_names']:
+                            cell_value = cell_value.replace(
+                                name,
+                                f'<span style="background-color: yellow;">{name}</span>'
+                            )
+                    elif pins[row_idx][col_idx].get('filesystem_paths'):
+                        for path in pins[row_idx][col_idx]['filesystem_paths']:
+                            cell_value = cell_value.replace(
+                                path,
+                                f'<span style="background-color: orange;">{path}</span>'
+                            )
+
+                    elif pins[row_idx][col_idx].get('emails'):
+                        for email in pins[row_idx][col_idx]['emails']:
+                            cell_value = cell_value.replace(
+                                email,
+                                f'<span style="background-color: #e9c2ff;">{email}</span>'
+                            )
+
+                info[row_idx][col_idx] = cell_value
 
     # preparamos los datos para la plantilla
     data = {
         'title': 'IG Observaciones',
         'sheets': sheet_names,
         'selected_sheet': req_sheet_idx,
-        'info': highlighted,
+        'info': info,
     }
 
     return render_template('ig_observaciones.html', data=data)

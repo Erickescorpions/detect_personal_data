@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+
+<body>
+    <form action="{{ url_for('main.ubicacion_especifica') }}" method="get">
+        <select name="sheet" id="sheets">
+            {% for sheet in data.sheets %}
+            <option value="{{ loop.index0 }}" {% if loop.index0==data.selected_sheet %} selected {% endif %}>{{ sheet }}
+            </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">Ver hoja</button>
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Fila</th>
+                <th>Columna</th>
+                <th>Area</th>
+                <th>Soporte</th>
+                <th>Tipo de error</th>
+                <th>Razon</th>
+                <th>Sugerencia</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for o in observations %}
+            <tr class="table-danger">
+                <td>{{ o.row }}</td>
+                <td>{{ o.column }}</td>
+                <td>{{ o.area }}</td>
+                <td>{{ o.support }}</td>
+                <td>{{ o.violation_type }}</td>
+                <td>{{ o.reason }}</td>
+                <td>{{ o.suggestion }}</td>
+            </tr>
+            {% endfor %}
+
+        </tbody>
+    </table>
+</body>
+
+</html>

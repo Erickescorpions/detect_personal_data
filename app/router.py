@@ -1,16 +1,22 @@
-from flask import request
+from flask import request, abort
 from flask import render_template, Blueprint
 from .IgExcelReader import IgExcelReader
 from .Sanitizer import Sanitizer
 from .PersonalDataDetector import PersonalDataDetector
 import os
 import pandas as pd
+from .Parser import Parser
+from .SpecificLocationDetector import SpecificLocationDetector
+from .domain.observation_mapper import build_observations
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-EXCEL_PATH = os.path.join(BASE_DIR, 'file', 'FD_414_IG_2024_4o_trim.xlsm')
+EXCEL_PATH = os.path.join(BASE_DIR, 'file', 'CUAED_482_IG_2025_4o_trim.xlsm')
+#EXCEL_PATH = os.path.join(BASE_DIR, 'file', 'CUAED_482_IG_2025_4o_trim.xlsm')
+#EXCEL_PATH = os.path.join(BASE_DIR, 'file', 'CIALC_21105_IG_2025_4o_trim.xlsm')
 # EXCEL_PATH = os.path.join(BASE_DIR, 'file', 'CL_616_IG_2025_1er_trim.xlsm')
 
 main_bp = Blueprint('main', __name__)
+
 
 @main_bp.route('/')
 def ig_observaciones():
@@ -24,7 +30,8 @@ def ig_observaciones():
         req_sheet_idx = 0
 
     # obtenemos la info de la hoja
-    dataframe = IgExcelReader.read_per_sheet(EXCEL_PATH, sheet_names[req_sheet_idx])
+    dataframe = IgExcelReader.read_per_sheet(
+        EXCEL_PATH, sheet_names[req_sheet_idx])
 
     info = {}
 
@@ -76,3 +83,53 @@ def ig_observaciones():
     }
 
     return render_template('ig_observaciones.html', data=data)
+
+
+@main_bp.route('/ubicacion-especifica')
+def detect_specific_information():
+    # obtenemos el nombre de la hoja que queremos ver
+    req_sheet_idx = request.args.get('sheet', default=0, type=int)
+
+    # obtenemos los nombres de las hojas
+    sheet_names = IgExcelReader.get_sheet_names(EXCEL_PATH)
+
+    if req_sheet_idx < 0 or req_sheet_idx >= len(sheet_names):
+        req_sheet_idx = 0
+
+    # obtenemos la info de   la hoja
+    dataframe = IgExcelReader.read_per_sheet(
+        EXCEL_PATH, sheet_names[req_sheet_idx])
+
+    detector = SpecificLocationDetector()
+    observations = []
+
+    if dataframe is not None:
+        cleaned_dataframe = Sanitizer.clean_data(dataframe)
+        personal_data_cols = 8
+
+        for row_idx, row in cleaned_dataframe.iterrows():
+            value = row.get(personal_data_cols)
+
+            if not value:
+                continue
+
+            parsed = Parser.parse(str(value))
+            area = parsed["area"]
+            supports = parsed["supports"]
+
+            violations_result  = detector.check_text(supports)
+
+            if violations_result["violations"]:
+                obs = build_observations(
+                    row_idx=row_idx,
+                    column_idx=personal_data_cols,
+                    area=area,
+                    violations_result=violations_result
+                )
+                observations.extend(obs)
+
+
+    return render_template(
+        "ig_especifica.html",
+        observations=observations
+    )

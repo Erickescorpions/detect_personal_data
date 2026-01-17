@@ -1,4 +1,4 @@
-from flask import request, abort
+from flask import request, abort, jsonify
 from flask import render_template, Blueprint
 from .IgExcelReader import IgExcelReader
 from .Sanitizer import Sanitizer
@@ -14,6 +14,14 @@ EXCEL_PATH = os.path.join(BASE_DIR, 'file', 'CUAED_482_IG_2025_4o_trim.xlsm')
 #EXCEL_PATH = os.path.join(BASE_DIR, 'file', 'CUAED_482_IG_2025_4o_trim.xlsm')
 #EXCEL_PATH = os.path.join(BASE_DIR, 'file', 'CIALC_21105_IG_2025_4o_trim.xlsm')
 # EXCEL_PATH = os.path.join(BASE_DIR, 'file', 'CL_616_IG_2025_1er_trim.xlsm')
+
+from sentence_transformers import SentenceTransformer, util
+
+def initialize_model():
+    model = SentenceTransformer('sentence-transformers/allMiniLM-L6-v2')
+    return model
+
+model = initialize_model()
 
 main_bp = Blueprint('main', __name__)
 
@@ -92,6 +100,8 @@ def detect_specific_information():
 
     # obtenemos los nombres de las hojas
     sheet_names = IgExcelReader.get_sheet_names(EXCEL_PATH)
+    # obtenemos la lista de areas
+    catalog_areas = IgExcelReader.get_metadata_information(EXCEL_PATH)["catalog_areas"]
 
     if req_sheet_idx < 0 or req_sheet_idx >= len(sheet_names):
         req_sheet_idx = 0
@@ -103,6 +113,8 @@ def detect_specific_information():
     detector = SpecificLocationDetector()
     observations = []
 
+    parser = Parser(model)
+
     if dataframe is not None:
         cleaned_dataframe = Sanitizer.clean_data(dataframe)
         personal_data_cols = 8
@@ -113,7 +125,8 @@ def detect_specific_information():
             if not value:
                 continue
 
-            parsed = Parser.parse(str(value))
+        
+            parsed = Parser.parse(str(value), catalog_areas)
             area = parsed["area"]
             supports = parsed["supports"]
 
@@ -123,13 +136,22 @@ def detect_specific_information():
                 obs = build_observations(
                     row_idx=row_idx,
                     column_idx=personal_data_cols,
-                    area=area,
+                    area=area, 
                     violations_result=violations_result
                 )
                 observations.extend(obs)
 
+    data = {
+        "sheets": sheet_names
+    }
 
     return render_template(
         "ig_especifica.html",
+        data=data,
         observations=observations
     )
+
+@main_bp.route('/test')
+def test():
+    result = IgExcelReader.get_metadata_information(EXCEL_PATH)
+    return jsonify(result)

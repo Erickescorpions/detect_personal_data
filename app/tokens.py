@@ -1,6 +1,6 @@
 
 SEPARATORS = [',', '/', '\\']
-VALID_LOCATION_KEYWORDS = [
+VALID_SUPPORTS_KEYWORDS = [
     "ARCHIVERO",
     "ANAQUEL",
     "REPISA",

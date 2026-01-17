@@ -1,47 +1,45 @@
 import re
 
-from .tokens import SEPARATORS, VALID_LOCATION_KEYWORDS
+from .tokens import SEPARATORS, VALID_SUPPORTS_KEYWORDS
 import re
+import difflib
+from sentence_transformers import SentenceTransformer, util
+
 
 class Parser:
 
+    def __init__(self, model):
+        self.model = model
+
     @staticmethod
-    def parse(text: str):
+    def parse(text: str, catalog_areas=[]):
         tokens = re.split('|'.join(map(re.escape, SEPARATORS)), text)
         tokens = [token.strip() for token in tokens if token.strip()]
+        print(tokens)
 
-        normalized = ' '.join(tokens)
+        area_found = None
+        index_found = -1
 
-        found_locations = []
-        for keyword in VALID_LOCATION_KEYWORDS:
-            pattern = r'\b' + re.escape(keyword) + r'\b'
-            for match in re.finditer(pattern, normalized, re.IGNORECASE):
-                found_locations.append((match.start(), match.end(), keyword))
+        # paso 1: localizar el area
+        # de los tokens buscamos si alguno es un area del catalogo
+        for i, token in enumerate(tokens):
+            for area in catalog_areas:
+                ratio = difflib.SequenceMatcher(
+                    None, token.upper(), area.upper()).ratio()
+                if ratio > 0.8:
+                    area_found = area
+                    index_found = i
+                    break
 
-        if not found_locations:
-            return {
-                "area": normalized.strip(),
-                "supports": {}
-            }
+        if area_found:
+            area = area_found
+            del tokens[index_found]
 
-        found_locations.sort(key=lambda x: x[0])
+        # paso 2: buscar todos los tipos de soporte disponibles
+        for support in VALID_SUPPORTS_KEYWORDS:
+            
 
-        first_start = found_locations[0][0]
-        area = normalized[:first_start].strip()
-
-        # recolectar soportes únicos, en orden
-        supports = {}
-        for index, (start, _, keyword) in enumerate(found_locations):
-            next_support_start = found_locations[index + 1][0] if index + 1 < len(found_locations) else len(normalized)
-            support_type = keyword
-            support_raw_text = normalized[start:next_support_start].strip()
-            if support_type not in supports:
-                supports[support_type] = support_raw_text
-
-        return {
-            "area": area,
-            "supports": supports
-        }
+        return None
 
 
 if __name__ == "__main__":

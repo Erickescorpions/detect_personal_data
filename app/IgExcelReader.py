@@ -1,5 +1,11 @@
 import openpyxl as px
 import pandas as pd
+import unicodedata
+
+def normalize(text: str) -> str:
+    text = text.strip().upper()
+    text = unicodedata.normalize('NFKD', text)
+    return "".join(c for c in text if not unicodedata.combining(c))
 
 
 class IgExcelReader:
@@ -73,5 +79,46 @@ class IgExcelReader:
             return df
         except FileNotFoundError as e:
             print("The specified Excel file was not found.", e)
+        except Exception as e:
+            print("An error occurred:", e)
+
+    @staticmethod
+    def get_metadata_information(file_path: str):
+        try:
+            catalog_areas = []
+            workbook = px.load_workbook(file_path)
+
+            for sheet_name in workbook.sheetnames:
+                if sheet_name in {"cat", "TA"}:
+                    continue
+
+                ws = workbook[sheet_name]
+
+                # Buscamos la fila donde esté el encabezado "Área"
+                for i in range(1, 12):
+                    raw_value = ws[f"A{i}"].value
+                    if not raw_value:
+                        continue
+
+                    value = normalize(raw_value)
+
+                    if value.startswith("AREA PRODUCTORA"):
+                        # buscamos el valor de la columna desde la fila C
+                        for j in range(0, 10):
+                            letter = chr(ord('B') + j)
+                            col_value = ws[f"{letter}{i}"].value
+                            if col_value:
+                                col_value = normalize(col_value)
+                                catalog_areas.append(col_value.strip())
+                                break
+
+            print("Catalog areas found:", catalog_areas)
+
+            return {
+                "catalog_areas": list(catalog_areas)
+            }
+
+        except FileNotFoundError as e:
+            print("The specified Excel file was not found", e)
         except Exception as e:
             print("An error occurred:", e)

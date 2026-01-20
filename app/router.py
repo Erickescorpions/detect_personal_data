@@ -8,6 +8,7 @@ import pandas as pd
 from .Parser import Parser
 from .SpecificLocationDetector import SpecificLocationDetector
 from .domain.observation_mapper import build_observations
+from .tokens import VALID_SUPPORTS_KEYWORDS
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 EXCEL_PATH = os.path.join(BASE_DIR, 'file', 'CUAED_482_IG_2025_4o_trim.xlsm')
@@ -18,7 +19,7 @@ EXCEL_PATH = os.path.join(BASE_DIR, 'file', 'CUAED_482_IG_2025_4o_trim.xlsm')
 from sentence_transformers import SentenceTransformer, util
 
 def initialize_model():
-    model = SentenceTransformer('sentence-transformers/allMiniLM-L6-v2')
+    model = SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')
     return model
 
 model = initialize_model()

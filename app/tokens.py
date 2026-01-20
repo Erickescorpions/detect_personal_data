@@ -1,34 +1,54 @@
 
 SEPARATORS = [',', '/', '\\']
-VALID_SUPPORTS_KEYWORDS = [
-    "ARCHIVERO",
-    "ANAQUEL",
-    "REPISA",
-    "LIBRERO",
-    "CREDENZA",
 
-    "ESCRITORIO",
-    "EQUIPO DE COMPUTO",
-    "COMPUTADORA",
-    "LAPTOP",
-    "SERVIDOR",
-    "DISCO DURO",
-    "SISTEMA",
-    "CORREO ELECTRÓNICO",
-    "PÁGINA WEB",
-    "SERVICIO DE ALMACENAMIENTO EN LA NUBE"
-]
+class SupportCatalog:
 
+    CANONICAL = {
+        "ARCHIVERO": "FISICO",
+        "ANAQUEL": "FISICO",
+        "REPISA": "FISICO",
+        "LIBRERO": "FISICO",
+        "ESCRITORIO": "FISICO",
 
+        "SERVIDOR": "DIGITAL",
+        "EQUIPO DE COMPUTO": "DIGITAL",
+        "DISCO DURO": "DIGITAL",
+        "SISTEMA": "DIGITAL",
+        "CORREO ELECTRÓNICO": "DIGITAL",
+        "PÁGINA WEB": "DIGITAL",
+        "SERVICIO DE ALMACENAMIENTO EN LA NUBE": "DIGITAL",
+    }
+
+    ALIASES = {
+        "COMPUTADORA": "EQUIPO DE COMPUTO",
+        "LAPTOP": "EQUIPO DE COMPUTO",
+        "PC": "EQUIPO DE COMPUTO",
+        "DRIVE": "SERVICIO DE ALMACENAMIENTO EN LA NUBE",
+        "DROPBOX": "SERVICIO DE ALMACENAMIENTO EN LA NUBE",
+        "NEXTCLOUD": "SERVICIO DE ALMACENAMIENTO EN LA NUBE",
+        "CREDENZA": "ARCHIVERO",
+    }
+
+    @classmethod
+    def normalize(cls, support: str) -> str:
+        support = support.upper()
+        return cls.ALIASES.get(support, support)
+
+    @classmethod
+    def type(cls, support: str) -> str:
+        canonical = cls.normalize(support)
+        return cls.CANONICAL.get(canonical, "DESCONOCIDO")
+
+VALID_SUPPORTS_KEYWORDS = list(SupportCatalog.CANONICAL.keys())
 
 class SupportType:
 
     supports = {
-        "ARCHIVERO": "FISICA",
-        "ANAQUEL": "FISICA",
-        "REPISA": "FISICA",
-        "LIBRERO": "FISICA",
-        "CREDENZA": "FISICA",
+        "ARCHIVERO": "FISICO",
+        "ANAQUEL": "FISICO",
+        "REPISA": "FISICO",
+        "LIBRERO": "FISICO",
+        "CREDENZA": "FISICO",
 
         "ESCRITORIO": "DIGITAL",
         "EQUIPO DE COMPUTO": "DIGITAL",

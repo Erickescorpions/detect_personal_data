@@ -1,0 +1,78 @@
+from app.Parser import Parser
+from sentence_transformers import SentenceTransformer, util
+
+
+def normalize_supports(supports):
+    return {
+        (s["canonical"], s["category"], s["raw"])
+        for s in supports
+    }
+
+
+def test_parse():
+    """
+    GIVEN a sentence transformer model
+    GIVEN a text with specific location from IG
+    WHEN the location format is detected:
+        NOMBRE DEL AREA PRODUCTORA,
+        SOPORTE PERMITIDO 1,
+        SOPORTE PERMITIDO 2
+    THEN expected to have specific tokens
+    """
+    model = SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')
+    parser = Parser(model)
+    raw_text = "DEPARTAMENTO DE INFORMATICA, SERVIDOR CENTRAL / ARCHIVERO PRINCIPAL"
+    areas_catalog = ['SECRETARIA GENERAL', 'DEPARTAMENTO DE INFORMATICA']
+    result = parser.parse(raw_text, areas_catalog)
+
+    expected = {
+        'area': 'DEPARTAMENTO DE INFORMATICA',
+        'supports': [
+            {
+                "canonical": "SERVIDOR",
+                "category": "DIGITAL",
+                "raw": "SERVIDOR CENTRAL"
+            },
+            {
+                "canonical": "ARCHIVERO",
+                "category": "FISICO",
+                "raw": "ARCHIVERO PRINCIPAL"
+            }
+        ]
+    }
+
+    assert expected['area'] == result['area']
+    assert normalize_supports(expected["supports"]) == normalize_supports(result["supports"])
+
+
+
+def test_parse_large_description_location():
+    model = SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')
+    parser = Parser(model)
+    raw_text = "EN LA SECRETARIA GENERAL , AREA SECRETARIAL, SOBRE LA REPISA CON NÚMERO DE RESGUARDO 02425095. EL COMPLEMENTO ELECTRONICO SE ENCUENTRA LOCALIZADO EN LA MISMA UBICACIÓN, EN COMPUTADORA DELL SIN NÚMERO DE SERIE UNAM."
+    areas_catalog = ['SECRETARIA GENERAL', 'DEPARTAMENTO DE INFORMATICA']
+    result = parser.parse(raw_text, areas_catalog)
+
+    expected = {
+        'area': 'SECRETARIA GENERAL',
+        'supports': [
+            {
+                "canonical": "REPISA",
+                "category": "FISICO",
+                "raw": "SOBRE LA REPISA CON NÚMERO DE RESGUARDO 02425095",
+            },
+            {
+                "canonical": "COMPUTADORA",
+                "category": "DIGITAL",
+                "raw": "EN COMPUTADORA DELL SIN NÚMERO DE SERIE UNAM"
+            },
+        ],
+        'analysis_fragments': [
+            'AREA SECRETARIAL', 'EL COMPLEMENTO ELECTRONICO SE ENCUENTRA LOCALIZADO EN LA MISMA UBICACIÓN'
+        ]
+
+    }
+
+    assert expected['area'] == result['area']
+    assert normalize_supports(expected["supports"]) == normalize_supports(result["supports"])
+

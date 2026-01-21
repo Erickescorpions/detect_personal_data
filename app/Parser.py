@@ -3,14 +3,8 @@ import re
 from .tokens import SEPARATORS, VALID_SUPPORTS_KEYWORDS, SupportCatalog
 import re
 import difflib
-from sentence_transformers import SentenceTransformer, util
-
 
 class Parser:
-
-    def __init__(self, model: SentenceTransformer):
-        self.model = model
-
     def _detect_area(self, tokens=[], catalog_areas=[]) -> tuple[int, str]:
         if catalog_areas == []:
             return -1, ""
@@ -42,6 +36,8 @@ class Parser:
         supports = []
         analysis_fragments = []
 
+        print(VALID_SUPPORTS_KEYWORDS)
+
         for token in tokens:
             found_support = None
 
@@ -51,7 +47,7 @@ class Parser:
                     break
 
             if found_support:
-                canonical = SupportCatalog.normalize(found_support)
+                canonical = found_support
                 category = SupportCatalog.type(canonical)
 
                 supports.append({

@@ -1,16 +1,30 @@
 
 SEPARATORS = [',', '/', '\\', '.']
+PC_BRANDS = [
+    "DELL", "HP", "HEWLETT PACKARD", "LENOVO", "ACER", "ASUS",
+    "TOSHIBA", "APPLE", "SAMSUNG", "MSI", "IBM", "COMPAQ",
+    "HUAWEI", "SONY", "FUJITSU", "PANASONIC", "LG",
+    "GATEWAY", "ALIENWARE", "RAZER", "VAIO", "MICROSOFT"
+]
 
 class SupportCatalog:
-
     CANONICAL = {
         "ARCHIVERO": "FISICO",
         "ANAQUEL": "FISICO",
         "REPISA": "FISICO",
         "LIBRERO": "FISICO",
         "ESCRITORIO": "FISICO",
+        "CAJON": "FISICO",
+        "GAVETA": "FISICO",
+        "ARMARIO": "FISICO",
+        "ESTANTE": "FISICO",
+        "ESCRITORIO": "FISICO",
+        "CREDENZA": "FISICO",
 
         "SERVIDOR": "DIGITAL",
+        "COMPUTADORA": "DIGITAL",
+        "LAPTOP": "DIGITAL",
+        "PC": "DIGITAL",
         "EQUIPO DE COMPUTO": "DIGITAL",
         "DISCO DURO": "DIGITAL",
         "SISTEMA": "DIGITAL",
@@ -40,37 +54,3 @@ class SupportCatalog:
         return cls.CANONICAL.get(canonical, "DESCONOCIDO")
 
 VALID_SUPPORTS_KEYWORDS = list(SupportCatalog.CANONICAL.keys())
-
-class SupportType:
-
-    supports = {
-        "ARCHIVERO": "FISICO",
-        "ANAQUEL": "FISICO",
-        "REPISA": "FISICO",
-        "LIBRERO": "FISICO",
-        "CREDENZA": "FISICO",
-
-        "ESCRITORIO": "DIGITAL",
-        "EQUIPO DE COMPUTO": "DIGITAL",
-        "COMPUTADORA": "DIGITAL",
-        "LAPTOP": "DIGITAL",
-        "SERVIDOR": "DIGITAL",
-        "DISCO DURO": "DIGITAL",
-        "SISTEMA": "DIGITAL",
-        "CORREO ELECTRÓNICO": "DIGITAL",
-        "PÁGINA WEB": "DIGITAL",
-        "SERVICIO DE ALMACENAMIENTO EN LA NUBE": "DIGITAL"
-    }
-
-
-    @classmethod
-    def type(cls, support):
-        return cls.supports.get(support, "DESCONOCIDO")
-
-
-PC_BRANDS = [
-    "DELL", "HP", "HEWLETT PACKARD", "LENOVO", "ACER", "ASUS",
-    "TOSHIBA", "APPLE", "SAMSUNG", "MSI", "IBM", "COMPAQ",
-    "HUAWEI", "SONY", "FUJITSU", "PANASONIC", "LG",
-    "GATEWAY", "ALIENWARE", "RAZER", "VAIO", "MICROSOFT"
-]

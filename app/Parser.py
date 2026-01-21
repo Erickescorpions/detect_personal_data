@@ -33,7 +33,7 @@ class Parser:
         tokens = [token.strip() for token in tokens if token.strip()]
 
         # Detectamos el area productora
-        area_idx, area = self._detect_area(tokens, catalog_areas)
+        area_idx, area = self._detect_area(tokens, catalog_areas) 
 
         if area_idx != -1:
             del tokens[area_idx]
@@ -41,27 +41,27 @@ class Parser:
         # Buscamos si en los tokens hay similitud con los soportes
         supports = []
         analysis_fragments = []
-        # TODO: colocar carga de embeddings al arrancar la app o guardarlos en bd
-        embeddings = self.model.encode(
-            VALID_SUPPORTS_KEYWORDS, convert_to_tensor=True)
 
         for token in tokens:
-            # vemos que coincida con el model
-            query_embedding = self.model.encode(token, convert_to_tensor=True)
-            cosine_scores = util.cos_sim(query_embedding, embeddings)[0]
-            best_idx = int(cosine_scores.argmax())
+            found_support = None
 
-            if cosine_scores[best_idx] > 0.8:
-                canonical_support = VALID_SUPPORTS_KEYWORDS[best_idx]
-                category = SupportCatalog.type(canonical_support)
+            for keyword in VALID_SUPPORTS_KEYWORDS:
+                if keyword in token:
+                    found_support = keyword
+                    break
+
+            if found_support:
+                canonical = SupportCatalog.normalize(found_support)
+                category = SupportCatalog.type(canonical)
 
                 supports.append({
-                    "canonical": canonical_support,
+                    "canonical": canonical,
                     "category": category,
                     "raw": token
                 })
             else:
                 analysis_fragments.append(token)
+
 
         # construimos la salida
         result['area'] = area

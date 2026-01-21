@@ -1,5 +1,5 @@
 
-SEPARATORS = [',', '/', '\\']
+SEPARATORS = [',', '/', '\\', '.']
 
 class SupportCatalog:
 

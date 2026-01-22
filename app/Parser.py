@@ -37,25 +37,38 @@ class Parser:
         analysis_fragments = []
 
         for token in tokens:
-            found_support = None
+            found_supports = []
 
             for keyword in VALID_SUPPORTS_KEYWORDS:
-                if keyword in token:
-                    found_support = keyword
-                    break
+                idx = token.find(keyword)
+                if idx != -1:
+                    found_supports.append({
+                        "keyword": keyword,
+                        "start": idx
+                    })
 
-            if found_support:
-                canonical = SupportCatalog.normalize(found_support)
-                category = SupportCatalog.type(canonical)
+            found_supports.sort(key=lambda x: x["start"])
 
-                supports.append({
-                    "canonical": canonical,
-                    "category": category,
-                    "raw": token
-                })
+            if found_supports:
+                for i, found_support in enumerate(found_supports):
+                    canonical = SupportCatalog.normalize(found_support["keyword"])
+                    category = SupportCatalog.type(canonical)
+                    start = found_support["start"]
+
+                    if i + 1 < len(found_supports):
+                        end = found_supports[i + 1]["start"]
+                    else:
+                        end = len(token)
+
+                    raw = token[start:end].strip()
+
+                    supports.append({
+                        "canonical": canonical,
+                        "category": category,
+                        "raw": raw
+                    })
             else:
                 analysis_fragments.append(token)
-
 
         # construimos la salida
         result['area'] = area

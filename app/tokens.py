@@ -1,5 +1,5 @@
 
-SEPARATORS = [',', '/', '\\', '.']
+SEPARATORS = [',', '/', '\\']
 PC_BRANDS = [
     "DELL", "HP", "HEWLETT PACKARD", "LENOVO", "ACER", "ASUS",
     "TOSHIBA", "APPLE", "SAMSUNG", "MSI", "IBM", "COMPAQ",

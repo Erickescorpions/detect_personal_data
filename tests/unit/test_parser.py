@@ -55,16 +55,16 @@ def test_parse_large_description_location():
             {
                 "canonical": "REPISA",
                 "category": "FISICO",
-                "raw": "SOBRE LA REPISA CON NÚMERO DE RESGUARDO 02425095",
+                "raw": "REPISA CON NÚMERO DE RESGUARDO 02425095. EL COMPLEMENTO ELECTRONICO SE ENCUENTRA LOCALIZADO EN LA MISMA UBICACIÓN",
             },
             {
                 "canonical": "EQUIPO DE COMPUTO",
                 "category": "DIGITAL",
-                "raw": "EN COMPUTADORA DELL SIN NÚMERO DE SERIE UNAM"
+                "raw": "COMPUTADORA DELL SIN NÚMERO DE SERIE UNAM."
             },
         ],
         'analysis_fragments': [
-            'AREA SECRETARIAL', 'EL COMPLEMENTO ELECTRONICO SE ENCUENTRA LOCALIZADO EN LA MISMA UBICACIÓN'
+            'AREA SECRETARIAL'
         ]
 
     }
@@ -83,7 +83,7 @@ def test_parse_cloud_location():
             {
                 "canonical": "DRIVE",
                 "category": "DIGITAL",
-                "raw": "EN DRIVE EN https://drive.google.com/drive/folders/1234567890"
+                "raw": "DRIVE EN https://drive.google.com/drive/folders/1234567890"
             }
         ]
     }

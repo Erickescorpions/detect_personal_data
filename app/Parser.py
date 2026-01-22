@@ -36,8 +36,6 @@ class Parser:
         supports = []
         analysis_fragments = []
 
-        print(VALID_SUPPORTS_KEYWORDS)
-
         for token in tokens:
             found_support = None
 
@@ -47,7 +45,7 @@ class Parser:
                     break
 
             if found_support:
-                canonical = found_support
+                canonical = SupportCatalog.normalize(found_support)
                 category = SupportCatalog.type(canonical)
 
                 supports.append({

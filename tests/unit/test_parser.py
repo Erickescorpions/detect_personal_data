@@ -58,7 +58,7 @@ def test_parse_large_description_location():
                 "raw": "SOBRE LA REPISA CON NÚMERO DE RESGUARDO 02425095",
             },
             {
-                "canonical": "COMPUTADORA",
+                "canonical": "EQUIPO DE COMPUTO",
                 "category": "DIGITAL",
                 "raw": "EN COMPUTADORA DELL SIN NÚMERO DE SERIE UNAM"
             },
@@ -71,3 +71,19 @@ def test_parse_large_description_location():
 
     assert expected['area'] == result['area']
     assert normalize_supports(expected["supports"]) == normalize_supports(result["supports"])
+
+def test_parse_cloud_location():
+    parser = Parser()
+    raw_text = "EN DRIVE EN https://drive.google.com/drive/folders/1234567890"
+    result = parser.parse(raw_text)
+
+    expected = {
+        'area': None,
+        'supports': [
+            {
+                "canonical": "DRIVE",
+                "category": "DIGITAL",
+                "raw": "EN DRIVE EN https://drive.google.com/drive/folders/1234567890"
+            }
+        ]
+    }

@@ -1,11 +1,9 @@
 import re
-from .tokens import SupportType, PC_BRANDS
+from .tokens import PC_BRANDS, FURNITURE, FURNITURE_DESCRIPTORS, SPATIAL_INDICATORS, CLOUD_KEYWORDS, PATH_PATTERNS
 
 
 class Violation:
     UBICACION_ESPECIFICA = "UBICACION_ESPECIFICA"
-    IDENTIFICADOR_INTERNO = "IDENTIFICADOR_INTERNO"
-    EQUIPO_ESPECIFICO = "EQUIPO_ESPECIFICO"
     DATOS_PERSONALES = "DATOS_PERSONALES"
 
 
@@ -22,69 +20,75 @@ class SpecificLocationDetector:
         upper = text.upper()
         return any(brand in upper for brand in PC_BRANDS)
 
-    def check_text(self, tokens: dict):
-        violations = set()
-        details = {}
+    def detect_furniture_description(self, text: str) -> bool:
+        lower = text.lower()
+        has_furniture = any(f in lower for f in FURNITURE)
+        has_descriptor = any(d in lower for d in FURNITURE_DESCRIPTORS)
+        return has_furniture and has_descriptor
 
-        for support, text in tokens.items():
-            support_violations = []
-            support_type = SupportType.type(support)
+    def detect_spatial_location(self, text: str) -> bool:
+        lower = text.lower()
+        return any(ind in lower for ind in SPATIAL_INDICATORS)
 
-            if self.detect_numbers(text):
-                violations.add(Violation.IDENTIFICADOR_INTERNO)
-                support_violations.append({
-                    "type": Violation.IDENTIFICADOR_INTERNO,
-                    "reason": "Se detectó un número identificador",
-                    "suggestion": "Eliminar números de inventario o resguardo",
-                    "match": re.findall(r'\b\d+\b', text)
-                })
+    def detect_cloud_or_paths(self, text: str) -> bool:
+        lower = text.lower()
+        if any(c in lower for c in CLOUD_KEYWORDS):
+            return True
+        return any(re.search(p, text) for p in PATH_PATTERNS)
 
-            if self.detect_emails(text):
-                violations.add(Violation.DATOS_PERSONALES)
-                support_violations.append({
-                    "type": Violation.DATOS_PERSONALES,
-                    "reason": "Se detectó un correo electrónico",
-                    "suggestion": "Eliminar datos personales",
-                    "match": re.findall(r'@[A-Za-z0-9.-]+', text)
-                })
+    def check_support(self, support: dict) -> str | None:
+        """
+        Evalúa un soporte archivístico individual para detectar violaciones
+        relacionadas con la descripción de su ubicación.
 
-            if support_type == "DIGITAL" and self.detect_computer_names(text):
-                violations.add(Violation.EQUIPO_ESPECIFICO)
-                support_violations.append({
-                    "type": Violation.EQUIPO_ESPECIFICO,
-                    "reason": "Se detectó marca de equipo de cómputo",
-                    "suggestion": "Usar denominación genérica",
-                    "match": [b for b in PC_BRANDS if b in text.upper()]
-                })
+        La función analiza el texto original del soporte ("raw") y su categoría
+        ("FISICO" o "DIGITAL"), aplicando reglas explícitas para identificar
+        descripciones que permitan localizar el soporte de manera específica,
+        como números de inventario, marcas de equipo, muebles detallados,
+        rutas, URLs o servicios en la nube.
 
-            if support_violations:
-                details[support] = support_violations
+        Parameters
+        ----------
+        support : dict
+            Soporte normalizado generado por el parser, con las claves:
+            - canonical (str)
+            - category (str)
+            - raw (str)
 
-        return {
-            "violations": list(violations),
-            "details": details
-        }
+        Returns
+        -------
+        str | None
+            Retorna Violation.UBICACION_ESPECIFICA, Violation.DATOS_PERSONALES
+            o None si no se detecta ninguna violación.
+        """
 
+        raw = support.get("raw", "")
+        category = support.get("category")
 
+        if not raw:
+            return None
 
-def test_detector_identifica_violaciones():
-    tokens = {
-        "REPISA": "REPISA CON NUMERO DE RESGUARDO 02425095",
-        "COMPUTADORA": "COMPUTADORA DELL SIN NUMERO DE SERIE"
-    }
+        # Números (inventario, serie, resguardo)
+        if self.detect_numbers(raw):
+            return Violation.UBICACION_ESPECIFICA
 
-    detector = SpecificLocationDetector()
-    result = detector.check_text(tokens)
-    print(result)
+        # DIGITAL
+        if category == "DIGITAL":
+            if self.detect_computer_names(raw):
+                return Violation.UBICACION_ESPECIFICA
 
-    assert Violation.IDENTIFICADOR_INTERNO in result["violations"]
-    assert Violation.EQUIPO_ESPECIFICO in result["violations"]
+            if self.detect_emails(raw):
+                return Violation.DATOS_PERSONALES
 
+            if self.detect_cloud_or_paths(raw):
+                return Violation.UBICACION_ESPECIFICA
 
-if __name__ == "__main__":
-    test_detector_identifica_violaciones()
-    tokens = {
-        'SERVIDOR': 'SERVIDOR CENTRAL', 'ARCHIVERO': 'ARCHIVERO PRINCIPAL'}
-    detector = SpecificLocationDetector()
-    result = detector.check_text(tokens)
-    print(result)
+        # FISICO
+        if category == "FISICO":
+            if self.detect_furniture_description(raw):
+                return Violation.UBICACION_ESPECIFICA
+
+            if self.detect_spatial_location(raw):
+                return Violation.UBICACION_ESPECIFICA
+
+        return None

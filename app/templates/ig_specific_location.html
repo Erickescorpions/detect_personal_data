@@ -5,12 +5,17 @@
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ data.title }}</title>
+    <title>{{ data.titulo }}</title>
+    <style>
+        .mark {
+            background-color: yellow;
+        }
+    </style>
 </head>
 
 <body>
     <form action="{{ url_for('main.ubicacion_especifica') }}" method="get">
-        <select name="sheet" id="sheets">
+        <select name="sheet" id="sheets" value="{{ data.selected_sheet }}">
             {% for sheet in data.sheets %}
             <option value="{{ loop.index0 }}" {% if loop.index0==data.selected_sheet %} selected {% endif %}>{{ sheet }}
             </option>
@@ -39,14 +44,12 @@
         <tbody>
             {% for row_index, row in data.info.items() %}
             <tr>
-                {% for col_index, col_value in row.items() %}
-                <td>{{ col_value | safe }}</td>
+                {% for col_index, col in row.items() %}
+                <td {% if col['has_specific_location'] %} class="mark" {% endif %}>{{ col['data'] }}</td>
                 {% endfor %}
             </tr>
             {% endfor %}
         </tbody>
-
-
     </table>
 </body>
 

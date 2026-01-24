@@ -1,4 +1,4 @@
-from app import create_app, initialize_model
+from app import create_app
 import os
 from dotenv import load_dotenv
 
@@ -12,4 +12,3 @@ config_map = {
 }
 
 app = create_app(config_map.get(env, 'config.DevelopmentConfig'))
-model = initialize_model()

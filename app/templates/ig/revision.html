@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Revisión IG{% endblock %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/upload_file.css' )}}">
+{% endblock %}
+
+
+{% block content %}
+
+<div class="container upload-page text-center">
+    <h1>Detector de ubicacion especifica</h1>
+    <p>Esta herramienta te permitira realizar una revision preliminar en busqueda de ubicacion especifica en tu IG</p>
+
+    <div class="box">
+        <form action="{{ url_for('main.analize') }}" enctype="multipart/form-data" class="form upload-form" method="post">
+            <label for="file">Sube el archivo en excel que deseas analizar</label>
+            <input type="file" name="file" id="file"
+                accept=".xls, .xlsx, .xlsm, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+            <button type="submit">Submit</button>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

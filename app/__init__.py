@@ -1,8 +1,15 @@
 from flask import Flask
+from pathlib import Path
 from .router import main_bp
 
 def create_app(config_class="config.DevelopmentConfig"):
-    app = Flask(__name__)
+    app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(config_class)
-    app.register_blueprint(main_bp, url_prefix='/')
+
+    upload_path = Path(app.instance_path) / "uploads"
+    upload_path.mkdir(parents=True, exist_ok=True)
+
+    app.config["UPLOAD_FOLDER"] = upload_path
+
+    app.register_blueprint(main_bp, url_prefix="/")
     return app

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Revisor de Instrumentos Archivísticos ACA-UNAM">
+    <title>{% block title %}Herramienta de Validación de Instrumentos Archivísticos ACA-UNAM{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    {% block css %}{% endblock %}
+</head>
+
+<body>
+    <header class="header">
+        Herramienta de Validación de Instrumentos Archivísticos
+    </header>
+
+    <main class="content">
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <footer class="footer">
+        Made with ❤️ by Erick Vazquez
+    </footer>
+</body>
+
+</html>

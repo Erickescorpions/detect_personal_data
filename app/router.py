@@ -219,6 +219,8 @@ def analize():
 
     for sheet in sheet_names:
         dataframe = IgExcelReader.read_per_sheet(file_path, sheet)
+        if dataframe is None:
+            continue
         cleaned_dataframe = Sanitizer.clean_data(dataframe)
         info = {}
         personal_data_cols = 8
@@ -254,11 +256,21 @@ def analize():
             has_violation = False
             for support in parsed_data['supports']:
                 violation = detector.check_support(support)
-
+                
                 # Si encontramos cualquier violación, marcamos la celda
                 if violation is not None:
                     has_violation = True
                     break
+
+            if has_violation == False:
+                # Verificamos en el texto que no tiene soporte
+                for analysis_fragments in parsed_data['analysis_fragments']:
+                    violation = detector.check_fragment(analysis_fragments)
+                    
+                    # Si encontramos cualquier violación, marcamos la celda
+                    if violation is not None:
+                        has_violation = True
+                        break
 
             # Si hay violación, marcamos toda la celda con fondo amarillo
             if has_violation:
@@ -272,12 +284,14 @@ def analize():
                                fill_type='solid')
     workbook = px.load_workbook(file_path, keep_vba=True)
     for sheet in sheet_names:
+        if sheet not in all_info:
+            continue
         info = all_info[sheet]
         book = workbook[sheet]
         for row_idx, row in info.items():
             location = row.get(personal_data_cols)
             if location and location.get('has_specific_location'):
-                cell = book.cell(row=row_idx + 14, column=9)
+                cell = book.cell(row=row_idx + 14 + 1, column=9)
                 cell.fill = relleno_amarillo
 
     workbook.save(filename="test.xlsm")
@@ -285,3 +299,7 @@ def analize():
     return jsonify({
         "message": "Ready"
     })
+
+@main_bp.route('/home')
+def home():
+    return render_template('home.html')

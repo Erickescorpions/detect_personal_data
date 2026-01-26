@@ -92,3 +92,35 @@ class SpecificLocationDetector:
                 return Violation.UBICACION_ESPECIFICA
 
         return None
+
+    def check_fragment(self, fragment: str) -> str | None:
+        """
+        Evalúa un fragmento de texto para detectar violaciones
+        relacionadas con la descripción de su ubicación.
+
+        Parameters
+        ----------
+        fragment : str
+            Fragmento de texto normalizado generado por el parser:
+    
+        Returns
+        -------
+        str | None
+            Retorna Violation.UBICACION_ESPECIFICA, Violation.DATOS_PERSONALES
+            o None si no se detecta ninguna violación.
+        """
+
+        # Al no saber la categoria, hacemos pruebas de todo
+        if self.detect_numbers(fragment):
+            return Violation.UBICACION_ESPECIFICA
+        if self.detect_computer_names(fragment):
+            return Violation.UBICACION_ESPECIFICA
+        if self.detect_emails(fragment):
+            return Violation.DATOS_PERSONALES
+        if self.detect_cloud_or_paths(fragment):
+            return Violation.UBICACION_ESPECIFICA
+        if self.detect_furniture_description(fragment):
+            return Violation.UBICACION_ESPECIFICA
+        if self.detect_spatial_location(fragment):
+            return Violation.UBICACION_ESPECIFICA
+        return None

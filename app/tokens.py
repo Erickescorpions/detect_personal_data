@@ -7,55 +7,73 @@ PC_BRANDS = [
     "GATEWAY", "ALIENWARE", "RAZER", "VAIO", "MICROSOFT"
 ]
 
-FURNITURE = [
-    "ARCHIVERO", "GAVETA", "CAJON", "CAJON",
-    "ESTANTE", "LOCKER", "GABINETE", "MUEBLE"
-]
-
-FURNITURE_DESCRIPTORS = [
-    "METALICO", "METALICO", "MADERA", "GRIS",
-    "NEGRO", "BLANCO", "PESADO", "GRANDE", "CHICO"
-]
-
-SPATIAL_INDICATORS = [
-    "PISO", "PLANTA", "EDIFICIO", "ALA",
-    "OFICINA", "NIVEL", "PASILLO"
-]
-
 CLOUD_KEYWORDS = [
-    "DRIVE", "GOOGLE DRIVE", "ONEDRIVE",
-    "DROPBOX", "NUBE", "CLOUD", "OWN CLOUD"
+    "DRIVE", "GOOGLE DRIVE", "ONEDRIVE", "DROPBOX", "NUBE", "CLOUD", "OWN CLOUD", "NEXTCLOUD"
 ]
 
 PATH_PATTERNS = [
     r"[A-Z]:\\",        # Windows
-    r"/[A-Za-z0-9_/]+", # Linux / Unix
+    r"/[A-Za-z0-9_/]+",  # Linux / Unix
     r"https?://"
+]
+
+FURNITURE = [
+    "ANAQUEL", "ARCHIVERO", "ARMARIO", "CAJA", "CAJON", "CREDENZA", "CUBICULO",
+    "ESCRITORIO", "ESTANTE", "GAVETA", "LIBRERO", "LOCKER", "REPISA"
+]
+
+FURNITURE_DESCRIPTORS = [
+    # materiales
+    "METALICO", "MADERA", "PLASTICO",
+    # colores
+    "GRIS", "NEGRO", "BLANCO", "ROJO", "AZUL", "VERDE", "AMARILLO",
+    "ANARANJADO", "CAFE", "COLORIDO", "CLARO", "OSCURO"
+    # tamaños y pesos
+    "PESADO", "GRANDE", "MEDIANO", "CHICO", "PEQUEÑO", "LIGERO",
+]
+
+SPATIAL_INDICATORS = [
+    # lugares comunes
+    "SALA", "CUARTO", "BODEGA", "ARCHIVO", "PISO", "PLANTA", 
+    "EDIFICIO", "ALA", "OFICINA", "NIVEL", "PASILLO",
+
+    # preposiciones y adverbios de lugar
+    "DENTRO", "FUERA", "ARRIBA", "ABAJO", "SOBRE", "BAJO",
+    "AL LADO", "CERCANO", "LEJOS", "DELANTE", "DETRAS", "ENTRE"
 ]
 
 
 class SupportCatalog:
     CANONICAL = {
-        "ARCHIVERO": "FISICO",
         "ANAQUEL": "FISICO",
-        "REPISA": "FISICO",
-        "LIBRERO": "FISICO",
-        "ESCRITORIO": "FISICO",
-        "CAJON": "FISICO",
-        "GAVETA": "FISICO",
+        "ARCHIVERO": "FISICO",
         "ARMARIO": "FISICO",
-        "ESTANTE": "FISICO",
-        "ESCRITORIO": "FISICO",
+        "CAJA": "FISICO",
+        "CAJON": "FISICO",
         "CREDENZA": "FISICO",
+        "CUBICULO": "FISICO",
+        "ESCRITORIO": "FISICO",
+        "ESTANTE": "FISICO",
+        "GAVETA": "FISICO",
+        "LIBRERO": "FISICO",
+        "LOCKER": "FISICO",
+        "REPISA": "FISICO",
 
-        "SERVIDOR": "DIGITAL",
+        
         "COMPUTADORA": "DIGITAL",
-        "LAPTOP": "DIGITAL",
-        "PC": "DIGITAL",
-        "EQUIPO DE COMPUTO": "DIGITAL",
         "DISCO DURO": "DIGITAL",
+        "DISCO SOLIDO": "DIGITAL",
+        "EQUIPO DE COMPUTO": "DIGITAL",
+        "LAPTOP": "DIGITAL",
+        "MEMORIA USB": "DIGITAL",
+        "PC": "DIGITAL",
+        "SERVIDOR": "DIGITAL",
+        "SSD": "DIGITAL",
+        "USB": "DIGITAL",
+
         "SISTEMA": "DIGITAL",
         "CORREO ELECTRONICO": "DIGITAL",
+        "EMAIL": "DIGITAL",
         "PAGINA WEB": "DIGITAL",
         "SERVICIO DE ALMACENAMIENTO EN LA NUBE": "DIGITAL",
         "DRIVE": "DIGITAL",
@@ -67,11 +85,10 @@ class SupportCatalog:
         "GOOGLE DRIVE": "DIGITAL",
         "GOOGLE": "DIGITAL",
         "GOOGLE CLOUD": "DIGITAL",
+        "NEXTCLOUD": "DIGITAL",
     }
 
     ALIASES = {
-        "CREDENZA": "ARCHIVERO",
-
         "COMPUTADORA": "EQUIPO DE COMPUTO",
         "LAPTOP": "EQUIPO DE COMPUTO",
         "PC": "EQUIPO DE COMPUTO",
@@ -95,5 +112,5 @@ class SupportCatalog:
         canonical = cls.normalize(support)
         return cls.CANONICAL.get(canonical, "DESCONOCIDO")
 
-VALID_SUPPORTS_KEYWORDS = list(SupportCatalog.CANONICAL.keys())
 
+VALID_SUPPORTS_KEYWORDS = list(SupportCatalog.CANONICAL.keys())

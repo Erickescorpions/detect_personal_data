@@ -10,11 +10,19 @@
 {% block content %}
 
 <div class="container upload-page text-center">
-    <h1>Detector de ubicacion especifica</h1>
-    <p>Esta herramienta te permitira realizar una revision preliminar en busqueda de ubicacion especifica en tu IG</p>
+    <h1>Validación de Inventario General</h1>
+    <div class="info-institucional">
+        <p>Ingresa el archivo de tu inventario general que deseas analizar y, revisa y corrige los errores detectados.
+        </p>
+        <p>Esta herramienta únicamente identifica si se ingresó alguna ubicación específica.</p>
+        <p>No se asegura la detección de todas las ubicaciones específicas, por lo que se recomienda una revisión manual
+            posterior.</p>
+    </div>
+
 
     <div class="box">
-        <form action="{{ url_for('main.analize') }}" enctype="multipart/form-data" class="form upload-form" method="post">
+        <form action="{{ url_for('main.analize') }}" enctype="multipart/form-data" class="form upload-form"
+            method="post">
             <label for="file">Sube el archivo en excel que deseas analizar</label>
             <input type="file" name="file" id="file"
                 accept=".xls, .xlsx, .xlsm, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">

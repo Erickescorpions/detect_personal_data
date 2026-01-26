@@ -181,3 +181,10 @@ nav a:hover {
     margin-inline: auto;
     padding-inline: clamp(16px, 4vw, 32px);
 }
+
+.footer-text {
+    color: #6b7280;
+    font-size: 0.9rem;
+    text-align: center;
+    
+}

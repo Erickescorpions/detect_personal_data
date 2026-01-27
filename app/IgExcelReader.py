@@ -1,3 +1,4 @@
+from openpyxl.worksheet.worksheet import Worksheet
 import openpyxl as px
 import pandas as pd
 import unicodedata
@@ -11,10 +12,9 @@ def normalize(text: str) -> str:
 class IgExcelReader:
 
     @staticmethod
-    def get_sheet_names(file_path: str) -> list[str]:
+    def get_sheet_names(workbook: px.Workbook) -> list[str]:
         sheet_names = []
         try:
-            workbook = px.load_workbook(file_path)
             sheet_names = workbook.sheetnames
 
             # quitamos las hojas que no nos interesan
@@ -24,8 +24,6 @@ class IgExcelReader:
                 sheet_names.remove('TA')
 
             return sheet_names
-        except FileNotFoundError as e:
-            raise Exception("The specified Excel file was not found.")
         except Exception as e:
             raise Exception("An error occurred: " + str(e))
 
@@ -68,12 +66,10 @@ class IgExcelReader:
             print("An error occurred:", e)
 
     @staticmethod
-    def read_per_sheet(file_path: str, sheet_name: str) -> pd.DataFrame:
+    def read_per_sheet(sheet: Worksheet, file_path: str) -> pd.DataFrame:
         try:
-            workbook = px.load_workbook(file_path)
-            ws = workbook[sheet_name]
-            rows_count = ws.max_row - 14 - 12
-
+            rows_count = sheet.max_row - 14 - 12
+            sheet_name = sheet.title
             df = pd.read_excel(file_path, sheet_name=sheet_name, skiprows=14,
                                nrows=rows_count, header=None)
             return df
@@ -83,10 +79,9 @@ class IgExcelReader:
             print("An error occurred:", e)
 
     @staticmethod
-    def get_metadata_information(file_path: str):
+    def get_area_catalog(workbook: px.Workbook) -> list[str]:
         try:
-            catalog_areas = []
-            workbook = px.load_workbook(file_path)
+            area_catalog = []
 
             for sheet_name in workbook.sheetnames:
                 if sheet_name in {"cat", "TA"}:
@@ -94,7 +89,6 @@ class IgExcelReader:
 
                 ws = workbook[sheet_name]
 
-                # Buscamos la fila donde esté el encabezado "Área"
                 for i in range(1, 12):
                     raw_value = ws[f"A{i}"].value
                     if not raw_value:
@@ -109,16 +103,9 @@ class IgExcelReader:
                             col_value = ws[f"{letter}{i}"].value
                             if col_value:
                                 col_value = normalize(col_value)
-                                catalog_areas.append(col_value.strip())
+                                area_catalog.append(col_value.strip())
                                 break
 
-            print("Catalog areas found:", catalog_areas)
-
-            return {
-                "catalog_areas": list(catalog_areas)
-            }
-
-        except FileNotFoundError as e:
-            print("The specified Excel file was not found", e)
+            return area_catalog
         except Exception as e:
             print("An error occurred:", e)

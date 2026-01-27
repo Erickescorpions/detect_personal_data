@@ -7,13 +7,15 @@
     <meta name="description" content="Revisor de Instrumentos Archivísticos ACA-UNAM">
     <title>{% block title %}Herramienta de Validación de Instrumentos Archivísticos ACA-UNAM{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
+
     {% block css %}{% endblock %}
 </head>
 
 <body>
     <header class="header">
         <div class="header-content">
-            <img src="{{ url_for('static', filename='images/aca_unam_logo.png') }}" alt="ACA-UNAM Logo" class="logo">
+            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo Herramienta de Validación de Instrumentos Archivísticos ACA-UNAM" class="logo">
             <h1>
                 Herramienta de Validación de Instrumentos Archivísticos
             </h1>
@@ -24,6 +26,7 @@
             <a href="#">Revisión IG</a>
             <a href="#">Revision GAD</a>
         </nav>
+        <img src="{{ url_for('static', filename='images/aca_unam_logo.png') }}" alt="ACA-UNAM Logo" class="logo-aca">
     </header>
 
     <main class="content">

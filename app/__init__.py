@@ -1,6 +1,7 @@
 from flask import Flask
 from pathlib import Path
 from .router import main_bp
+from app.logging.logger import setup_logger
 
 def create_app(config_class="config.DevelopmentConfig"):
     app = Flask(__name__, instance_relative_config=True)
@@ -16,4 +17,9 @@ def create_app(config_class="config.DevelopmentConfig"):
     app.config["TEMP_FOLDER"] = temp_path
 
     app.register_blueprint(main_bp, url_prefix="/")
+
+    # Configuración del logger
+    log_dir = Path( app.instance_path) / "logs"
+    setup_logger(log_dir)
+
     return app

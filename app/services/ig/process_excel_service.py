@@ -1,17 +1,20 @@
-from app.models.File import ExcelFile
 from app.IgExcelReader import IgExcelReader
-from app.Sanitizer import Sanitizer
+from app.jobs.job_store import update_job
+from app.models.File import ExcelFile
 from app.Parser import Parser
-import pandas as pd
+from app.Sanitizer import Sanitizer
 from app.SpecificLocationDetector import SpecificLocationDetector
 from openpyxl.styles import PatternFill
-from app.jobs.job_store import update_job
 import os
+import pandas as pd
+
+import logging
+logger = logging.getLogger(__name__)
 
 
 def process_excel(job_id, file_path, filename, temp_folder):
     try:
-        print("Iniciando proceso para el job:", job_id)
+        logger.info("Iniciando proceso para el job: %s", job_id)
         excel_instance = ExcelFile(file_path)
         workbook = excel_instance.get_workbook()
 
@@ -104,8 +107,8 @@ def process_excel(job_id, file_path, filename, temp_folder):
         excel_instance.save_workbook(file_path_output)
 
         update_job(job_id, status="done", output=file_path_output)
-        print("Proceso terminado para el job:", job_id)
+        logger.info("Proceso terminado para el job: %s", job_id)
 
     except Exception as e:
         update_job(job_id, status="error", error=str(e))
-        print("Error en el proceso del job:", job_id, "Error:", str(e))
+        logger.error("Error en el proceso del job: %s, Error: %s", job_id, str(e))

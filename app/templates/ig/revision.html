@@ -12,7 +12,7 @@
 <div class="container upload-page text-center">
     <h1>Validación de Inventario General</h1>
     <div class="box">
-        <form action="{{ url_for('main.analize') }}" enctype="multipart/form-data" class="form upload-form"
+        <form enctype="multipart/form-data" class="form upload-form"
             method="post">
             <label for="file">Sube el archivo en excel que deseas analizar</label>
             <input type="file" name="file" id="file"
@@ -29,4 +29,41 @@
     </div>
 </div>
 
+{% endblock %}
+
+{% block js %}
+<script>
+
+document.addEventListener("DOMContentLoaded", function() {
+    const form = document.querySelector(".upload-form");
+    form.addEventListener("submit", function(event) {
+        event.preventDefault();
+
+        const formData = new FormData(form);
+
+        fetch("/ig/analize", {
+            method: "POST",
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            const jobId = data.job_id;
+            checkStatus(jobId);
+        });
+    });
+});
+
+function checkStatus(jobId) {
+    fetch(`/ig/status/${jobId}`)
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === "done") {
+                console.log("Redirigiendo a la descarga...");
+                window.location.href = `/ig/download/${jobId}`;
+            } else if (data.status === "processing") {
+                setTimeout(() => checkStatus(jobId), 2000);
+            }
+        });
+}
+</script>
 {% endblock %}

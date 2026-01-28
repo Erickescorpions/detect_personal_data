@@ -1,22 +1,103 @@
-from sentence_transformers import SentenceTransformer, util
-from flask import request, abort, jsonify, current_app
+from flask import request, abort, jsonify, current_app, send_file
 from werkzeug.utils import secure_filename
 from flask import render_template, Blueprint
-from .IgExcelReader import IgExcelReader
-from .Sanitizer import Sanitizer
-from .PersonalDataDetector import PersonalDataDetector
+# Para generar job id
+import uuid
+import threading
 import os
-import pandas as pd
-from .Parser import Parser
-from .SpecificLocationDetector import SpecificLocationDetector
-import openpyxl as px
-from openpyxl.styles import PatternFill
-from .models.File import ExcelFile
+from app.services.ig.process_excel_service import process_excel
+from app.jobs.job_store import create_job, get_job
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 EXCEL_PATH = os.path.join(BASE_DIR, 'file', 'CUAED_482_IG_2025_4o_trim.xlsm')
 
 main_bp = Blueprint('main', __name__)
+
+
+
+@main_bp.route('/ig/ubicacion-especifica')
+def specific_location_ig():
+    return render_template("ig/revision.html")
+
+
+ALLOWED_EXTENSIONS = ['xlsx', 'xlsm']
+
+
+def allowed_file(filename):
+    return '.' in filename and \
+        filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+@main_bp.route('/ig/analize', methods=['POST'])
+def analize():
+
+    if 'file' not in request.files:
+        return jsonify({
+            'error': 'No se adjunto un archivo para analizar'
+        })
+
+    file = request.files['file']
+    if file.filename == '':
+        return jsonify({
+            'error': 'No se selecciono un archivo valido'
+        })
+
+    if not allowed_file(file.filename):
+        return jsonify({
+            'error': 'No es una extension valida, se requiere: ' + ", ".join(ALLOWED_EXTENSIONS)
+        })
+
+    job_id = str(uuid.uuid4())
+    create_job(job_id)
+
+    # guardamos el archivo provisionalmente
+    filename = secure_filename(file.filename)
+    file_path = os.path.join(current_app.config['UPLOAD_FOLDER'], filename)
+    os.makedirs(current_app.config['UPLOAD_FOLDER'], exist_ok=True)
+    file.save(file_path)
+
+    temp_folder = current_app.config['TEMP_FOLDER']
+    os.makedirs(temp_folder, exist_ok=True)
+
+    thread = threading.Thread(
+        target=process_excel,
+        args=(job_id, file_path, filename, temp_folder)
+    )
+    thread.start()
+
+    return jsonify({
+        "job_id": job_id
+    })
+
+
+@main_bp.route('/ig/status/<job_id>')
+def job_status(job_id):
+    job = get_job(job_id)
+
+    if not job:
+        return jsonify({"error": "Job no encontrado"}), 404
+
+    return jsonify({
+        "status": job["status"]
+    })
+
+
+@main_bp.route('/ig/download/<job_id>')
+def download(job_id):
+    job = get_job(job_id)
+
+    if not job or job["status"] != "done":
+        return jsonify({"error": "Archivo no disponible"}), 404
+
+    return send_file(
+        job["output"],
+        as_attachment=True
+    )
+
+
+@main_bp.route('/home')
+def home():
+    return render_template('home.html')
+
 
 # @main_bp.route('/')
 # def ig_observaciones():
@@ -161,145 +242,3 @@ main_bp = Blueprint('main', __name__)
 #     }
 
 #     return render_template('ig_specific_location.html', data=data)
-
-
-@main_bp.route('/ig/ubicacion-especifica')
-def specific_location_ig():
-    return render_template("ig/revision.html")
-
-
-ALLOWED_EXTENSIONS = ['xlsx', 'xlsm']
-
-
-def allowed_file(filename):
-    return '.' in filename and \
-        filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
-
-
-@main_bp.route('/ig/analize', methods=['POST'])
-def analize():
-
-    if 'file' not in request.files:
-        return jsonify({
-            'error': 'No se adjunto un archivo para analizar'
-        })
-
-    file = request.files['file']
-    if file.filename == '':
-        return jsonify({
-            'error': 'No se selecciono un archivo valido'
-        })
-
-    if not allowed_file(file.filename):
-        return jsonify({
-            'error': 'No es una extension valida, se requiere: ' + ", ".join(ALLOWED_EXTENSIONS)
-        })
-
-    # guardamos el archivo provisionalmente
-    filename = secure_filename(file.filename)
-    file_path = os.path.join(current_app.config['UPLOAD_FOLDER'], filename)
-    os.makedirs(current_app.config['UPLOAD_FOLDER'], exist_ok=True)
-    file.save(file_path)
-
-    try:
-        excel_instance = ExcelFile(file_path)
-        workbook = excel_instance.get_workbook()
-    except Exception as e:
-        return jsonify({
-            'error': 'Error loading Excel file: ' + str(e)
-        })
-    
-    sheet_names = IgExcelReader.get_sheet_names(workbook)
-    catalog_areas = IgExcelReader.get_area_catalog(workbook)
-
-    all_info = {}
-
-    for sheet_name in sheet_names:
-        sheet = excel_instance.get_sheet_by_name(sheet_name)
-        dataframe = IgExcelReader.read_per_sheet(sheet, file_path)
-
-        if dataframe is None:
-            continue
-
-        cleaned_dataframe = Sanitizer.clean_data(dataframe)
-        info = {}
-        personal_data_cols = 8
-
-        # Inicializamos el diccionario info con todas las celdas del dataframe
-        for row_idx, row in cleaned_dataframe.iterrows():
-            info[row_idx] = {}
-            for col_idx, value in row.items():
-                # Convertimos a string y manejamos NaN
-                if pd.isna(value):
-                    cell_value = ""
-                else:
-                    cell_value = str(value)
-                info[row_idx][col_idx] = {
-                    'data': cell_value,
-                    'has_specific_location': False
-                }
-
-        # Detectamos violaciones (cualquier tipo)
-        parser = Parser()
-        detector = SpecificLocationDetector()
-
-        for row_idx, row in cleaned_dataframe.iterrows():
-            # Obtenemos el valor de la columna de ubicación
-            value = row.get(personal_data_cols)
-            if not value or pd.isna(value):
-                continue
-
-            # Parseamos el texto
-            parsed_data = parser.parse(value, catalog_areas)
-
-            # Verificamos cada soporte para detectar violaciones
-            has_violation = False
-            for support in parsed_data['supports']:
-                violation = detector.check_support(support)
-                
-                # Si encontramos cualquier violación, marcamos la celda
-                if violation is not None:
-                    has_violation = True
-                    break
-
-            if has_violation == False:
-                # Verificamos en el texto que no tiene soporte
-                for analysis_fragments in parsed_data['analysis_fragments']:
-                    violation = detector.check_fragment(analysis_fragments)
-                    
-                    # Si encontramos cualquier violación, marcamos la celda
-                    if violation is not None:
-                        has_violation = True
-                        break
-
-            # Si hay violación, marcamos toda la celda con fondo amarillo
-            if has_violation:
-                info[row_idx][personal_data_cols]['has_specific_location'] = True
-
-        all_info[sheet_name] = info
-
-    # marcamos el excel
-    relleno_amarillo = PatternFill(start_color='FFFFFF00',
-                               end_color='FFFFFF00',
-                               fill_type='solid')
-    for sheet_name in sheet_names:
-        if sheet_name not in all_info:
-            continue
-        info = all_info[sheet_name]
-        book = excel_instance.get_sheet_by_name(sheet_name)
-        for row_idx, row in info.items():
-            location = row.get(personal_data_cols)
-            if location and location.get('has_specific_location'):
-                cell = book.cell(row=row_idx + 14 + 1, column=9)
-                cell.fill = relleno_amarillo
-
-    file_path_output = os.path.join(current_app.config['TEMP_FOLDER'], 'analizado_' + filename)
-    excel_instance.save_workbook(file_path_output)
-
-    return jsonify({
-        "message": "Ready"
-    })
-
-@main_bp.route('/home')
-def home():
-    return render_template('home.html')

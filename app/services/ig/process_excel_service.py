@@ -1,0 +1,111 @@
+from app.models.File import ExcelFile
+from app.IgExcelReader import IgExcelReader
+from app.Sanitizer import Sanitizer
+from app.Parser import Parser
+import pandas as pd
+from app.SpecificLocationDetector import SpecificLocationDetector
+from openpyxl.styles import PatternFill
+from app.jobs.job_store import update_job
+import os
+
+
+def process_excel(job_id, file_path, filename, temp_folder):
+    try:
+        print("Iniciando proceso para el job:", job_id)
+        excel_instance = ExcelFile(file_path)
+        workbook = excel_instance.get_workbook()
+
+        sheet_names = IgExcelReader.get_sheet_names(workbook)
+        catalog_areas = IgExcelReader.get_area_catalog(workbook)
+
+        all_info = {}
+
+        for sheet_name in sheet_names:
+            sheet = excel_instance.get_sheet_by_name(sheet_name)
+            dataframe = IgExcelReader.read_per_sheet(sheet, file_path)
+
+            if dataframe is None:
+                continue
+
+            cleaned_dataframe = Sanitizer.clean_data(dataframe)
+            info = {}
+            personal_data_cols = 8
+
+            # Inicializamos el diccionario info con todas las celdas del dataframe
+            for row_idx, row in cleaned_dataframe.iterrows():
+                info[row_idx] = {}
+                for col_idx, value in row.items():
+                    # Convertimos a string y manejamos NaN
+                    if pd.isna(value):
+                        cell_value = ""
+                    else:
+                        cell_value = str(value)
+                    info[row_idx][col_idx] = {
+                        'data': cell_value,
+                        'has_specific_location': False
+                    }
+
+            # Detectamos violaciones (cualquier tipo)
+            parser = Parser()
+            detector = SpecificLocationDetector()
+
+            for row_idx, row in cleaned_dataframe.iterrows():
+                # Obtenemos el valor de la columna de ubicación
+                value = row.get(personal_data_cols)
+                if not value or pd.isna(value):
+                    continue
+
+                # Parseamos el texto
+                parsed_data = parser.parse(value, catalog_areas)
+
+                # Verificamos cada soporte para detectar violaciones
+                has_violation = False
+                for support in parsed_data['supports']:
+                    violation = detector.check_support(support)
+
+                    # Si encontramos cualquier violación, marcamos la celda
+                    if violation is not None:
+                        has_violation = True
+                        break
+
+                if has_violation == False:
+                    # Verificamos en el texto que no tiene soporte
+                    for analysis_fragments in parsed_data['analysis_fragments']:
+                        violation = detector.check_fragment(analysis_fragments)
+
+                        # Si encontramos cualquier violación, marcamos la celda
+                        if violation is not None:
+                            has_violation = True
+                            break
+
+                # Si hay violación, marcamos toda la celda con fondo amarillo
+                if has_violation:
+                    info[row_idx][personal_data_cols]['has_specific_location'] = True
+
+            all_info[sheet_name] = info
+
+        # marcamos el excel
+        relleno_amarillo = PatternFill(start_color='FFFFFF00',
+                                       end_color='FFFFFF00',
+                                       fill_type='solid')
+        for sheet_name in sheet_names:
+            if sheet_name not in all_info:
+                continue
+            info = all_info[sheet_name]
+            book = excel_instance.get_sheet_by_name(sheet_name)
+            for row_idx, row in info.items():
+                location = row.get(personal_data_cols)
+                if location and location.get('has_specific_location'):
+                    cell = book.cell(row=row_idx + 14 + 1, column=9)
+                    cell.fill = relleno_amarillo
+
+        file_path_output = os.path.join(
+            temp_folder, 'analizado_' + filename)
+        excel_instance.save_workbook(file_path_output)
+
+        update_job(job_id, status="done", output=file_path_output)
+        print("Proceso terminado para el job:", job_id)
+
+    except Exception as e:
+        update_job(job_id, status="error", error=str(e))
+        print("Error en el proceso del job:", job_id, "Error:", str(e))

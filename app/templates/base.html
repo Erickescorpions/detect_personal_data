@@ -15,7 +15,7 @@
 <body>
     <header class="header">
         <div class="header-content">
-            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo Herramienta de Validación de Instrumentos Archivísticos ACA-UNAM" class="logo">
+            <img src="{{ url_for('static', filename='images/logo2.png') }}" alt="Logo Herramienta de Validación de Instrumentos Archivísticos ACA-UNAM" class="logo">
             <h1>
                 Herramienta de Validación de Instrumentos Archivísticos
             </h1>
@@ -39,6 +39,8 @@
             Hecho con ❤️ por Erick Vazquez
         </span>
     </footer>
+
+    {% block js %}{% endblock %}
 </body>
 
 </html>

@@ -12,12 +12,16 @@
 <div class="container upload-page text-center">
     <h1>Validación de Inventario General</h1>
     <div class="box">
-        <form enctype="multipart/form-data" class="form upload-form"
-            method="post">
+        <form enctype="multipart/form-data" class="form upload-form" method="post">
             <label for="file">Sube el archivo en excel que deseas analizar</label>
             <input type="file" name="file" id="file"
                 accept=".xls, .xlsx, .xlsm, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
-            <button type="submit">Validar</button>
+            <button type="submit" id="submitBtn">Validar</button>
+            <!-- Espacio para mostrar el estado -->
+            <div id="processingMessage" class="processing hidden">
+                <div class="spinner"></div>
+                <p>Procesando el archivo, por favor espera…</p>
+            </div>
         </form>
     </div>
     <div class="info-institucional">
@@ -33,37 +37,51 @@
 
 {% block js %}
 <script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const form = document.querySelector(".upload-form");
+        const submitButton = document.getElementById("submitBtn");
+        const processingMessage = document.getElementById("processingMessage");
 
-document.addEventListener("DOMContentLoaded", function() {
-    const form = document.querySelector(".upload-form");
-    form.addEventListener("submit", function(event) {
-        event.preventDefault();
+        form.addEventListener("submit", function (event) {
+            event.preventDefault();
 
-        const formData = new FormData(form);
+            const formData = new FormData(form);
 
-        fetch("/ig/analize", {
-            method: "POST",
-            body: formData
-        })
-        .then(res => res.json())
-        .then(data => {
-            const jobId = data.job_id;
-            checkStatus(jobId);
+            submitButton.disabled = true;
+            processingMessage.classList.remove("hidden");
+
+            fetch("/ig/analize", {
+                method: "POST",
+                body: formData
+            })
+                .then(res => res.json())
+                .then(data => {
+                    checkStatus(data.job_id);
+                })
+                .catch(() => {
+                    alert("Error al enviar el archivo");
+                    submitButton.disabled = false;
+                    processingMessage.classList.add("hidden");
+                });
         });
+
+        function checkStatus(jobId) {
+            fetch(`/ig/status/${jobId}`)
+                .then(res => res.json())
+                .then(data => {
+                    console.log(data);
+                    if (data.status === "done") {
+                        window.location.href = `/ig/ubicacion-especifica/${jobId}`;
+                    } else if (data.status === "processing") {
+                        setTimeout(() => checkStatus(jobId), 2000);
+                    } else {
+                        alert("Ocurrió un error durante el procesamiento.");
+                        submitButton.disabled = false;
+                        processingMessage.classList.add("hidden");
+                    }
+                });
+        }
     });
-});
-
-function checkStatus(jobId) {
-    fetch(`/ig/status/${jobId}`)
-        .then(res => res.json())
-        .then(data => {
-            if (data.status === "done") {
-                console.log("Redirigiendo a la descarga...");
-                window.location.href = `/ig/ubicacion-especifica/${jobId}`;
-            } else if (data.status === "processing") {
-                setTimeout(() => checkStatus(jobId), 2000);
-            }
-        });
-}
 </script>
+
 {% endblock %}

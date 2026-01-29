@@ -93,8 +93,16 @@ def download(job_id):
         as_attachment=True
     )
 
+@main_bp.route('/ig/ubicacion-especifica/<job_id>')
+def ubicacion_especifica(job_id):
+    job = get_job(job_id)
 
-@main_bp.route('/home')
+    if not job or job["status"] != "done":
+        return jsonify({"error": "Archivo no disponible"}), 404
+
+    return render_template('ig/download.html', job_id=job_id)
+
+@main_bp.route('/')
 def home():
     return render_template('home.html')
 

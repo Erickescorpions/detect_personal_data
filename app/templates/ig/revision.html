@@ -59,7 +59,7 @@ function checkStatus(jobId) {
         .then(data => {
             if (data.status === "done") {
                 console.log("Redirigiendo a la descarga...");
-                window.location.href = `/ig/download/${jobId}`;
+                window.location.href = `/ig/ubicacion-especifica/${jobId}`;
             } else if (data.status === "processing") {
                 setTimeout(() => checkStatus(jobId), 2000);
             }

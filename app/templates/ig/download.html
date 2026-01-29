@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Descargar IG{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>Descargar IG</h1>
+    <p>Si tu archivo no se ha descargado automaticamente, haz clic en el siguiente boton:</p>
+
+    <form action="{{ url_for('main.download', job_id=job_id) }}" method="get">
+        <button type="submit">Descargar</button>
+    </form>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    // Intentar iniciar la descarga automáticamente
+    const downloadLink = document.querySelector("button[type='submit']");
+    if (downloadLink) {
+        downloadLink.click();
+    }
+});
+
+</script>
+{% endblock %}

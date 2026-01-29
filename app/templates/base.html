@@ -7,6 +7,7 @@
     <meta name="description" content="Revisor de Instrumentos Archivísticos ACA-UNAM">
     <title>{% block title %}Herramienta de Validación de Instrumentos Archivísticos ACA-UNAM{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
 
     {% block css %}{% endblock %}
@@ -15,6 +16,7 @@
 <body>
     <header class="header">
         <div class="header-content">
+            <img src="{{ url_for('static', filename='images/aca_unam_logo.png') }}" alt="ACA-UNAM Logo" class="logo-aca">
             <img src="{{ url_for('static', filename='images/logo2.png') }}" alt="Logo Herramienta de Validación de Instrumentos Archivísticos ACA-UNAM" class="logo">
             <h1>
                 Herramienta de Validación de Instrumentos Archivísticos
@@ -22,11 +24,18 @@
         </div>
 
         <nav>
-            <a href="#">Inicio</a>
-            <a href="#">Revisión IG</a>
-            <a href="#">Revision GAD</a>
+            <ul>
+                <li>
+                    <a href="{{ url_for('main.home') }}" {% if request.path == url_for('main.home') %}class="active"{% endif %}>Inicio</a>
+                </li>
+                <li>
+                    <a href="{{ url_for('main.specific_location_ig')}}" {% if request.path == url_for('main.specific_location_ig') %}class="active"{% endif %}>Revisión IG</a>
+                </li>
+                <li>
+                    <a href="#">Revision GAD</a>
+                </li>
+            </ul>
         </nav>
-        <img src="{{ url_for('static', filename='images/aca_unam_logo.png') }}" alt="ACA-UNAM Logo" class="logo-aca">
     </header>
 
     <main class="content">

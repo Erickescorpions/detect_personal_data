@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/home.css' )}}">
+{% endblock %}
+
+{% block content %}
+
+<div class="container">
+    <section class="home-intro">
+        <h1>Bienvenido</h1>
+        <p>
+            Esta herramienta fue desarrollada como apoyo para la revisión y validación de los
+            <strong>Inventarios Generales</strong> y las <strong>Guías de Archivo Documental</strong>,
+            con el objetivo de facilitar la detección de posibles datos reservados o información confidencial.
+        </p>
+    </section>
+
+    <section class="home-usage">
+        <h2>Uso de la herramienta</h2>
+        <p>
+            Para comenzar, utilice el menú de navegación ubicado en la parte superior del sitio,
+            desde donde podrá acceder a las distintas funcionalidades disponibles.
+        </p>
+        <p>
+            Una vez finalizado el análisis, el sistema generará un archivo en formato Excel que
+            podrá descargar para su revisión.
+        </p>
+    </section>
+
+    <section class="home-results">
+        <h2>Resultados del análisis</h2>
+        <p>
+            El archivo generado mostrará <strong>remarcadas en color amarillo</strong> aquellas celdas
+            que contengan información identificada como datos reservados o información confidencial,
+            de acuerdo con las reglas de validación configuradas.
+        </p>
+    </section>
+
+    <section class="home-disclaimer">
+        <h2>Consideraciones importantes</h2>
+        <p>
+            Las herramientas proporcionadas por este sistema <strong>no sustituyen la revisión humana</strong>.
+            Los resultados no son 100&nbsp;% precisos y pueden existir falsos positivos o falsos negativos.
+        </p>
+        <p>
+            Por lo anterior, se recomienda realizar una revisión exhaustiva de los resultados antes de
+            tomar cualquier decisión basada en ellos.
+        </p>
+    </section>
+
+    <section class="home-support">
+        <h2>Soporte y dudas</h2>
+        <p>
+            En caso de requerir apoyo adicional o tener dudas sobre el uso de la herramienta,
+            puede comunicarse a través de los siguientes medios:
+        </p>
+        <ul>
+            <li><strong>Teléfono:</strong> ## ## ## ## ##</li>
+            <li><strong>Extensión:</strong> #####</li>
+        </ul>
+    </section>
+
+    <section class="home-legal">
+        <h2>Marco normativo</h2>
+        <p>
+            Las reglas de validación aplicadas por este sistema se basan en los
+            <strong>ICCA correspondientes al año 2025</strong>, así como en los ejemplos de
+            ubicación específica proporcionados por el área coordinadora de archivos.
+        </p>
+        <ul>
+            <li>
+                <a href="https://www.aca.unam.mx/instrumentos/instrumentos/2025/ICCA_2025.pdf" target="_blank">
+                    ICCA 2025
+                </a>
+            </li>
+            <li>
+                <a href="https://docs.google.com/document/d/1bX6j6bY9p2k8rYk3Yk3Yk3Yk3Yk3Yk3Yk3Yk3Yk3Yk/edit?usp=sharing"
+                    target="_blank">
+                    Ejemplos de ubicación específica
+                </a>
+            </li>
+        </ul>
+    </section>
+</div>
+
+{% endblock %}

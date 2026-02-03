@@ -42,6 +42,8 @@
         const submitButton = document.getElementById("submitBtn");
         const processingMessage = document.getElementById("processingMessage");
 
+        checkIfJobInProgress();
+
         form.addEventListener("submit", function (event) {
             event.preventDefault();
 
@@ -57,6 +59,7 @@
                 .then(res => res.json())
                 .then(data => {
                     checkStatus(data.job_id);
+                    saveStatus(data.job_id, 'ig');
                 })
                 .catch(() => {
                     alert("Error al enviar el archivo");
@@ -71,6 +74,9 @@
                 .then(data => {
                     console.log(data);
                     if (data.status === "done") {
+                        // Limpiamos el local storage
+                        localStorage.removeItem("jobId");
+                        localStorage.removeItem("jobType");
                         window.location.href = `/ig/ubicacion-especifica/${jobId}`;
                     } else if (data.status === "processing") {
                         setTimeout(() => checkStatus(jobId), 2000);
@@ -80,6 +86,24 @@
                         processingMessage.classList.add("hidden");
                     }
                 });
+        }
+
+        function saveStatus(jobId, type) {
+            // guardamos en local storage el job id y tipo por si el usuario recarga la página
+            localStorage.setItem("jobId", jobId);
+            localStorage.setItem("jobType", type);
+        }
+
+        function checkIfJobInProgress() {
+            const jobId = localStorage.getItem("jobId");
+            const jobType = localStorage.getItem("jobType");
+
+            if (jobId && jobType === 'ig') {
+                // Si hay un job en progreso, verificamos su estado
+                processingMessage.classList.remove("hidden");
+                submitButton.disabled = true;
+                checkStatus(jobId);
+            }
         }
     });
 </script>

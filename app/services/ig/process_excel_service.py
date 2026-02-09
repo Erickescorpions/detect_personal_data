@@ -31,10 +31,10 @@ def process_excel(job_id, file_path, filename, temp_folder):
             try:
                 dataframe = IgExcelReader.read_per_sheet(sheet, file_path)
             except InvalidFormat as ife:
-                if report.get('format'):
-                    report['format'].append(str(ife))
+                if report.get('formato'):
+                    report['formato'].append(str(ife))
                 else:
-                    report['format'] = [str(ife)]
+                    report['formato'] = [str(ife)]
                 continue
 
             cleaned_dataframe = Sanitizer.clean_data(dataframe)
@@ -85,6 +85,10 @@ def process_excel(job_id, file_path, filename, temp_folder):
 
                         # Si encontramos cualquier violación, marcamos la celda
                         if violation is not None:
+                            if report.get('ubicacion especifica'):
+                                report['ubicacion especifica'].append(f'Ubicacion especifica detectada en la hoja: {sheet_name}')
+                            else:
+                                report['ubicacion especifica'] = [f'Ubicacion especifica detectada en la hoja: {sheet_name}']
                             has_violation = True
                             break
 

@@ -1,3 +1,4 @@
+from app.errors.InvalidFormat import InvalidFormat
 from app.IgExcelReader import IgExcelReader
 from app.jobs.job_store import update_job
 from app.models.File import ExcelFile
@@ -22,12 +23,18 @@ def process_excel(job_id, file_path, filename, temp_folder):
         catalog_areas = IgExcelReader.get_area_catalog(workbook)
 
         all_info = {}
+        report = {}
 
         for sheet_name in sheet_names:
             sheet = excel_instance.get_sheet_by_name(sheet_name)
-            dataframe = IgExcelReader.read_per_sheet(sheet, file_path)
 
-            if dataframe is None:
+            try:
+                dataframe = IgExcelReader.read_per_sheet(sheet, file_path)
+            except InvalidFormat as ife:
+                if report.get('format'):
+                    report['format'].append(str(ife))
+                else:
+                    report['format'] = [str(ife)]
                 continue
 
             cleaned_dataframe = Sanitizer.clean_data(dataframe)
@@ -106,7 +113,7 @@ def process_excel(job_id, file_path, filename, temp_folder):
             temp_folder, 'analizado_' + filename)
         excel_instance.save_workbook(file_path_output)
 
-        update_job(job_id, status="done", output=file_path_output)
+        update_job(job_id, status="done", output=file_path_output, report=report)
         logger.info("Proceso terminado para el job: %s", job_id)
 
     except Exception as e:

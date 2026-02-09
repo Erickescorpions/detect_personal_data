@@ -100,7 +100,8 @@ def ubicacion_especifica(job_id):
     if not job or job["status"] != "done":
         return jsonify({"error": "Archivo no disponible"}), 404
 
-    return render_template('ig/download.html', job_id=job_id)
+    return render_template('ig/download.html', job_id=job_id, report=job['report'])
+
 
 @main_bp.route('/')
 def home():

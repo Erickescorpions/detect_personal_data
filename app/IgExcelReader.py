@@ -2,6 +2,11 @@ from openpyxl.worksheet.worksheet import Worksheet
 import openpyxl as px
 import pandas as pd
 import unicodedata
+from app.errors.InvalidFormat import InvalidFormat
+
+import logging
+logger = logging.getLogger(__name__)
+
 
 def normalize(text: str) -> str:
     text = text.strip().upper()
@@ -10,73 +15,89 @@ def normalize(text: str) -> str:
 
 
 class IgExcelReader:
+    EXPECTED_COLUMNS = 10
+    DATA_START_ROW = 14
+    DATA_END_OFFSET = 12
 
     @staticmethod
     def get_sheet_names(workbook: px.Workbook) -> list[str]:
-        sheet_names = []
-        try:
-            sheet_names = workbook.sheetnames
-
-            # quitamos las hojas que no nos interesan
-            if 'cat' in sheet_names:
-                sheet_names.remove('cat')
-            if 'TA' in sheet_names:
-                sheet_names.remove('TA')
-
-            return sheet_names
-        except Exception as e:
-            raise Exception("An error occurred: " + str(e))
+        return [
+            name for name in workbook.sheetnames
+            if name not in {"cat", "TA"}
+        ]
 
     @staticmethod
-    def read(file_path: str) -> dict:
-        try:
-            workbook = px.load_workbook(file_path)
-            sheet_names = workbook.sheetnames
+    def _validate_sheet_structure(sheet: Worksheet) -> None:
+        if sheet.max_row < IgExcelReader.DATA_START_ROW:
+            raise InvalidFormat(
+                f"La hoja '{sheet.title}' no tiene filas de datos"
+            )
 
-            # quitamos las hojas que no nos interesan
-            if 'cat' in sheet_names:
-                sheet_names.remove('cat')
-            if 'TA' in sheet_names:
-                sheet_names.remove('TA')
+        if sheet.max_column != IgExcelReader.EXPECTED_COLUMNS:
+            raise InvalidFormat(
+                f"La hoja '{sheet.title}' no tiene el número correcto de columnas"
+            )
 
-            filas_por_hoja = {}
-
-            for sheet in sheet_names:
-                ws = workbook[sheet]
-                total_filas = ws.max_row
-                filas_por_hoja[sheet] = total_filas
-
-            # Segun el formato al inicio de cada hoja no nos interesan las primeras 14 filas
-            # Segun el formato al final de cada hoja no nos interesan las ultimas 12 filas
-            filas_utiles_por_hoja = {sheet: filas - 14 -
-                                     12 for sheet, filas in filas_por_hoja.items()}
-
-            # leemos las hojas en dataframes de pandas
-            dataframes = {}
-            for sheet in sheet_names:
-                df = pd.read_excel(file_path, sheet_name=sheet,
-                                   skiprows=14, nrows=filas_utiles_por_hoja[sheet], header=None)
-                dataframes[sheet] = df
-
-            return dataframes
-
-        except FileNotFoundError as e:
-            print("The specified Excel file was not found.", e)
-        except Exception as e:
-            print("An error occurred:", e)
+    @staticmethod
+    def _sheet_has_data(sheet: Worksheet) -> bool:
+        for row in sheet.iter_rows(
+            min_row=IgExcelReader.DATA_START_ROW,
+            max_col=IgExcelReader.EXPECTED_COLUMNS,
+            values_only=True
+        ):
+            if any(cell not in (None, "", " ") for cell in row):
+                return True
+        return False
 
     @staticmethod
     def read_per_sheet(sheet: Worksheet, file_path: str) -> pd.DataFrame:
         try:
-            rows_count = sheet.max_row - 14 - 12
-            sheet_name = sheet.title
-            df = pd.read_excel(file_path, sheet_name=sheet_name, skiprows=14,
-                               nrows=rows_count, header=None)
+            IgExcelReader._validate_sheet_structure(sheet)
+
+            if not IgExcelReader._sheet_has_data(sheet):
+                raise InvalidFormat(
+                    f"La hoja '{sheet.title}' no contiene información"
+                )
+
+            rows_count = (
+                sheet.max_row
+                - IgExcelReader.DATA_START_ROW
+                - IgExcelReader.DATA_END_OFFSET
+            )
+
+            if rows_count <= 0:
+                raise InvalidFormat(
+                    f"La hoja '{sheet.title}' no tiene filas válidas"
+                )
+
+            df = pd.read_excel(
+                file_path,
+                sheet_name=sheet.title,
+                skiprows=IgExcelReader.DATA_START_ROW,
+                nrows=rows_count,
+                header=None
+            )
+
+            if df.empty or df.dropna(how="all").empty:
+                raise InvalidFormat(
+                    f"La hoja '{sheet.title}' no contiene datos válidos"
+                )
+
             return df
-        except FileNotFoundError as e:
-            print("The specified Excel file was not found.", e)
-        except Exception as e:
-            print("An error occurred:", e)
+
+        except InvalidFormat:
+            logger.error(
+                f"Formato inválido en hoja '{sheet.title}'",
+                exc_info=True
+            )
+            raise
+
+        except Exception:
+            logger.error(
+                f"Error inesperado leyendo hoja '{sheet.title}'",
+                exc_info=True
+            )
+            raise
 
     @staticmethod
     def get_area_catalog(workbook: px.Workbook) -> list[str]:

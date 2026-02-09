@@ -10,7 +10,24 @@
     <form action="{{ url_for('main.download', job_id=job_id) }}" method="get">
         <button type="submit">Descargar</button>
     </form>
-</div>
+
+    {% if report %}
+    <div class="report-section">
+        <h2>Reporte de Validación</h2>
+        {% for key, value in report.items() %}
+            <h3>{{ key }}</h3>
+            {% if value is iterable and not value is string %}
+                <ul>
+                {% for item in value %}
+                    <li>{{ item }}</li>
+                {% endfor %}
+                </ul>
+            {% else %}
+                <p>{{ value }}</p>
+            {% endif %}
+        {% endfor %}
+    </div>
+    {% endif %}
 {% endblock %}
 
 {% block js %}

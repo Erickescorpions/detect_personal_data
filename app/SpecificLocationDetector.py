@@ -13,8 +13,8 @@ class SpecificLocationDetector:
         return bool(re.search(r'\b\d+\b', text))
 
     def detect_emails(self, text: str) -> bool:
-        patron = r'(?!\.)[A-Za-z0-9._%+-]{1,64}(?<!\.)@(?:[A-Za-z0-9-]{1,63}\.)+[A-Za-z]{2,63}'
-        return bool(re.search(patron, text))
+        pattern = r'(?!\.)[A-Za-z0-9._%+-]{1,64}(?<!\.)@(?:[A-Za-z0-9-]{1,63}\.)+[A-Za-z]{2,63}'
+        return bool(re.search(pattern, text))
 
     def detect_computer_names(self, text: str) -> bool:
         upper = text.upper()

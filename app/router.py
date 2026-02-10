@@ -15,8 +15,8 @@ main_bp = Blueprint('main', __name__)
 
 
 
-@main_bp.route('/ig/ubicacion-especifica')
-def specific_location_ig():
+@main_bp.route('/ig/analisis')
+def analisis_ig():
     return render_template("ig/revision.html")
 
 

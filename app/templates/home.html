@@ -6,69 +6,112 @@
 
 {% block content %}
 
-<div class="container">
-    <section class="home-intro">
-        <h1>Bienvenido</h1>
-        <p>
+<div class="container home">
+
+    <!-- INTRO -->
+    <section class="home-section home-intro">
+        <h1 class="home-title">
+            Herramienta de Validación de Instrumentos Archivísticos
+        </h1>
+        <p class="home-description">
             Esta herramienta fue desarrollada como apoyo para la revisión y validación de los
             <strong>Inventarios Generales</strong> y las <strong>Guías de Archivo Documental</strong>,
             con el objetivo de facilitar la detección de posibles datos reservados o información confidencial.
         </p>
     </section>
 
-    <section class="home-usage">
-        <h2>Uso de la herramienta</h2>
-        <p>
-            Para comenzar, utilice el menú de navegación ubicado en la parte superior del sitio,
-            desde donde podrá acceder a las distintas funcionalidades disponibles.
+    <!-- ACCIÓN PRINCIPAL -->
+    <section class="home-section home-action">
+        <p class="home-action-text">
+            Analiza Inventarios Generales y Guías Documentales para identificar
+            posibles datos reservados o información confidencial.
         </p>
-        <p>
-            Una vez finalizado el análisis, el sistema generará un archivo en formato Excel que
-            podrá descargar para su revisión.
+
+        <div class="home-action-buttons">
+            <a href="{{ url_for('main.analisis_ig') }}" class="btn btn-primary">
+                Analizar Inventario General
+            </a>
+
+            <!-- <a href="/analizar/guia" class="btn btn-secondary">
+                Analizar Guía de Archivo Documental
+            </a> -->
+        </div>
+
+        <p class="home-micro">
+            El análisis no modifica tu archivo original.
         </p>
     </section>
 
-    <section class="home-results">
-        <h2>Resultados del análisis</h2>
+    <!-- ÍNDICE -->
+    <section class="home-section home-index">
+        <h2 class="home-section-title">
+            ¿Qué encontrarás en esta herramienta?
+        </h2>
+        <ul class="home-index-list">
+            <li><a href="#uso">Cómo usar la herramienta</a></li>
+            <li><a href="#resultados">Cómo interpretar los resultados</a></li>
+            <li><a href="#consideraciones">Limitaciones y consideraciones</a></li>
+            <li><a href="#normativa">Marco normativo aplicable</a></li>
+            <li><a href="#soporte">Soporte y contacto</a></li>
+        </ul>
+    </section>
+
+    <!-- USO -->
+    <section class="home-section home-usage" id="uso">
+        <h2 class="home-section-title">
+            ¿Cómo usar la herramienta?
+        </h2>
+        <ol class="home-steps">
+            <li>Accede a la opción de análisis desde el menú superior.</li>
+            <li>Selecciona el archivo de Inventario General o Guía Documental.</li>
+            <li>Ejecuta el análisis automático.</li>
+            <li>Descarga el archivo Excel con los resultados.</li>
+        </ol>
+    </section>
+
+    <!-- RESULTADOS -->
+    <section class="home-section home-results" id="resultados">
+        <h2 class="home-section-title">
+            ¿Cómo interpretar los resultados?
+        </h2>
         <p>
             El archivo generado mostrará <strong>remarcadas en color amarillo</strong> aquellas celdas
             que contengan información identificada como datos reservados o información confidencial,
             de acuerdo con las reglas de validación configuradas.
         </p>
+        <p class="home-hint">
+            Las celdas marcadas en amarillo <strong>requieren revisión humana</strong>.
+        </p>
     </section>
 
-    <section class="home-disclaimer">
-        <h2>Consideraciones importantes</h2>
+    <!-- CONSIDERACIONES -->
+    <section class="home-section home-warning" id="consideraciones">
+        <h2 class="home-section-title">
+            Consideraciones importantes
+        </h2>
         <p>
-            Las herramientas proporcionadas por este sistema <strong>no sustituyen la revisión humana</strong>.
+            Las herramientas proporcionadas por este sistema
+            <strong>no sustituyen la revisión humana</strong>.
             Los resultados no son 100&nbsp;% precisos y pueden existir falsos positivos o falsos negativos.
         </p>
         <p>
-            Por lo anterior, se recomienda realizar una revisión exhaustiva de los resultados antes de
-            tomar cualquier decisión basada en ellos.
+            Esta herramienta <strong>no elimina ni modifica información</strong> y
+            <strong>no toma decisiones</strong>; únicamente señala posibles coincidencias
+            para su revisión.
         </p>
     </section>
 
-    <section class="home-support">
-        <h2>Soporte y dudas</h2>
-        <p>
-            En caso de requerir apoyo adicional o tener dudas sobre el uso de la herramienta,
-            puede comunicarse a través de los siguientes medios:
-        </p>
-        <ul>
-            <li><strong>Teléfono:</strong> ## ## ## ## ##</li>
-            <li><strong>Extensión:</strong> #####</li>
-        </ul>
-    </section>
-
-    <section class="home-legal">
-        <h2>Marco normativo</h2>
+    <!-- MARCO NORMATIVO -->
+    <section class="home-section home-legal" id="normativa">
+        <h2 class="home-section-title">
+            ¿En qué normativa se basa el análisis?
+        </h2>
         <p>
             Las reglas de validación aplicadas por este sistema se basan en los
             <strong>ICCA correspondientes al año 2025</strong>, así como en los ejemplos de
             ubicación específica proporcionados por el área coordinadora de archivos.
         </p>
-        <ul>
+        <ul class="home-links">
             <li>
                 <a href="https://www.aca.unam.mx/instrumentos/instrumentos/2025/ICCA_2025.pdf" target="_blank">
                     ICCA 2025
@@ -82,6 +125,22 @@
             </li>
         </ul>
     </section>
+
+    <!-- SOPORTE -->
+    <section class="home-section home-support" id="soporte">
+        <h2 class="home-section-title">
+            Soporte y dudas
+        </h2>
+        <p>
+            En caso de requerir apoyo adicional o tener dudas sobre el uso de la herramienta,
+            puede comunicarse a través de los siguientes medios:
+        </p>
+        <ul class="home-support-list">
+            <li><strong>Teléfono:</strong> ## ## ## ## ##</li>
+            <li><strong>Extensión:</strong> #####</li>
+        </ul>
+    </section>
+
 </div>
 
 {% endblock %}

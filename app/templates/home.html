@@ -113,14 +113,14 @@
         </p>
         <ul class="home-links">
             <li>
-                <a href="https://www.aca.unam.mx/instrumentos/instrumentos/2025/ICCA_2025.pdf" target="_blank">
+                <a href="{{ url_for('static', filename='files/ICCA2025.pdf' )}}" target="_blank">
                     ICCA 2025
                 </a>
             </li>
             <li>
-                <a href="https://docs.google.com/document/d/1bX6j6bY9p2k8rYk3Yk3Yk3Yk3Yk3Yk3Yk3Yk3Yk3Yk/edit?usp=sharing"
+                <a href="{{ url_for('static', filename='files/EjemploUbicacionNoEspecifica.pdf' )}}"
                     target="_blank">
-                    Ejemplos de ubicación específica
+                    Ejemplos de ubicación no específica
                 </a>
             </li>
         </ul>
@@ -135,10 +135,16 @@
             En caso de requerir apoyo adicional o tener dudas sobre el uso de la herramienta,
             puede comunicarse a través de los siguientes medios:
         </p>
-        <ul class="home-support-list">
-            <li><strong>Teléfono:</strong> ## ## ## ## ##</li>
-            <li><strong>Extensión:</strong> #####</li>
-        </ul>
+        <div class="home-support-content">
+            <ul class="home-support-list">
+                <li><strong>ACA:</strong> 55 56 22 66 03</li>
+                <li><strong>Extensión:</strong> 26603</li>
+            </ul>
+            <ul class="home-support-list">
+                <li><strong>ACA Dudas:</strong> 55 56 23 02 22</li>
+                <li><strong>Extensión:</strong> 82584</li>
+            </ul>
+        </div>
     </section>
 
 </div>

@@ -15,9 +15,9 @@ main_bp = Blueprint('main', __name__)
 
 
 
-@main_bp.route('/ig/analisis')
-def analisis_ig():
-    return render_template("ig/revision.html")
+@main_bp.route('/ig/validacion')
+def validacion():
+    return render_template("ig/validacion.html")
 
 
 ALLOWED_EXTENSIONS = ['xlsx', 'xlsm']

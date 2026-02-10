@@ -8,6 +8,8 @@ from app.SpecificLocationDetector import SpecificLocationDetector
 from openpyxl.styles import PatternFill
 import os
 import pandas as pd
+from app.services.ig.suggestion_message import build_suggestion_message_no_support, build_suggestion_message_specific_location
+from app.services.add_comment_to_excel import add_comment_to_excel
 
 import logging
 logger = logging.getLogger(__name__)
@@ -70,13 +72,18 @@ def process_excel(job_id, file_path, filename, temp_folder):
 
                 # Verificamos cada soporte para detectar violaciones
                 has_violation = False
-                for support in parsed_data['supports']:
-                    violation = detector.check_support(support)
 
-                    # Si encontramos cualquier violación, marcamos la celda
-                    if violation is not None:
-                        has_violation = True
-                        break
+                if not parsed_data['supports']:
+                    # la violacion es que no se encontraron soportes
+                    has_violation = True
+                else:
+                    for support in parsed_data['supports']:
+                        violation = detector.check_support(support)
+
+                        # Si encontramos cualquier violación, marcamos la celda
+                        if violation is not None:
+                            has_violation = True
+                            break
 
                 if has_violation == False:
                     # Verificamos en el texto que no tiene soporte
@@ -85,16 +92,24 @@ def process_excel(job_id, file_path, filename, temp_folder):
 
                         # Si encontramos cualquier violación, marcamos la celda
                         if violation is not None:
-                            if report.get('ubicacion especifica'):
-                                report['ubicacion especifica'].append(f'Ubicacion especifica detectada en la hoja: {sheet_name}')
-                            else:
-                                report['ubicacion especifica'] = [f'Ubicacion especifica detectada en la hoja: {sheet_name}']
                             has_violation = True
                             break
 
                 # Si hay violación, marcamos toda la celda con fondo amarillo
                 if has_violation:
                     info[row_idx][personal_data_cols]['has_specific_location'] = True
+
+                    if not parsed_data['supports']:
+                        info[row_idx][personal_data_cols]['suggestion_message'] = build_suggestion_message_no_support(parsed_data['area'])
+                    else:
+                        info[row_idx][personal_data_cols]['suggestion_message'] = build_suggestion_message_specific_location(parsed_data['area'], parsed_data['supports'])
+
+                    if report.get('ubicacion especifica'):
+                        report['ubicacion especifica'].append(
+                            f'Ubicacion especifica detectada en la hoja: {sheet_name}')
+                    else:
+                        report['ubicacion especifica'] = [
+                            f'Ubicacion especifica detectada en la hoja: {sheet_name}']
 
             all_info[sheet_name] = info
 
@@ -112,14 +127,20 @@ def process_excel(job_id, file_path, filename, temp_folder):
                 if location and location.get('has_specific_location'):
                     cell = book.cell(row=row_idx + 14 + 1, column=9)
                     cell.fill = relleno_amarillo
+                if location and location.get('suggestion_message'):
+                    message = location.get('suggestion_message')
+                    print(message)
+                    add_comment_to_excel(book, row_idx, 9, message)
 
         file_path_output = os.path.join(
             temp_folder, 'analizado_' + filename)
         excel_instance.save_workbook(file_path_output)
 
-        update_job(job_id, status="done", output=file_path_output, report=report)
+        update_job(job_id, status="done",
+                   output=file_path_output, report=report)
         logger.info("Proceso terminado para el job: %s", job_id)
 
     except Exception as e:
         update_job(job_id, status="error", error=str(e))
-        logger.error("Error en el proceso del job: %s, Error: %s", job_id, str(e))
+        logger.error("Error en el proceso del job: %s, Error: %s",
+                     job_id, str(e))

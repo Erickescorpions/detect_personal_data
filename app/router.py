@@ -99,8 +99,6 @@ def ubicacion_especifica(job_id):
 
     if not job or job["status"] != "done":
         return jsonify({"error": "Archivo no disponible"}), 404
-    
-    print(job['report'])
 
     return render_template('ig/download.html', job_id=job_id, report=job['report'])
 

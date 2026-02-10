@@ -58,7 +58,7 @@ class SupportCatalog:
         "LIBRERO": "FISICO",
         "LOCKER": "FISICO",
         "REPISA": "FISICO",
-
+        "MUEBLE": "FISICO",
         
         "COMPUTADORA": "DIGITAL",
         "DISCO DURO": "DIGITAL",

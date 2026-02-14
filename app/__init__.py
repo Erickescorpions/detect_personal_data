@@ -1,7 +1,7 @@
 from flask import Flask
 from pathlib import Path
 from .router import main_bp
-from app.logging.logger import setup_logger
+from .logging.logger import setup_logger
 
 def create_app(config_class="config.DevelopmentConfig"):
     app = Flask(__name__, instance_relative_config=True)

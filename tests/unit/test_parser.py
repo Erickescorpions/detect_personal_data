@@ -40,7 +40,9 @@ def test_parse():
     }
 
     assert expected['area'] == result['area']
-    assert normalize_supports(expected["supports"]) == normalize_supports(result["supports"])
+    assert normalize_supports(
+        expected["supports"]) == normalize_supports(result["supports"])
+
 
 def test_parse_large_description_location():
     parser = Parser()
@@ -55,22 +57,25 @@ def test_parse_large_description_location():
             {
                 "canonical": "REPISA",
                 "category": "FISICO",
-                "raw": "REPISA CON NÚMERO DE RESGUARDO 02425095. EL COMPLEMENTO ELECTRONICO SE ENCUENTRA LOCALIZADO EN LA MISMA UBICACIÓN",
+                "raw": "REPISA CON NÚMERO DE RESGUARDO 02425095",
             },
             {
                 "canonical": "EQUIPO DE COMPUTO",
                 "category": "DIGITAL",
-                "raw": "COMPUTADORA DELL SIN NÚMERO DE SERIE UNAM."
+                "raw": "COMPUTADORA DELL SIN NÚMERO DE SERIE UNAM"
             },
         ],
         'analysis_fragments': [
-            'AREA SECRETARIAL'
+            'AREA SECRETARIAL',
+            'EL COMPLEMENTO ELECTRONICO SE ENCUENTRA LOCALIZADO EN LA MISMA UBICACIÓN'
         ]
 
     }
 
     assert expected['area'] == result['area']
-    assert normalize_supports(expected["supports"]) == normalize_supports(result["supports"])
+    assert normalize_supports(
+        expected["supports"]) == normalize_supports(result["supports"])
+
 
 def test_parse_cloud_location():
     parser = Parser()
@@ -81,9 +86,38 @@ def test_parse_cloud_location():
         'area': None,
         'supports': [
             {
-                "canonical": "DRIVE",
+                "canonical": "SERVICIO DE ALMACENAMIENTO EN LA NUBE",
                 "category": "DIGITAL",
                 "raw": "DRIVE EN https://drive.google.com/drive/folders/1234567890"
             }
         ]
     }
+
+    assert expected['area'] == result['area']
+    assert normalize_supports(
+        expected["supports"]) == normalize_supports(result["supports"])
+
+# DEPARTAMENTO DE PLANEACION Y EVALUACIÓN. COMPUTADORA.
+
+
+def test_parse_dot_separation():
+    parser = Parser()
+    raw_text = "DEPARTAMENTO DE PLANEACION Y EVALUACIÓN. COMPUTADORA."
+    areas_catalog = ['SECRETARIA GENERAL', 'DEPARTAMENTO DE PLANEACION Y EVALUACIÓN']
+    result = parser.parse(raw_text, areas_catalog)
+
+    expected = {
+        'area': 'DEPARTAMENTO DE PLANEACION Y EVALUACIÓN',
+        'supports': [
+            {
+                "canonical": "EQUIPO DE COMPUTO",
+                "category": "DIGITAL",
+                "raw": "COMPUTADORA"
+            }
+        ]
+    }
+
+    print(result)
+
+    assert expected['area'] == result['area']
+    assert normalize_supports(expected["supports"]) == normalize_supports(result["supports"])

@@ -8,44 +8,93 @@
 
 
 {% block content %}
+<div class="container upload-page">
 
-<div class="container upload-page text-center">
-    <h1>Validación de Inventario General</h1>
-    <div class="box">
+    <section class="upload-card">
+
+        <header class="upload-header">
+            <h1>Validación de Inventario General</h1>
+            <p class="upload-intro">
+                Sube el archivo de Excel de tu Inventario General para identificar
+                posibles ubicaciones específicas o información sensible.
+            </p>
+        </header>
+
         <form enctype="multipart/form-data" class="form upload-form" method="post">
-            <label for="file">Sube el archivo en excel que deseas analizar</label>
-            <input type="file" name="file" id="file"
-                accept=".xls, .xlsx, .xlsm, application/vnd.ms-excel, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
-            <button type="submit" id="submitBtn">Validar</button>
-            <!-- Espacio para mostrar el estado -->
+
+            <!-- INPUT -->
+            <div class="form-group">
+                <label for="file" class="form-label">
+                    Archivo de Inventario General (Excel)
+                </label>
+
+                <input type="file" name="file" id="file" class="form-file" accept=".xls,.xlsx,.xlsm" required>
+
+                <p class="file-hint">
+                    Formatos permitidos: .xls, .xlsx, .xlsm
+                </p>
+
+                <p id="fileName" class="file-selected hidden"></p>
+            </div>
+
+            <!-- CTA -->
+            <button type="submit" id="submitBtn" class="btn btn-primary" disabled>
+                Iniciar validación
+            </button>
+
+            <!-- PROCESO -->
             <div id="processingMessage" class="processing hidden">
                 <div class="spinner"></div>
-                <p>Procesando el archivo, por favor espera…</p>
+                <p>
+                    Procesando el archivo.<br>
+                    Este proceso puede tardar unos minutos.
+                </p>
             </div>
         </form>
-    </div>
-    <div class="info-institucional">
-        <p>Ingresa el archivo de tu inventario general que deseas analizar y, revisa y corrige los errores detectados.
-        </p>
-        <p>Esta herramienta únicamente identifica si se ingresó alguna ubicación específica.</p>
-        <p>No se asegura la detección de todas las ubicaciones específicas, por lo que se recomienda una revisión manual
-            posterior.</p>
-    </div>
+
+        <div class="upload-info">
+            <p>
+                Esta herramienta <strong>no modifica tu archivo original</strong>.
+            </p>
+            <p>
+                El sistema únicamente identifica posibles ubicaciones específicas;
+                se recomienda realizar una <strong>revisión manual posterior</strong>.
+            </p>
+        </div>
+
+    </section>
 </div>
+
 
 {% endblock %}
 
 {% block js %}
 <script>
     document.addEventListener("DOMContentLoaded", function () {
+
         const form = document.querySelector(".upload-form");
+        const fileInput = document.getElementById("file");
+        const fileName = document.getElementById("fileName");
         const submitButton = document.getElementById("submitBtn");
         const processingMessage = document.getElementById("processingMessage");
 
         checkIfJobInProgress();
 
+        fileInput.addEventListener("change", () => {
+            if (fileInput.files.length > 0) {
+                fileName.textContent = `Archivo seleccionado: ${fileInput.files[0].name}`;
+                fileName.classList.remove("hidden");
+                submitButton.disabled = false;
+            } else {
+                fileName.classList.add("hidden");
+                submitButton.disabled = true;
+            }
+        });
+
         form.addEventListener("submit", function (event) {
             event.preventDefault();
+
+            if (!fileInput.files.length) return;
 
             const formData = new FormData(form);
 
@@ -58,11 +107,11 @@
             })
                 .then(res => res.json())
                 .then(data => {
-                    checkStatus(data.job_id);
                     saveStatus(data.job_id, 'ig');
+                    checkStatus(data.job_id);
                 })
                 .catch(() => {
-                    alert("Error al enviar el archivo");
+                    alert("No fue posible enviar el archivo. Intenta nuevamente.");
                     submitButton.disabled = false;
                     processingMessage.classList.add("hidden");
                 });
@@ -72,9 +121,7 @@
             fetch(`/ig/status/${jobId}`)
                 .then(res => res.json())
                 .then(data => {
-                    console.log(data);
                     if (data.status === "done") {
-                        // Limpiamos el local storage
                         localStorage.removeItem("jobId");
                         localStorage.removeItem("jobType");
                         window.location.href = `/ig/ubicacion-especifica/${jobId}`;
@@ -82,14 +129,12 @@
                         setTimeout(() => checkStatus(jobId), 2000);
                     } else {
                         alert("Ocurrió un error durante el procesamiento.");
-                        submitButton.disabled = false;
-                        processingMessage.classList.add("hidden");
+                        resetForm();
                     }
                 });
         }
 
         function saveStatus(jobId, type) {
-            // guardamos en local storage el job id y tipo por si el usuario recarga la página
             localStorage.setItem("jobId", jobId);
             localStorage.setItem("jobType", type);
         }
@@ -99,13 +144,16 @@
             const jobType = localStorage.getItem("jobType");
 
             if (jobId && jobType === 'ig') {
-                // Si hay un job en progreso, verificamos su estado
                 processingMessage.classList.remove("hidden");
                 submitButton.disabled = true;
                 checkStatus(jobId);
             }
         }
+
+        function resetForm() {
+            submitButton.disabled = false;
+            processingMessage.classList.add("hidden");
+        }
     });
 </script>
-
 {% endblock %}

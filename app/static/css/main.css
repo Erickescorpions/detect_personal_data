@@ -164,6 +164,11 @@ body {
     text-decoration: none;
 }
 
+.btn-primary:disabled {
+    background-color: gray;
+    text-decoration: none;
+}
+
 .btn-secondary {
     border: 1px solid var(--primary);
     color: var(--primary);

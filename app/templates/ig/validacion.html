@@ -16,7 +16,7 @@
             <h1>Validación de Inventario General</h1>
             <p class="upload-intro">
                 Sube el archivo de Excel de tu Inventario General para identificar
-                posibles ubicaciones específicas o información sensible.
+                posibles ubicaciones específicas.
             </p>
         </header>
 
@@ -82,7 +82,7 @@
 
         fileInput.addEventListener("change", () => {
             if (fileInput.files.length > 0) {
-                fileName.textContent = `Archivo seleccionado: ${fileInput.files[0].name}`;
+                setFilename(fileInput.files[0].name);
                 fileName.classList.remove("hidden");
                 submitButton.disabled = false;
             } else {
@@ -107,7 +107,7 @@
             })
                 .then(res => res.json())
                 .then(data => {
-                    saveStatus(data.job_id, 'ig');
+                    saveStatus(data.job_id, 'ig', fileInput.files[0].name);
                     checkStatus(data.job_id);
                 })
                 .catch(() => {
@@ -122,37 +122,53 @@
                 .then(res => res.json())
                 .then(data => {
                     if (data.status === "done") {
-                        localStorage.removeItem("jobId");
-                        localStorage.removeItem("jobType");
+                        removeStatus();
                         window.location.href = `/ig/ubicacion-especifica/${jobId}`;
                     } else if (data.status === "processing") {
                         setTimeout(() => checkStatus(jobId), 2000);
                     } else {
+                        removeStatus();
                         alert("Ocurrió un error durante el procesamiento.");
                         resetForm();
                     }
                 });
         }
 
-        function saveStatus(jobId, type) {
+        function saveStatus(jobId, type, file) {
             localStorage.setItem("jobId", jobId);
             localStorage.setItem("jobType", type);
+            localStorage.setItem("filename", fileInput.files[0].name);
+        }
+
+        function removeStatus() {
+            localStorage.removeItem("jobId");
+            localStorage.removeItem("jobType");
+            localStorage.removeItem("filename");
         }
 
         function checkIfJobInProgress() {
             const jobId = localStorage.getItem("jobId");
             const jobType = localStorage.getItem("jobType");
+            const filename = localStorage.getItem("filename");
 
             if (jobId && jobType === 'ig') {
                 processingMessage.classList.remove("hidden");
                 submitButton.disabled = true;
                 checkStatus(jobId);
             }
+
+            if (filename) {
+                setFilename(filename);
+            }
         }
 
         function resetForm() {
             submitButton.disabled = false;
             processingMessage.classList.add("hidden");
+        }
+
+        function setFilename(filename) {
+            fileName.textContent = `Archivo seleccionado: ${filename}`;
         }
     });
 </script>

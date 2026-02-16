@@ -4,12 +4,13 @@ from app.jobs.job_store import update_job
 from app.models.File import ExcelFile
 from app.Parser import Parser
 from app.Sanitizer import Sanitizer
+from app.services.add_comment_to_excel import add_comment_to_excel
+from app.services.ig.suggestion_message import build_suggestion_message_no_support, build_suggestion_message_specific_location
 from app.SpecificLocationDetector import SpecificLocationDetector
 from openpyxl.styles import PatternFill
 import os
 import pandas as pd
-from app.services.ig.suggestion_message import build_suggestion_message_no_support, build_suggestion_message_specific_location
-from app.services.add_comment_to_excel import add_comment_to_excel
+import traceback
 
 import logging
 logger = logging.getLogger(__name__)
@@ -100,9 +101,11 @@ def process_excel(job_id, file_path, filename, temp_folder):
                     info[row_idx][personal_data_cols]['has_specific_location'] = True
 
                     if not parsed_data['supports']:
-                        info[row_idx][personal_data_cols]['suggestion_message'] = build_suggestion_message_no_support(parsed_data['area'])
+                        info[row_idx][personal_data_cols]['suggestion_message'] = build_suggestion_message_no_support(
+                            parsed_data['area'])
                     else:
-                        info[row_idx][personal_data_cols]['suggestion_message'] = build_suggestion_message_specific_location(parsed_data['area'], parsed_data['supports'])
+                        info[row_idx][personal_data_cols]['suggestion_message'] = build_suggestion_message_specific_location(
+                            parsed_data['area'], parsed_data['supports'])
 
                     if report.get('ubicacion especifica'):
                         report['ubicacion especifica'].append(
@@ -142,5 +145,9 @@ def process_excel(job_id, file_path, filename, temp_folder):
 
     except Exception as e:
         update_job(job_id, status="error", error=str(e))
-        logger.error("Error en el proceso del job: %s, Error: %s",
-                     job_id, str(e))
+        traceback_str = traceback.format_exc()
+        logger.error(
+            "Error en el proceso del job: %s\n%s",
+            job_id,
+            traceback_str
+        )

@@ -60,6 +60,7 @@ class SupportCatalog:
         "REPISA": "FISICO",
         "MUEBLE": "FISICO",
         "REVISTERO": "FISICO",
+        "MESA": "FISICO",
         
         "COMPUTADORA": "DIGITAL",
         "DISCO DURO": "DIGITAL",
@@ -74,6 +75,7 @@ class SupportCatalog:
 
         "SISTEMA": "DIGITAL",
         "CORREO ELECTRONICO": "DIGITAL",
+        "CORREO": "DIGITAL",
         "EMAIL": "DIGITAL",
         "PAGINA WEB": "DIGITAL",
         "SERVICIO DE ALMACENAMIENTO EN LA NUBE": "DIGITAL",

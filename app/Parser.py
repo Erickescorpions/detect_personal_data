@@ -6,18 +6,26 @@ import difflib
 
 
 class Parser:
-    def _detect_area(self, tokens=[], catalog_areas=[]) -> tuple[int, str]:
-        if catalog_areas == []:
+    def _detect_area(self, tokens=None, catalog_areas=None) -> tuple[int, str]:
+        if not tokens or not catalog_areas:
             return -1, None
 
-        # paso 1: localizar el area
-        # de los tokens buscamos si alguno es un area del catalogo
+        best_match = None
+
         for i, token in enumerate(tokens):
             for area in catalog_areas:
                 ratio = difflib.SequenceMatcher(
-                    None, token.upper(), area.upper()).ratio()
-                if ratio > 0.8:
-                    return i, area
+                    None,
+                    token.upper(),
+                    area.upper()
+                ).ratio()
+
+                if best_match is None or ratio > best_match[0]:
+                    best_match = (ratio, i, area)
+
+        # 🔥 Aquí estaba tu error
+        if best_match:
+            return best_match[1], best_match[2]
 
         return -1, None
 

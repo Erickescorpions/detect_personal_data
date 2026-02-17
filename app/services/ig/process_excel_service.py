@@ -90,7 +90,7 @@ def process_excel(job_id, file_path, filename, temp_folder):
                     # Verificamos en el texto que no tiene soporte
                     for analysis_fragments in parsed_data['analysis_fragments']:
                         violation = detector.check_fragment(analysis_fragments)
-
+                        
                         # Si encontramos cualquier violación, marcamos la celda
                         if violation is not None:
                             has_violation = True
@@ -127,13 +127,13 @@ def process_excel(job_id, file_path, filename, temp_folder):
             book = excel_instance.get_sheet_by_name(sheet_name)
             for row_idx, row in info.items():
                 location = row.get(ubicacion_col)
+                cell = book.cell(row=row_idx + 14 + 1, column=9)
+                
                 if location and location.get('has_specific_location'):
-                    cell = book.cell(row=row_idx + 14 + 1, column=9)
                     cell.fill = relleno_amarillo
                 if location and location.get('suggestion_message'):
                     message = location.get('suggestion_message')
-                    print(message)
-                    add_comment_to_excel(book, row_idx, 9, message)
+                    add_comment_to_excel(cell, message)
 
         file_path_output = os.path.join(
             temp_folder, 'analizado_' + filename)

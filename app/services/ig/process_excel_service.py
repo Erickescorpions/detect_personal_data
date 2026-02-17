@@ -32,7 +32,7 @@ def process_excel(job_id, file_path, filename, temp_folder):
             sheet = excel_instance.get_sheet_by_name(sheet_name)
 
             try:
-                dataframe = IgExcelReader.read_per_sheet(sheet, file_path)
+                dataframe, headers_map = IgExcelReader.read_per_sheet(sheet, file_path)
             except InvalidFormat as ife:
                 if report.get('formato'):
                     report['formato'].append(str(ife))
@@ -42,7 +42,7 @@ def process_excel(job_id, file_path, filename, temp_folder):
 
             cleaned_dataframe = Sanitizer.clean_data(dataframe)
             info = {}
-            personal_data_cols = 8
+            ubicacion_col = headers_map["UBICACION"] - 1
 
             # Inicializamos el diccionario info con todas las celdas del dataframe
             for row_idx, row in cleaned_dataframe.iterrows():
@@ -64,7 +64,7 @@ def process_excel(job_id, file_path, filename, temp_folder):
 
             for row_idx, row in cleaned_dataframe.iterrows():
                 # Obtenemos el valor de la columna de ubicación
-                value = row.get(personal_data_cols)
+                value = row.iloc[ubicacion_col]
                 if not value or pd.isna(value):
                     continue
 
@@ -98,13 +98,13 @@ def process_excel(job_id, file_path, filename, temp_folder):
 
                 # Si hay violación, marcamos toda la celda con fondo amarillo
                 if has_violation:
-                    info[row_idx][personal_data_cols]['has_specific_location'] = True
+                    info[row_idx][ubicacion_col]['has_specific_location'] = True
 
                     if not parsed_data['supports']:
-                        info[row_idx][personal_data_cols]['suggestion_message'] = build_suggestion_message_no_support(
+                        info[row_idx][ubicacion_col]['suggestion_message'] = build_suggestion_message_no_support(
                             parsed_data['area'])
                     else:
-                        info[row_idx][personal_data_cols]['suggestion_message'] = build_suggestion_message_specific_location(
+                        info[row_idx][ubicacion_col]['suggestion_message'] = build_suggestion_message_specific_location(
                             parsed_data['area'], parsed_data['supports'])
 
                     if report.get('ubicacion especifica'):
@@ -126,7 +126,7 @@ def process_excel(job_id, file_path, filename, temp_folder):
             info = all_info[sheet_name]
             book = excel_instance.get_sheet_by_name(sheet_name)
             for row_idx, row in info.items():
-                location = row.get(personal_data_cols)
+                location = row.get(ubicacion_col)
                 if location and location.get('has_specific_location'):
                     cell = book.cell(row=row_idx + 14 + 1, column=9)
                     cell.fill = relleno_amarillo

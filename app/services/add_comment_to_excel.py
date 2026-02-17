@@ -6,7 +6,7 @@ def auto_comment_size(text: str):
     max_len = max(len(line) for line in text.split("\n"))
 
     width = min(500, max(120, max_len * 7))
-    height = min(300, max(50, lines * 20))
+    height = min(400, max(50, lines * 20))
 
     return width, height
 

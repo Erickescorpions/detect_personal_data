@@ -7,17 +7,33 @@ from app.errors.InvalidFormat import InvalidFormat
 import logging
 logger = logging.getLogger(__name__)
 
+def normalize(text) -> str:
+    if text is None:
+        return ""
 
-def normalize(text: str) -> str:
-    text = text.strip().upper()
+    text = str(text).strip().upper()
     text = unicodedata.normalize('NFKD', text)
-    return "".join(c for c in text if not unicodedata.combining(c))
-
+    return "".join(
+        c for c in text
+        if not unicodedata.combining(c)
+    )
 
 class IgExcelReader:
     EXPECTED_COLUMNS = 10
     DATA_START_ROW = 14
     DATA_END_OFFSET = 12
+    REQUIRED_HEADERS = [
+        'NUMERO DE REGISTRO',
+        'CODIGO DE CLASIFICACION',
+        'NOMBRE DEL EXPEDIENTE',
+        'DOCUMENTACION',
+        'APERTURA',
+        'CIERRE',
+        'AT',
+        'AC',
+        'UBICACION',
+        'OBSERVACIONES'
+    ]
 
     @staticmethod
     def get_sheet_names(workbook: px.Workbook) -> list[str]:
@@ -27,16 +43,77 @@ class IgExcelReader:
         ]
 
     @staticmethod
-    def _validate_sheet_structure(sheet: Worksheet) -> None:
+    def _validate_headers(sheet: Worksheet):
+        index_header = -1
+
+        for index, row in enumerate(
+            sheet.iter_rows(min_row=1, max_row=20,
+                            max_col=40, values_only=True),
+            start=1
+        ):
+            for cell in row:
+                if normalize(cell) == normalize(IgExcelReader.REQUIRED_HEADERS[0]):
+                    index_header = index
+                    break
+
+            if index_header != -1:
+                break
+
+        if index_header == -1:
+            return False, {}
+
+        row_main = [
+            normalize(cell.value)
+            for cell in sheet[index_header]
+        ]
+
+        row_sub = [
+            normalize(cell.value)
+            for cell in sheet[index_header + 1]
+        ]
+
+        subheaders = {"APERTURA", "CIERRE", "AT", "AC"}
+
+        found_headers = {}
+
+        # 🔎 Buscar cada header requerido
+        for required in IgExcelReader.REQUIRED_HEADERS:
+
+            required_norm = normalize(required)
+            found = False
+
+            for col_idx in range(len(row_main)):
+
+                main_val = row_main[col_idx]
+                sub_val = row_sub[col_idx] if col_idx < len(row_sub) else ""
+
+                if required_norm in subheaders:
+                    if sub_val == required_norm:
+                        found_headers[required_norm] = col_idx + 1
+                        found = True
+                        break
+                else:
+                    if main_val == required_norm:
+                        found_headers[required_norm] = col_idx + 1
+                        found = True
+                        break
+
+            if not found:
+                print("No encontrado:", required)
+
+        is_valid = len(found_headers) == len(IgExcelReader.REQUIRED_HEADERS)
+        data_row_start = index_header + 2
+        return is_valid, found_headers, data_row_start
+
+    @staticmethod
+    def _validate_sheet_structure(sheet: Worksheet):
         if sheet.max_row < IgExcelReader.DATA_START_ROW:
-            raise InvalidFormat(
-                f"La hoja '{sheet.title}' no tiene filas de datos"
-            )
+            return False, f"La hoja '{sheet.title}' no tiene filas de datos"
 
         if sheet.max_column != IgExcelReader.EXPECTED_COLUMNS:
-            raise InvalidFormat(
-                f"La hoja '{sheet.title}' no tiene el número correcto de columnas"
-            )
+            return False, f"La hoja '{sheet.title}' no tiene el número correcto de columnas"
+
+        return True, ""
 
     @staticmethod
     def _sheet_has_data(sheet: Worksheet) -> bool:
@@ -50,9 +127,30 @@ class IgExcelReader:
         return False
 
     @staticmethod
+    def _get_headers():
+        headers = [
+            'NUMERO DE REGISTROS',
+            'CODIGO DE CLASIFICACION',
+            'NOMBRE DEL EXPEDIENTE',
+            'DOCUMENTACION',
+            'APERTURA',
+            'CIERRE',
+            'AT',
+            'AC',
+            'UBICACION',
+            'OBSERVACIONES'
+        ]
+
+    @staticmethod
     def read_per_sheet(sheet: Worksheet, file_path: str) -> pd.DataFrame:
         try:
-            IgExcelReader._validate_sheet_structure(sheet)
+            is_valid, headers_map, data_row_start = IgExcelReader._validate_headers(
+                sheet)
+            if not is_valid:
+                raise InvalidFormat(
+                    "No se detectaron las columnas definidas en el formato del inventario general, favor de ingresar al sitio del aca y descargar el ultimo formato: https://www.aca.unam.mx/instrumentos/formatos.php")
+
+            # has_valid_structure, msg_vs = IgExcelReader._validate_sheet_structure(sheet)
 
             if not IgExcelReader._sheet_has_data(sheet):
                 raise InvalidFormat(
@@ -61,7 +159,7 @@ class IgExcelReader:
 
             rows_count = (
                 sheet.max_row
-                - IgExcelReader.DATA_START_ROW
+                - data_row_start
                 - IgExcelReader.DATA_END_OFFSET
             )
 
@@ -70,10 +168,12 @@ class IgExcelReader:
                     f"La hoja '{sheet.title}' no tiene filas válidas"
                 )
 
+            # leemos los datos de las columnas detectas en headers
+
             df = pd.read_excel(
                 file_path,
                 sheet_name=sheet.title,
-                skiprows=IgExcelReader.DATA_START_ROW,
+                skiprows=data_row_start - 1,
                 nrows=rows_count,
                 header=None
             )
@@ -83,7 +183,7 @@ class IgExcelReader:
                     f"La hoja '{sheet.title}' no contiene datos válidos"
                 )
 
-            return df
+            return df, headers_map
 
         except InvalidFormat:
             logger.error(
@@ -98,6 +198,10 @@ class IgExcelReader:
                 exc_info=True
             )
             raise
+
+    @staticmethod
+    def read_per_sheet_bad_format(sheet: Worksheet, file_path: str) -> pd.DataFrame:
+        pass
 
     @staticmethod
     def get_area_catalog(workbook: px.Workbook) -> list[str]:

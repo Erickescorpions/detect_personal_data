@@ -1,7 +1,8 @@
 import re
-from .tokens import PC_BRANDS, FURNITURE, FURNITURE_DESCRIPTORS, SPATIAL_INDICATORS, CLOUD_KEYWORDS, PATH_PATTERNS
+from .tokens import PC_BRANDS, FURNITURE, FURNITURE_DESCRIPTORS, SPATIAL_INDICATORS, CLOUD_KEYWORDS, PATH_PATTERNS, INSTITUTIONAL_SYSTEMS
 
 from app.models.Violations import Violation
+
 
 class SpecificLocationDetector:
 
@@ -17,20 +18,22 @@ class SpecificLocationDetector:
         return any(brand in upper for brand in PC_BRANDS)
 
     def detect_furniture_description(self, text: str) -> bool:
-        lower = text.lower()
-        has_furniture = any(f in lower for f in FURNITURE)
-        has_descriptor = any(d in lower for d in FURNITURE_DESCRIPTORS)
+        has_furniture = any(f in text for f in FURNITURE)
+        has_descriptor = any(d in text for d in FURNITURE_DESCRIPTORS)
         return has_furniture and has_descriptor
 
     def detect_spatial_location(self, text: str) -> bool:
-        lower = text.lower()
-        return any(ind in lower for ind in SPATIAL_INDICATORS)
+        return any(ind in text for ind in SPATIAL_INDICATORS)
 
     def detect_cloud_or_paths(self, text: str) -> bool:
-        lower = text.lower()
-        if any(c in lower for c in CLOUD_KEYWORDS):
+        if any(c in text for c in CLOUD_KEYWORDS):
             return True
         return any(re.search(p, text) for p in PATH_PATTERNS)
+
+    def detect_institutional_systems(slef, text: str) -> bool:
+        if any(system in text for system in INSTITUTIONAL_SYSTEMS):
+            return True
+        return any(re.search(s, text) for s in INSTITUTIONAL_SYSTEMS)
 
     def check_support(self, support: dict) -> str | None:
         """
@@ -79,6 +82,9 @@ class SpecificLocationDetector:
             if self.detect_cloud_or_paths(raw):
                 return Violation.UBICACION_ESPECIFICA
 
+            if self.detect_institutional_systems(raw):
+                return Violation.UBICACION_ESPECIFICA
+
         # FISICO
         if category == "FISICO":
             if self.detect_furniture_description(raw):
@@ -98,7 +104,7 @@ class SpecificLocationDetector:
         ----------
         fragment : str
             Fragmento de texto normalizado generado por el parser:
-    
+
         Returns
         -------
         str | None
@@ -119,4 +125,7 @@ class SpecificLocationDetector:
             return Violation.UBICACION_ESPECIFICA
         if self.detect_spatial_location(fragment):
             return Violation.UBICACION_ESPECIFICA
+        if self.detect_institutional_systems(fragment):
+            return Violation.UBICACION_ESPECIFICA
+
         return None

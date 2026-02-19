@@ -16,6 +16,8 @@ import os
 import pandas as pd
 import traceback
 
+from app.models.ig_parsing import ParseResult
+
 import logging
 logger = logging.getLogger(__name__)
 
@@ -44,7 +46,7 @@ def process_excel(job_id, file_path, filename, temp_folder):
             sheet = excel_instance.get_sheet_by_name(sheet_name)
 
             try:
-                dataframe, headers_map = ig_reader.read_sheet(sheet, file_path)
+                dataframe, headers_map, data_row_start = ig_reader.read_sheet(sheet, file_path)
             except InvalidFormat as ife:
                 if report.get('formato'):
                     report['formato'].append(str(ife))
@@ -79,17 +81,16 @@ def process_excel(job_id, file_path, filename, temp_folder):
                     continue
 
                 # Parseamos el texto
-                parsed_data = parser.parse(value, catalog_areas)
-                print(f"La data para la hoja {sheet} es: ", parsed_data, end="\n\n")
-
+                parse_result: ParseResult = parser.parse(value, catalog_areas)
+            
                 # Verificamos cada soporte para detectar violaciones
                 has_violation = False
 
-                if not parsed_data['supports']:
+                if not parse_result.supports:
                     # la violacion es que no se encontraron soportes
                     has_violation = True
                 else:
-                    for support in parsed_data['supports']:
+                    for support in parse_result.supports:
                         violation = detector.check_support(support)
 
                         # Si encontramos cualquier violación, marcamos la celda
@@ -99,7 +100,7 @@ def process_excel(job_id, file_path, filename, temp_folder):
 
                 if has_violation == False:
                     # Verificamos en el texto que no tiene soporte
-                    for analysis_fragments in parsed_data['analysis_fragments']:
+                    for analysis_fragments in parse_result.analysis_fragments:
                         violation = detector.check_fragment(analysis_fragments)
 
                         # Si encontramos cualquier violación, marcamos la celda
@@ -111,12 +112,10 @@ def process_excel(job_id, file_path, filename, temp_folder):
                 if has_violation:
                     info[row_idx][ubicacion_col].has_specific_location = True
 
-                    if not parsed_data['supports']:
-                        info[row_idx][ubicacion_col].suggestion_message = build_suggestion_message_no_support(
-                            parsed_data['area'])
+                    if not parse_result.supports:
+                        info[row_idx][ubicacion_col].suggestion_message = build_suggestion_message_no_support(parse_result.area)
                     else:
-                        info[row_idx][ubicacion_col].suggestion_message = build_suggestion_message_specific_location(
-                            parsed_data['area'], parsed_data['supports'])
+                        info[row_idx][ubicacion_col].suggestion_message = build_suggestion_message_specific_location(parse_result.area, parse_result.supports)
 
                     if report.get('ubicacion especifica'):
                         report['ubicacion especifica'].append(
@@ -127,7 +126,8 @@ def process_excel(job_id, file_path, filename, temp_folder):
 
             all_info[sheet_name] = {
                 "info": info,
-                "ubicacion_col": ubicacion_col
+                "ubicacion_col": ubicacion_col,
+                "data_row_start": data_row_start
             }
 
         # marcamos el excel
@@ -142,6 +142,7 @@ def process_excel(job_id, file_path, filename, temp_folder):
             sheet_data = all_info[sheet_name]
             info = sheet_data["info"]
             ubicacion_col = sheet_data["ubicacion_col"]
+            data_row_start = sheet_data["data_row_start"]
             excel_column = ubicacion_col + 1
             book = excel_instance.get_sheet_by_name(sheet_name)
 
@@ -151,7 +152,7 @@ def process_excel(job_id, file_path, filename, temp_folder):
                 if not location:
                     continue
 
-                cell = book.cell(row=row_idx + 15, column=excel_column)
+                cell = book.cell(row=row_idx + data_row_start, column=excel_column)
 
                 if location.has_specific_location:
                     cell.fill = relleno_amarillo

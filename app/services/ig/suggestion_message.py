@@ -1,3 +1,5 @@
+from app.models.ig_parsing import SupportMatch
+
 def build_suggestion_message_no_support(area=''):
     suggestion_message = 'Unicamente se deberá colocar: \n'
 
@@ -10,7 +12,7 @@ def build_suggestion_message_no_support(area=''):
 
     return f"{suggestion_message}{area_section}, {support_section}"
 
-def build_suggestion_message_specific_location(area='', supports=None):
+def build_suggestion_message_specific_location(area='', supports: list[SupportMatch] =None):
     if not supports:
         return build_suggestion_message_no_support(area)
 
@@ -20,7 +22,7 @@ def build_suggestion_message_specific_location(area='', supports=None):
 
     canonical_supports = []
     for support in supports:
-        canonical_value = support.get('canonical')
+        canonical_value = support.canonical
         if canonical_value:
             canonical_supports.append(str(canonical_value))
 

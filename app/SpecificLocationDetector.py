@@ -2,6 +2,7 @@ import re
 from .tokens import PC_BRANDS, FURNITURE, FURNITURE_DESCRIPTORS, SPATIAL_INDICATORS, CLOUD_KEYWORDS, PATH_PATTERNS, INSTITUTIONAL_SYSTEMS
 
 from app.models.Violations import Violation
+from app.models.ig_parsing import SupportMatch
 
 
 class SpecificLocationDetector:
@@ -35,7 +36,7 @@ class SpecificLocationDetector:
             return True
         return any(re.search(s, text) for s in INSTITUTIONAL_SYSTEMS)
 
-    def check_support(self, support: dict) -> str | None:
+    def check_support(self, support: SupportMatch) -> str | None:
         """
         Evalúa un soporte archivístico individual para detectar violaciones
         relacionadas con la descripción de su ubicación.
@@ -61,8 +62,8 @@ class SpecificLocationDetector:
             o None si no se detecta ninguna violación.
         """
 
-        raw = support.get("raw", "")
-        category = support.get("category")
+        raw = support.raw
+        category = support.category
 
         if not raw:
             return None

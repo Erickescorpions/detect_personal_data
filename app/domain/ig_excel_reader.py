@@ -27,7 +27,7 @@ class IGExcelReader:
             row_start=result.data_row_start
         )
 
-        return df, result.headers_map
+        return df, result.headers_map, result.data_row_start
 
 
     def _extract_dataframe(self, sheet, file_path, row_start):

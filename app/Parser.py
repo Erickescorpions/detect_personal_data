@@ -3,31 +3,36 @@ import re
 from .tokens import SEPARATORS, VALID_SUPPORTS_KEYWORDS, SupportCatalog
 import re
 import difflib
-
+from app.models.ig_parsing import ParseResult, SupportMatch
 
 class Parser:
-    def _detect_area(self, tokens=None, catalog_areas=None) -> tuple[int, str]:
-        if not tokens or not catalog_areas:
-            return -1, None
 
-        best_match = None
+    def parse(self, text: str, catalog_areas=None) -> ParseResult:
+        if catalog_areas is None:
+            catalog_areas = []
 
-        for i, token in enumerate(tokens):
-            for area in catalog_areas:
-                ratio = difflib.SequenceMatcher(
-                    None,
-                    token.upper(),
-                    area.upper()
-                ).ratio()
+        protected_text, replacements = self._protect_patterns(text)
 
-                if best_match is None or ratio > best_match[0]:
-                    best_match = (ratio, i, area)
+        tokens = self._tokenize(protected_text)
+        tokens = self._restore_tokens(tokens, replacements)
 
-        # 🔥 Aquí estaba tu error
-        if best_match:
-            return best_match[1], best_match[2]
+        area_idx, area = self._detect_area(tokens, catalog_areas)
 
-        return -1, None
+        if area_idx != -1:
+            del tokens[area_idx]
+
+        supports, fragments = self._extract_supports(tokens)
+
+        return ParseResult(
+            area=area,
+            supports=supports,
+            analysis_fragments=fragments
+        )
+
+    
+    def _tokenize(self, text: str) -> list[str]:
+        tokens = re.split('|'.join(map(re.escape, SEPARATORS)), text)
+        return [token.strip() for token in tokens if token.strip()]
 
     def _protect_patterns(self, text):
         patterns = [
@@ -48,69 +53,92 @@ class Parser:
 
         return protected, replacements
 
+
+    def _restore_tokens(self, tokens, replacements):
+        return [
+            self._restore_patterns(token, replacements)
+            for token in tokens
+        ]
+    
     def _restore_patterns(self, token, replacements):
         for placeholder, original in replacements.items():
             token = token.replace(placeholder, original)
         return token
+    
+    def _detect_area(self, tokens=None, catalog_areas=None) -> tuple[int, str]:
+        if not tokens or not catalog_areas:
+            return -1, None
 
-    def parse(self, text: str, catalog_areas=[]):
-        result = {}
-        protected_text, replacements = self._protect_patterns(text)
-        tokens = re.split('|'.join(map(re.escape, SEPARATORS)), protected_text)
-        tokens = [token.strip() for token in tokens if token.strip()]
-        tokens = [
-            self._restore_patterns(token, replacements)
-            for token in tokens
-        ]
+        best_match = None
 
-        # Detectamos el area productora
-        area_idx, area = self._detect_area(tokens, catalog_areas)
+        # de las areas localizadas buscamos la mejor coincidencia
+        for i, token in enumerate(tokens):
+            for area in catalog_areas:
+                ratio = difflib.SequenceMatcher(
+                    None,
+                    token.upper(),
+                    area.upper()
+                ).ratio()
 
-        if area_idx != -1:
-            del tokens[area_idx]
+                if best_match is None or ratio > best_match[0]:
+                    best_match = (ratio, i, area)
 
-        # Buscamos si en los tokens hay similitud con los soportes
+        if best_match:
+            # TODO: poner un umbral: si la mejor coincidencia no pasa de 0.8, colocar el area de la pagina
+            if best_match[0] < 0.8:
+                return -1, None
+            
+            return best_match[1], best_match[2]
+
+        return -1, None
+    
+    def _extract_supports(self, tokens):
         supports = []
-        analysis_fragments = []
+        fragments = []
 
         for token in tokens:
-            found_supports = []
+            found = self._find_support_keywords(token)
 
-            for keyword in VALID_SUPPORTS_KEYWORDS:
-                idx = token.find(keyword)
-                if idx != -1:
-                    found_supports.append({
-                        "keyword": keyword,
-                        "start": idx
-                    })
+            if not found:
+                fragments.append(token)
+                continue
 
-            found_supports.sort(key=lambda x: x["start"])
+            supports.extend(self._build_supports_from_token(token, found))
 
-            if found_supports:
-                for i, found_support in enumerate(found_supports):
-                    canonical = SupportCatalog.normalize(
-                        found_support["keyword"])
-                    category = SupportCatalog.type(canonical)
-                    start = found_support["start"]
+        return supports, fragments
+    
+    def _find_support_keywords(self, token):
+        found = []
 
-                    if i + 1 < len(found_supports):
-                        end = found_supports[i + 1]["start"]
-                    else:
-                        end = len(token)
+        for keyword in VALID_SUPPORTS_KEYWORDS:
+            idx = token.find(keyword)
+            if idx != -1:
+                found.append({"keyword": keyword, "start": idx})
 
-                    raw = token[start:end].strip()
+        return sorted(found, key=lambda x: x["start"])
 
-                    supports.append({
-                        "canonical": canonical,
-                        "category": category,
-                        "raw": raw
-                    })
-            else:
-                analysis_fragments.append(token)
+    def _build_supports_from_token(self, token, found_keywords):
+        matches = []
 
-        # construimos la salida
-        result['area'] = area
-        result['supports'] = supports
-        result['analysis_fragments'] = analysis_fragments
+        for i, found in enumerate(found_keywords):
+            canonical = SupportCatalog.normalize(found["keyword"])
+            category = SupportCatalog.type(canonical)
 
-        return result
+            start = found["start"]
+            end = (
+                found_keywords[i + 1]["start"]
+                if i + 1 < len(found_keywords)
+                else len(token)
+            )
+
+            raw = token[start:end].strip()
+
+            matches.append(
+                SupportMatch(
+                    canonical=canonical,
+                    category=category,
+                    raw=raw
+                )
+            )
+
+        return matches

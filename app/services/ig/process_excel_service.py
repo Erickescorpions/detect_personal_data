@@ -1,5 +1,9 @@
 from app.errors.InvalidFormat import InvalidFormat
-from app.IgExcelReader import IgExcelReader
+
+from app.domain.ig_format import IGFormat
+from app.domain.ig_excel_reader import IGExcelReader
+from app.domain.ig_area_catalog_extractor import IGAreaCatalogExtractor
+
 from app.jobs.job_store import update_job
 from app.models.File import ExcelFile
 from app.Parser import Parser
@@ -19,20 +23,28 @@ logger = logging.getLogger(__name__)
 def process_excel(job_id, file_path, filename, temp_folder):
     try:
         logger.info("Iniciando proceso para el job: %s", job_id)
+
+        # obtenemos una instancia del archivo excel
         excel_instance = ExcelFile(file_path)
         workbook = excel_instance.get_workbook()
 
-        sheet_names = IgExcelReader.get_sheet_names(workbook)
-        catalog_areas = IgExcelReader.get_area_catalog(workbook)
+        ig_format = IGFormat()
+        ig_reader = IGExcelReader(ig_format)
+
+        # obtenemos los nombres de las hojas
+        sheet_names = IGExcelReader.get_sheet_names(workbook)
+        # obtenemos el catalogo de areas productoras
+        catalog_areas = IGAreaCatalogExtractor.get_area_catalog(workbook)
 
         all_info = {}
         report = {}
 
         for sheet_name in sheet_names:
+            # obtenemos la informacion de la hoja
             sheet = excel_instance.get_sheet_by_name(sheet_name)
 
             try:
-                dataframe, headers_map = IgExcelReader.read_per_sheet(sheet, file_path)
+                dataframe, headers_map = ig_reader.read_sheet(sheet, file_path)
             except InvalidFormat as ife:
                 if report.get('formato'):
                     report['formato'].append(str(ife))
@@ -90,7 +102,7 @@ def process_excel(job_id, file_path, filename, temp_folder):
                     # Verificamos en el texto que no tiene soporte
                     for analysis_fragments in parsed_data['analysis_fragments']:
                         violation = detector.check_fragment(analysis_fragments)
-                        
+
                         # Si encontramos cualquier violación, marcamos la celda
                         if violation is not None:
                             has_violation = True
@@ -128,7 +140,7 @@ def process_excel(job_id, file_path, filename, temp_folder):
             for row_idx, row in info.items():
                 location = row.get(ubicacion_col)
                 cell = book.cell(row=row_idx + 14 + 1, column=9)
-                
+
                 if location and location.get('has_specific_location'):
                     cell.fill = relleno_amarillo
                 if location and location.get('suggestion_message'):

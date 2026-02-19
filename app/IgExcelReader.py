@@ -127,21 +127,6 @@ class IgExcelReader:
         return False
 
     @staticmethod
-    def _get_headers():
-        headers = [
-            'NUMERO DE REGISTROS',
-            'CODIGO DE CLASIFICACION',
-            'NOMBRE DEL EXPEDIENTE',
-            'DOCUMENTACION',
-            'APERTURA',
-            'CIERRE',
-            'AT',
-            'AC',
-            'UBICACION',
-            'OBSERVACIONES'
-        ]
-
-    @staticmethod
     def read_per_sheet(sheet: Worksheet, file_path: str) -> pd.DataFrame:
         try:
             is_valid, headers_map, data_row_start = IgExcelReader._validate_headers(
@@ -198,10 +183,6 @@ class IgExcelReader:
                 exc_info=True
             )
             raise
-
-    @staticmethod
-    def read_per_sheet_bad_format(sheet: Worksheet, file_path: str) -> pd.DataFrame:
-        pass
 
     @staticmethod
     def get_area_catalog(workbook: px.Workbook) -> list[str]:

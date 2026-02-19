@@ -1,15 +1,15 @@
-from app.errors.InvalidFormat import InvalidFormat
-
-from app.domain.ig_format import IGFormat
-from app.domain.ig_excel_reader import IGExcelReader
 from app.domain.ig_area_catalog_extractor import IGAreaCatalogExtractor
-
+from app.domain.ig_excel_reader import IGExcelReader
+from app.domain.ig_format import IGFormat
+from app.errors.InvalidFormat import InvalidFormat
 from app.jobs.job_store import update_job
 from app.models.File import ExcelFile
+from app.models.ig_cell import IGCell
 from app.Parser import Parser
 from app.Sanitizer import Sanitizer
 from app.services.add_comment_to_excel import add_comment_to_excel
 from app.services.ig.suggestion_message import build_suggestion_message_no_support, build_suggestion_message_specific_location
+from app.services.text_normalizer import normalize_text
 from app.SpecificLocationDetector import SpecificLocationDetector
 from openpyxl.styles import PatternFill
 import os
@@ -18,7 +18,6 @@ import traceback
 
 import logging
 logger = logging.getLogger(__name__)
-
 
 def process_excel(job_id, file_path, filename, temp_folder):
     try:
@@ -52,23 +51,22 @@ def process_excel(job_id, file_path, filename, temp_folder):
                     report['formato'] = [str(ife)]
                 continue
 
-            cleaned_dataframe = Sanitizer.clean_data(dataframe)
-            info = {}
+            cleaned_dataframe = dataframe.map(normalize_text)
+
+            info: dict[int, dict[int, IGCell]] = {}
             ubicacion_col = headers_map["UBICACION"] - 1
 
             # Inicializamos el diccionario info con todas las celdas del dataframe
             for row_idx, row in cleaned_dataframe.iterrows():
                 info[row_idx] = {}
+
                 for col_idx, value in row.items():
-                    # Convertimos a string y manejamos NaN
-                    if pd.isna(value):
-                        cell_value = ""
-                    else:
-                        cell_value = str(value)
-                    info[row_idx][col_idx] = {
-                        'data': cell_value,
-                        'has_specific_location': False
-                    }
+                    cell_value = "" if pd.isna(value) else str(value)
+
+                    info[row_idx][col_idx] = IGCell(
+                        data=cell_value
+                    )
+
 
             # Detectamos violaciones (cualquier tipo)
             parser = Parser()
@@ -110,13 +108,13 @@ def process_excel(job_id, file_path, filename, temp_folder):
 
                 # Si hay violación, marcamos toda la celda con fondo amarillo
                 if has_violation:
-                    info[row_idx][ubicacion_col]['has_specific_location'] = True
+                    info[row_idx][ubicacion_col].has_specific_location = True
 
                     if not parsed_data['supports']:
-                        info[row_idx][ubicacion_col]['suggestion_message'] = build_suggestion_message_no_support(
+                        info[row_idx][ubicacion_col].suggestion_message = build_suggestion_message_no_support(
                             parsed_data['area'])
                     else:
-                        info[row_idx][ubicacion_col]['suggestion_message'] = build_suggestion_message_specific_location(
+                        info[row_idx][ubicacion_col].suggestion_message = build_suggestion_message_specific_location(
                             parsed_data['area'], parsed_data['supports'])
 
                     if report.get('ubicacion especifica'):
@@ -132,20 +130,27 @@ def process_excel(job_id, file_path, filename, temp_folder):
         relleno_amarillo = PatternFill(start_color='FFFFFF00',
                                        end_color='FFFFFF00',
                                        fill_type='solid')
+        
         for sheet_name in sheet_names:
             if sheet_name not in all_info:
                 continue
+
             info = all_info[sheet_name]
             book = excel_instance.get_sheet_by_name(sheet_name)
-            for row_idx, row in info.items():
-                location = row.get(ubicacion_col)
-                cell = book.cell(row=row_idx + 14 + 1, column=9)
 
-                if location and location.get('has_specific_location'):
+            for row_idx, row in info.items():
+                location: IGCell | None = row.get(ubicacion_col)
+
+                if not location:
+                    continue
+
+                cell = book.cell(row=row_idx + 15, column=9)
+
+                if location.has_specific_location:
                     cell.fill = relleno_amarillo
-                if location and location.get('suggestion_message'):
-                    message = location.get('suggestion_message')
-                    add_comment_to_excel(cell, message)
+
+                if location.suggestion_message:
+                    add_comment_to_excel(cell, location.suggestion_message)
 
         file_path_output = os.path.join(
             temp_folder, 'analizado_' + filename)

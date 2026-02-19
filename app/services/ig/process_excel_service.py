@@ -19,6 +19,7 @@ import traceback
 import logging
 logger = logging.getLogger(__name__)
 
+
 def process_excel(job_id, file_path, filename, temp_folder):
     try:
         logger.info("Iniciando proceso para el job: %s", job_id)
@@ -67,7 +68,6 @@ def process_excel(job_id, file_path, filename, temp_folder):
                         data=cell_value
                     )
 
-
             # Detectamos violaciones (cualquier tipo)
             parser = Parser()
             detector = SpecificLocationDetector()
@@ -80,6 +80,7 @@ def process_excel(job_id, file_path, filename, temp_folder):
 
                 # Parseamos el texto
                 parsed_data = parser.parse(value, catalog_areas)
+                print(f"La data para la hoja {sheet} es: ", parsed_data, end="\n\n")
 
                 # Verificamos cada soporte para detectar violaciones
                 has_violation = False
@@ -124,18 +125,24 @@ def process_excel(job_id, file_path, filename, temp_folder):
                         report['ubicacion especifica'] = [
                             f'Ubicacion especifica detectada en la hoja: {sheet_name}']
 
-            all_info[sheet_name] = info
+            all_info[sheet_name] = {
+                "info": info,
+                "ubicacion_col": ubicacion_col
+            }
 
         # marcamos el excel
         relleno_amarillo = PatternFill(start_color='FFFFFF00',
                                        end_color='FFFFFF00',
                                        fill_type='solid')
-        
+
         for sheet_name in sheet_names:
             if sheet_name not in all_info:
                 continue
 
-            info = all_info[sheet_name]
+            sheet_data = all_info[sheet_name]
+            info = sheet_data["info"]
+            ubicacion_col = sheet_data["ubicacion_col"]
+            excel_column = ubicacion_col + 1
             book = excel_instance.get_sheet_by_name(sheet_name)
 
             for row_idx, row in info.items():
@@ -144,7 +151,7 @@ def process_excel(job_id, file_path, filename, temp_folder):
                 if not location:
                     continue
 
-                cell = book.cell(row=row_idx + 15, column=9)
+                cell = book.cell(row=row_idx + 15, column=excel_column)
 
                 if location.has_specific_location:
                     cell.fill = relleno_amarillo

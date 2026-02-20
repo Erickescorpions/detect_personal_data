@@ -108,6 +108,9 @@ def process_excel(job_id, file_path, filename, temp_folder):
                             has_violation = True
                             break
 
+                if parse_result.area == None:
+                    has_violation = True
+
                 # Si hay violación, marcamos toda la celda con fondo amarillo
                 if has_violation:
                     info[row_idx][ubicacion_col].has_specific_location = True

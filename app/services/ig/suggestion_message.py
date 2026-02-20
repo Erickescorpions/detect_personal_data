@@ -1,6 +1,6 @@
 from app.models.ig_parsing import SupportMatch
 
-def build_suggestion_message_no_support(area=''):
+def build_suggestion_message_no_support(area=None):
     suggestion_message = 'Unicamente se deberá colocar: \n'
 
     area_section = area if area else '[AREA PRODUCTORA]'
@@ -12,7 +12,7 @@ def build_suggestion_message_no_support(area=''):
 
     return f"{suggestion_message}{area_section}, {support_section}"
 
-def build_suggestion_message_specific_location(area='', supports: list[SupportMatch] =None):
+def build_suggestion_message_specific_location(area=None, supports: list[SupportMatch] =None):
     if not supports:
         return build_suggestion_message_no_support(area)
 

@@ -84,8 +84,7 @@ class Parser:
                     best_match = (ratio, i, area)
 
         if best_match:
-            # TODO: poner un umbral: si la mejor coincidencia no pasa de 0.8, colocar el area de la pagina
-            if best_match[0] < 0.8:
+            if best_match[0] < 0.6:
                 return -1, None
             
             return best_match[1], best_match[2]

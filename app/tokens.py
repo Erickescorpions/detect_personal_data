@@ -84,6 +84,8 @@ class SupportCatalog:
         "EMAIL": "DIGITAL",
         "PAGINA WEB": "DIGITAL",
         "SERVICIO DE ALMACENAMIENTO EN LA NUBE": "DIGITAL",
+        "ALMACENAMIENTO EN LA NUBE": "DIGITAL",
+        "NUBE": "DIGITAL",
         "DRIVE": "DIGITAL",
         "ONEDRIVE": "DIGITAL",
         "DROPBOX": "DIGITAL",
@@ -108,6 +110,8 @@ class SupportCatalog:
         "GOOGLE DRIVE": "SERVICIO DE ALMACENAMIENTO EN LA NUBE",
         "GOOGLE": "SERVICIO DE ALMACENAMIENTO EN LA NUBE",
         "GOOGLE CLOUD": "SERVICIO DE ALMACENAMIENTO EN LA NUBE",
+        "ALMACENAMIENTO EN LA NUBE": "DIGITAL",
+        "NUBE": "DIGITAL",
     }
 
     @classmethod

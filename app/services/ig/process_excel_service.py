@@ -15,6 +15,7 @@ from openpyxl.styles import PatternFill
 import os
 import pandas as pd
 import traceback
+from app.observations_review import observations_review
 
 from app.models.ig_parsing import ParseResult
 
@@ -126,10 +127,40 @@ def process_excel(job_id, file_path, filename, temp_folder):
                     else:
                         report['ubicacion especifica'] = [
                             f'Ubicacion especifica detectada en la hoja: {sheet_name}']
+                        
+                observation_col = headers_map['OBSERVACIONES'] - 1
+                # aqui tiene que hacer la revision de fecha
+                observation_review = observations_review(row, headers_map, parse_result.supports)
+
+                if not observation_review.is_valid:
+                    missing_support = not observation_review.has_support_type
+                    missing_size = not observation_review.has_size_specification
+
+                    if missing_support and missing_size:
+                        info[row_idx][observation_col].suggestion_message = (
+                            "Se deberá especificar el o los tipos de soporte y el tamaño del expediente, según corresponda:\n"
+                            "Ejm. SOPORTE FISICO y/ó SOPORTE DIGITAL y/ó SOPORTE ELECTRONICO.\n"
+                            "12 FOJAS y/ó 1.2MB"
+                        )
+                        info[row_idx][observation_col].is_valid = False
+
+                    elif missing_support:
+                        info[row_idx][observation_col].suggestion_message = (
+                            "Se deberá especificar el o los tipos de soporte, según corresponda:\n"
+                            "Ejm. SOPORTE FISICO y/ó SOPORTE DIGITAL y/ó SOPORTE ELECTRONICO"
+                        )
+                        info[row_idx][observation_col].is_valid = False
+
+                    elif missing_size:
+                        info[row_idx][observation_col].suggestion_message = (
+                            "Se deberá especificar el tamaño del expediente, según corresponda:\n"
+                            "Ejm. 12 FOJAS y/ó 1.2MB"
+                        )
+                        info[row_idx][observation_col].is_valid = False
 
             all_info[sheet_name] = {
                 "info": info,
-                "ubicacion_col": ubicacion_col,
+                "headers_map": headers_map,
                 "data_row_start": data_row_start
             }
 
@@ -144,24 +175,35 @@ def process_excel(job_id, file_path, filename, temp_folder):
 
             sheet_data = all_info[sheet_name]
             info = sheet_data["info"]
-            ubicacion_col = sheet_data["ubicacion_col"]
+            headers_map = sheet_data["headers_map"]
+            ubicacion_col = headers_map['UBICACION'] - 1
+            observation_col = headers_map['OBSERVACIONES'] - 1
             data_row_start = sheet_data["data_row_start"]
-            excel_column = ubicacion_col + 1
             book = excel_instance.get_sheet_by_name(sheet_name)
 
             for row_idx, row in info.items():
                 location: IGCell | None = row.get(ubicacion_col)
 
-                if not location:
-                    continue
+                if location:
+                    cell = book.cell(row=row_idx + data_row_start, column=ubicacion_col+1)
 
-                cell = book.cell(row=row_idx + data_row_start, column=excel_column)
+                    if location.has_specific_location:
+                        cell.fill = relleno_amarillo
 
-                if location.has_specific_location:
-                    cell.fill = relleno_amarillo
+                    if location.suggestion_message:
+                        add_comment_to_excel(cell, location.suggestion_message)
 
-                if location.suggestion_message:
-                    add_comment_to_excel(cell, location.suggestion_message)
+                observation: IGCell | None = row.get(observation_col)
+                if observation:
+                    cell = book.cell(row=row_idx + data_row_start, column=observation_col+1)
+
+                    if not observation.is_valid:
+                        cell.fill = relleno_amarillo
+
+                        if not observation.is_valid:
+                            add_comment_to_excel(cell, observation.suggestion_message)
+
+
 
         file_path_output = os.path.join(
             temp_folder, 'analizado_' + filename)

@@ -2,12 +2,12 @@ def has_valid_date(value) -> bool:
     import pandas as pd
     from datetime import datetime
 
-    if value is None:
+    if pd.isna(value):
         return False
 
     # Si ya viene como datetime válido (desde Excel)
     if isinstance(value, (pd.Timestamp, datetime)):
-        return not pd.isna(value)
+        return True
 
     # Si es string vacío
     if isinstance(value, str) and not value.strip():

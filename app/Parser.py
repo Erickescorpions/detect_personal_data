@@ -109,10 +109,31 @@ class Parser:
     def _find_support_keywords(self, token):
         found = []
 
-        for keyword in VALID_SUPPORTS_KEYWORDS:
+        ordered_keywords = sorted(
+            VALID_SUPPORTS_KEYWORDS,
+            key=len,
+            reverse=True
+        )
+
+        occupied_ranges = []
+
+        for keyword in ordered_keywords:
             idx = token.find(keyword)
-            if idx != -1:
-                found.append({"keyword": keyword, "start": idx})
+
+            if idx == -1:
+                continue
+
+            start = idx
+            end = idx + len(keyword)
+
+            overlap = any(
+                not (end <= r_start or start >= r_end)
+                for r_start, r_end in occupied_ranges
+            )
+            
+            if not overlap:
+                found.append({"keyword": keyword, "start": start})
+                occupied_ranges.append((start, end))
 
         return sorted(found, key=lambda x: x["start"])
 

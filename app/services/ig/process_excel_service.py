@@ -130,33 +130,27 @@ def process_excel(job_id, file_path, filename, temp_folder):
                         
                 observation_col = headers_map['OBSERVACIONES'] - 1
                 # aqui tiene que hacer la revision de fecha
-                observation_review = observations_review(row, headers_map, parse_result.supports)
+                observation_review = observations_review(
+                    row,
+                    headers_map,
+                    parse_result.supports
+                )
 
-                if not observation_review.is_valid:
-                    missing_support = not observation_review.has_support_type
-                    missing_size = not observation_review.has_size_specification
+                if observation_review.errors:
+                    missing_list = "\n".join(
+                        f"- {e}" for e in observation_review.errors
+                    )
 
-                    if missing_support and missing_size:
-                        info[row_idx][observation_col].suggestion_message = (
-                            "Se deberá especificar el o los tipos de soporte y el tamaño del expediente, según corresponda:\n"
-                            "Ejm. SOPORTE FISICO y/ó SOPORTE DIGITAL y/ó SOPORTE ELECTRONICO.\n"
-                            "12 FOJAS y/ó 1.2MB"
-                        )
-                        info[row_idx][observation_col].is_valid = False
+                    info[row_idx][observation_col].suggestion_message = (
+                        "Debé decir obligatoriamente:\n"
+                        f"{missing_list}\n\n"
+                        "Ejemplos válidos:\n"
+                        "SOPORTE FISICO. 12 FOJAS\n"
+                        "SOPORTE DIGITAL. 1.2MB\n"
+                        "SOPORTE FISICO Y DIGITAL. 5 FOJAS, 2MB\n"
+                    )
 
-                    elif missing_support:
-                        info[row_idx][observation_col].suggestion_message = (
-                            "Se deberá especificar el o los tipos de soporte, según corresponda:\n"
-                            "Ejm. SOPORTE FISICO y/ó SOPORTE DIGITAL y/ó SOPORTE ELECTRONICO"
-                        )
-                        info[row_idx][observation_col].is_valid = False
-
-                    elif missing_size:
-                        info[row_idx][observation_col].suggestion_message = (
-                            "Se deberá especificar el tamaño del expediente, según corresponda:\n"
-                            "Ejm. 12 FOJAS y/ó 1.2MB"
-                        )
-                        info[row_idx][observation_col].is_valid = False
+                    info[row_idx][observation_col].is_valid = False
 
             all_info[sheet_name] = {
                 "info": info,

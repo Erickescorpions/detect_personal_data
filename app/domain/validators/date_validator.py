@@ -14,10 +14,6 @@ def has_valid_date(value) -> bool:
         return False
 
     # Forzar formato DD/MM/YYYY
-    parsed = pd.to_datetime(
-        value,
-        format="%d/%m/%Y",
-        errors="coerce"
-    )
+    parsed = pd.to_datetime(value, errors="coerce")
 
     return not pd.isna(parsed)

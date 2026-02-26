@@ -5,6 +5,7 @@ from typing import List, Optional
 class ObservationResult:
     has_support_type: bool
     has_size_specification: Optional[bool]
+    has_specific_location: bool
 
     missing_supports: List[str] = field(default_factory=list)
     missing_sizes: List[str] = field(default_factory=list)

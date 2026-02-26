@@ -29,10 +29,12 @@ class SpecificLocationDetector:
             return True
         return any(re.search(p, text) for p in PATH_PATTERNS)
 
-    def detect_institutional_systems(slef, text: str) -> bool:
-        if any(system in text for system in INSTITUTIONAL_SYSTEMS):
-            return True
-        return any(re.search(s, text) for s in INSTITUTIONAL_SYSTEMS)
+    def detect_institutional_systems(self, text: str) -> bool:
+        for system in INSTITUTIONAL_SYSTEMS:
+            pattern = rf"\b{re.escape(system)}\b"
+            if re.search(pattern, text, re.IGNORECASE):
+                return True
+        return False
 
     def check_support(self, support: SupportMatch) -> str | None:
         """
@@ -128,3 +130,23 @@ class SpecificLocationDetector:
             return Violation.UBICACION_ESPECIFICA
 
         return None
+
+    def check_observation(self, observation: str) -> list[str] | None:
+        violations = []
+        
+        if self.detect_numbers(observation):
+            violations.append(Violation.UBICACION_ESPECIFICA)
+        if self.detect_computer_names(observation):
+            violations.append(Violation.UBICACION_ESPECIFICA)   
+        if self.detect_emails(observation):
+            violations.append(Violation.DATOS_PERSONALES)       
+        if self.detect_cloud_or_paths(observation):
+            violations.append(Violation.UBICACION_ESPECIFICA)   
+        if self.detect_furniture_description(observation):
+            violations.append(Violation.UBICACION_ESPECIFICA)
+        if self.detect_spatial_location(observation):
+            violations.append(Violation.UBICACION_ESPECIFICA)
+        if self.detect_institutional_systems(observation):
+            violations.append(Violation.UBICACION_ESPECIFICA)
+
+        return violations if violations else None

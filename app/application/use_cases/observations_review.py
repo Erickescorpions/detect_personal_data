@@ -2,6 +2,7 @@ from app.domain.models.ig_observation import ObservationResult
 from app.domain.models.ig_parsing import SupportMatch
 from app.domain.validators.date_validator import has_valid_date
 from app.shared.string_utils import normalize
+from app.domain.detectors.specific_location_detector import SpecificLocationDetector
 import re
 
 def indicate_type_support(value: str, supports: list[SupportMatch]) -> list[str]:
@@ -59,6 +60,15 @@ def review_size_record(value: str, supports: list[SupportMatch]) -> list[str]:
     return missing
 
 
+def protect_size_specification(value: str) -> str:
+    """
+    Protege el tamaño especificado en las observaciones,
+    evitando que se considere una violación.
+    """
+    pattern = r'\b\d+\s*(KB|MB|FOJA(S)?|HOJA(S)?)\b'
+    protected_value = re.sub(pattern, '_TAM_EXPEDIENTE_', value, flags=re.IGNORECASE)
+    return protected_value
+
 def observations_review(row, headers, supports: list[SupportMatch]):
 
     date_end_col = headers["CIERRE"] - 1
@@ -74,9 +84,16 @@ def observations_review(row, headers, supports: list[SupportMatch]):
     else:
         missing_sizes = []
 
+    observation_value = protect_size_specification(observation_value)
+    sld = SpecificLocationDetector()
+    violation = sld.check_observation(observation_value)
+    has_specific_location = violation is not None
+    
+
     return ObservationResult(
         has_support_type=len(missing_supports) == 0,
         has_size_specification=len(missing_sizes) == 0,
+        has_specific_location=has_specific_location,
         missing_supports=missing_supports,
         missing_sizes=missing_sizes
     )

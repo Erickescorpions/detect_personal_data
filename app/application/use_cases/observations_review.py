@@ -1,10 +1,8 @@
-from app.models.ig_parsing import SupportMatch
-from app.utils.string_utils import normalize
-import re
-import unicodedata
-from app.models.ig_observation import ObservationResult
+from app.domain.models.ig_observation import ObservationResult
+from app.domain.models.ig_parsing import SupportMatch
 from app.domain.validators.date_validator import has_valid_date
-
+from app.shared.string_utils import normalize
+import re
 
 def indicate_type_support(value: str, supports: list[SupportMatch]) -> list[str]:
     """

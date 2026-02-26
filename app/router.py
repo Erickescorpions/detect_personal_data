@@ -1,18 +1,16 @@
-from flask import request, abort, jsonify, current_app, send_file
-from werkzeug.utils import secure_filename
+from app.application.use_cases.process_excel_service import process_excel
+from app.infrastructure.persistence.job_store import create_job, get_job
 from flask import render_template, Blueprint
-# Para generar job id
-import uuid
-import threading
+from flask import request, jsonify, current_app, send_file
+from werkzeug.utils import secure_filename
 import os
-from app.services.ig.process_excel_service import process_excel
-from app.jobs.job_store import create_job, get_job
+import threading
+import uuid
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 EXCEL_PATH = os.path.join(BASE_DIR, 'file', 'CUAED_482_IG_2025_4o_trim.xlsm')
 
 main_bp = Blueprint('main', __name__)
-
 
 
 @main_bp.route('/ig/validacion')
@@ -26,6 +24,7 @@ ALLOWED_EXTENSIONS = ['xlsx', 'xlsm']
 def allowed_file(filename):
     return '.' in filename and \
         filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
 
 @main_bp.route('/ig/analize', methods=['POST'])
 def analize():
@@ -92,6 +91,7 @@ def download(job_id):
         job["output"],
         as_attachment=True
     )
+
 
 @main_bp.route('/ig/ubicacion-especifica/<job_id>')
 def ubicacion_especifica(job_id):

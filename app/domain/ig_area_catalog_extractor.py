@@ -1,5 +1,5 @@
 import openpyxl as px
-from app.utils.string_utils import normalize
+from app.shared.string_utils import normalize
 
 class IGAreaCatalogExtractor:
     @staticmethod

@@ -1,4 +1,4 @@
-from app.SpecificLocationDetector import SpecificLocationDetector, Violation
+from app.domain.detectors.specific_location_detector import SpecificLocationDetector, Violation
 
 def test_detect_specific_location():
     detector = SpecificLocationDetector()

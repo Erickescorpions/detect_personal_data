@@ -1,9 +1,7 @@
+from app.domain.models.ig_parsing import SupportMatch
+from app.domain.models.Violations import Violation
+from app.domain.parsing.tokens import PC_BRANDS, FURNITURE, FURNITURE_DESCRIPTORS, SPATIAL_INDICATORS, CLOUD_KEYWORDS, PATH_PATTERNS, INSTITUTIONAL_SYSTEMS
 import re
-from .tokens import PC_BRANDS, FURNITURE, FURNITURE_DESCRIPTORS, SPATIAL_INDICATORS, CLOUD_KEYWORDS, PATH_PATTERNS, INSTITUTIONAL_SYSTEMS
-
-from app.models.Violations import Violation
-from app.models.ig_parsing import SupportMatch
-
 
 class SpecificLocationDetector:
 

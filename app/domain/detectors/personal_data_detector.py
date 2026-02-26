@@ -2,7 +2,6 @@ import spacy
 import pandas as pd
 import re
 
-
 class PersonalDataDetector:
 
     def __init__(self):

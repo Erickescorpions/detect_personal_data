@@ -1,5 +1,5 @@
-from app.Parser import Parser
-from app.SpecificLocationDetector import SpecificLocationDetector, Violation
+from app.domain.parsing.Parser import Parser
+from app.domain.detectors.specific_location_detector import SpecificLocationDetector, Violation
 
 
 def test_parse_and_detect_violations_with_specific_location():

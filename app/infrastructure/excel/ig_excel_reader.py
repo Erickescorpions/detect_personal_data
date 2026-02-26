@@ -1,10 +1,10 @@
-from .ig_format import IGFormat
-from .ig_reader_validator import IGHeaderValidator
-from .ig_detect_range_result import find_data_limit
-from app.errors.InvalidFormat import InvalidFormat
+from ...domain.ig_format import IGFormat
+from ...domain.ig_reader_validator import IGHeaderValidator
+from ...domain.ig_detect_range_result import find_data_limit
+from app.domain.exceptions.InvalidFormat import InvalidFormat
 import openpyxl as px
 import pandas as pd
-from app.utils.string_utils import normalize
+from app.shared.string_utils import normalize
 
 import logging
 logger = logging.getLogger(__name__)

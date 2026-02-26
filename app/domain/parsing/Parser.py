@@ -3,7 +3,7 @@ import re
 from .tokens import SEPARATORS, VALID_SUPPORTS_KEYWORDS, SupportCatalog
 import re
 import difflib
-from app.models.ig_parsing import ParseResult, SupportMatch
+from app.domain.models.ig_parsing import ParseResult, SupportMatch
 
 class Parser:
 

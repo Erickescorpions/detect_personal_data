@@ -1,4 +1,4 @@
-from app.models.ig_parsing import SupportMatch
+from .models.ig_parsing import SupportMatch
 
 def build_suggestion_message_no_support(area=None):
     suggestion_message = 'Unicamente se deberá colocar: \n'

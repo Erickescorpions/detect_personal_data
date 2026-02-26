@@ -1,5 +1,4 @@
 from openpyxl.comments import Comment
-from openpyxl.worksheet.worksheet import Worksheet
 
 STANDARD_WIDTH = 300
 STANDARD_HEIGHT = 120

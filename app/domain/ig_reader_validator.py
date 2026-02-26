@@ -1,8 +1,7 @@
 from openpyxl.worksheet.worksheet import Worksheet
 from .ig_header_validation_result import HeaderValidationResult
 from .ig_format import IGFormat
-from app.utils.string_utils import normalize
-
+from app.shared.string_utils import normalize
 
 class IGHeaderValidator:
 

@@ -1,23 +1,22 @@
+from app.application.use_cases.observations_review import observations_review
+from app.domain.detectors.specific_location_detector import SpecificLocationDetector
+from app.domain.exceptions.InvalidFormat import InvalidFormat
 from app.domain.ig_area_catalog_extractor import IGAreaCatalogExtractor
-from app.domain.ig_excel_reader import IGExcelReader
 from app.domain.ig_format import IGFormat
-from app.errors.InvalidFormat import InvalidFormat
-from app.jobs.job_store import update_job
-from app.models.File import ExcelFile
-from app.models.ig_cell import IGCell
-from app.Parser import Parser
-from app.Sanitizer import Sanitizer
-from app.services.add_comment_to_excel import add_comment_to_excel
-from app.services.ig.suggestion_message import build_suggestion_message_no_support, build_suggestion_message_specific_location
-from app.services.text_normalizer import normalize_text
-from app.SpecificLocationDetector import SpecificLocationDetector
+from app.domain.models.File import ExcelFile
+from app.domain.models.ig_cell import IGCell
+from app.domain.models.ig_parsing import ParseResult
+from app.domain.parsing.Parser import Parser
+from app.domain.parsing.Sanitizer import Sanitizer
+from app.domain.suggestion_message import build_suggestion_message_no_support, build_suggestion_message_specific_location
+from app.infrastructure.excel.add_comment_to_excel import add_comment_to_excel
+from app.infrastructure.excel.ig_excel_reader import IGExcelReader
+from app.infrastructure.persistence.job_store import update_job
+from app.shared.string_utils import normalize
 from openpyxl.styles import PatternFill
 import os
 import pandas as pd
 import traceback
-from app.observations_review import observations_review
-
-from app.models.ig_parsing import ParseResult
 
 import logging
 logger = logging.getLogger(__name__)
@@ -55,7 +54,7 @@ def process_excel(job_id, file_path, filename, temp_folder):
                     report['formato'] = [str(ife)]
                 continue
 
-            cleaned_dataframe = dataframe.map(normalize_text)
+            cleaned_dataframe = dataframe.map(normalize)
 
             info: dict[int, dict[int, IGCell]] = {}
             ubicacion_col = headers_map["UBICACION"] - 1

@@ -1,4 +1,4 @@
-from app.Parser import Parser
+from app.domain.parsing.Parser import Parser
 from sentence_transformers import SentenceTransformer, util
 
 

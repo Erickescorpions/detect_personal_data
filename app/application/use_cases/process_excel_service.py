@@ -46,7 +46,8 @@ def process_excel(job_id, file_path, filename, temp_folder):
             sheet = excel_instance.get_sheet_by_name(sheet_name)
 
             try:
-                dataframe, headers_map, data_row_start = ig_reader.read_sheet(sheet, file_path)
+                dataframe, headers_map, data_row_start = ig_reader.read_sheet(
+                    sheet, file_path)
             except InvalidFormat as ife:
                 if report.get('formato'):
                     report['formato'].append(str(ife))
@@ -77,12 +78,13 @@ def process_excel(job_id, file_path, filename, temp_folder):
             for row_idx, row in cleaned_dataframe.iterrows():
                 # Obtenemos el valor de la columna de ubicación
                 value = row.iloc[ubicacion_col]
-                if not value or pd.isna(value):
+
+                if value == "" or pd.isna(value):
                     continue
 
                 # Parseamos el texto
                 parse_result: ParseResult = parser.parse(value, catalog_areas)
-            
+
                 # Verificamos cada soporte para detectar violaciones
                 has_violation = False
                 violations_in_text = []
@@ -94,7 +96,8 @@ def process_excel(job_id, file_path, filename, temp_folder):
                     # la violacion es que no se encontraron soportes
                     has_violation = True
                 else:
-                    violations_in_text = detector.check(parse_result.text_without_area)
+                    violations_in_text = detector.check(
+                        parse_result.text_without_area)
 
                 if len(violations_in_text) > 0:
                     has_violation = True
@@ -104,9 +107,11 @@ def process_excel(job_id, file_path, filename, temp_folder):
                     info[row_idx][ubicacion_col].has_specific_location = True
 
                     if not parse_result.supports:
-                        info[row_idx][ubicacion_col].suggestion_message = build_suggestion_message_no_support(parse_result.area, violations_in_text)
+                        info[row_idx][ubicacion_col].suggestion_message = build_suggestion_message_no_support(
+                            parse_result.area, violations_in_text)
                     else:
-                        info[row_idx][ubicacion_col].suggestion_message = build_suggestion_message_specific_location(parse_result.area, parse_result.supports, violations_in_text)
+                        info[row_idx][ubicacion_col].suggestion_message = build_suggestion_message_specific_location(
+                            parse_result.area, parse_result.supports, violations_in_text)
 
                     if report.get('ubicacion especifica'):
                         report['ubicacion especifica'].append(
@@ -114,7 +119,7 @@ def process_excel(job_id, file_path, filename, temp_folder):
                     else:
                         report['ubicacion especifica'] = [
                             f'Ubicacion especifica detectada en la hoja: {sheet_name}']
-                        
+
                 observation_col = headers_map['OBSERVACIONES'] - 1
                 # aqui tiene que hacer la revision de fecha
                 observation_review = observations_review(

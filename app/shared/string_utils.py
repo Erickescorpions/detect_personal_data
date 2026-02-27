@@ -1,8 +1,9 @@
 import re
 import unicodedata
+import pandas as pd
 
 def normalize(text: str | None) -> str:
-    if text is None:
+    if text is None or pd.isna(text):
         return ""
 
     text = str(text).strip().upper()

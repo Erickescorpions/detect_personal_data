@@ -1,152 +1,139 @@
 from app.domain.models.ig_parsing import SupportMatch
-from app.domain.models.Violations import Violation
+from app.domain.models.Violations import Violation, ViolationDetail
 from app.domain.parsing.tokens import PC_BRANDS, FURNITURE, FURNITURE_DESCRIPTORS, SPATIAL_INDICATORS, CLOUD_KEYWORDS, PATH_PATTERNS, INSTITUTIONAL_SYSTEMS
 import re
 
+
 class SpecificLocationDetector:
 
-    def detect_numbers(self, text: str) -> bool:
-        return bool(re.search(r'\b\d+\b', text))
+    def detect_numbers(self, text: str) -> list[str]:
+        return re.findall(r'\b\d+\b', text)
 
-    def detect_emails(self, text: str) -> bool:
+    def detect_emails(self, text: str) -> list[str]:
         pattern = r'(?!\.)[A-Za-z0-9._%+-]{1,64}(?<!\.)@(?:[A-Za-z0-9-]{1,63}\.)+[A-Za-z]{2,63}'
-        return bool(re.search(pattern, text))
+        return re.findall(pattern, text)
 
-    def detect_computer_names(self, text: str) -> bool:
-        upper = text.upper()
-        return any(brand in upper for brand in PC_BRANDS)
-
-    def detect_furniture_description(self, text: str) -> bool:
-        has_furniture = any(f in text for f in FURNITURE)
-        has_descriptor = any(d in text for d in FURNITURE_DESCRIPTORS)
-        return has_furniture and has_descriptor
-
-    def detect_spatial_location(self, text: str) -> bool:
-        return any(ind in text for ind in SPATIAL_INDICATORS)
-
-    def detect_cloud_or_paths(self, text: str) -> bool:
-        if any(c in text for c in CLOUD_KEYWORDS):
-            return True
-        return any(re.search(p, text) for p in PATH_PATTERNS)
-
-    def detect_institutional_systems(self, text: str) -> bool:
-        for system in INSTITUTIONAL_SYSTEMS:
-            pattern = rf"\b{re.escape(system)}\b"
+    def _detect_from_list(self, text: str, items: list[str]) -> list[str]:
+        matches = []
+        for item in items:
+            pattern = rf"\b{re.escape(item)}\b"
             if re.search(pattern, text, re.IGNORECASE):
-                return True
-        return False
+                matches.append(item)
+        return matches
 
-    def check_support(self, support: SupportMatch) -> str | None:
-        """
-        Evalúa un soporte archivístico individual para detectar violaciones
-        relacionadas con la descripción de su ubicación.
+    def detect_computer_names(self, text: str) -> list[str]:
+        return self._detect_from_list(text, PC_BRANDS)
 
-        La función analiza el texto original del soporte ("raw") y su categoría
-        ("FISICO" o "DIGITAL"), aplicando reglas explícitas para identificar
-        descripciones que permitan localizar el soporte de manera específica,
-        como números de inventario, marcas de equipo, muebles detallados,
-        rutas, URLs o servicios en la nube.
+    def detect_cloud_or_paths(self, text: str) -> list[str]:
+        matches = []
+        matches.extend(self._detect_from_list(text, CLOUD_KEYWORDS))
+        for pattern in PATH_PATTERNS:
+            found = re.findall(pattern, text, re.IGNORECASE)
+            matches.extend(found)
 
-        Parameters
-        ----------
-        support : dict
-            Soporte normalizado generado por el parser, con las claves:
-            - canonical (str)
-            - category (str)
-            - raw (str)
+        return matches
 
-        Returns
-        -------
-        str | None
-            Retorna Violation.UBICACION_ESPECIFICA, Violation.DATOS_PERSONALES
-            o None si no se detecta ninguna violación.
-        """
+    def detect_institutional_systems(self, text: str) -> list[str]:
+        return self._detect_from_list(text, INSTITUTIONAL_SYSTEMS)
+    
+    def detect_furniture_description(self, text: str) -> list[str]:
+        furniture_matches = self._detect_from_list(text, FURNITURE)
+        descriptor_matches = self._detect_from_list(text, FURNITURE_DESCRIPTORS)
 
-        raw = support.raw
-        category = support.category
+        if furniture_matches and descriptor_matches:
+            return furniture_matches + descriptor_matches
 
-        if not raw:
+        return []
+
+    def detect_spatial_location(self, text: str) -> list[str]:
+        return self._detect_from_list(text, SPATIAL_INDICATORS)
+
+    def build_violation(self, vtype: str, message: str, matches: list[str]):
+        return ViolationDetail(
+            type=vtype,
+            message=message,
+            matches=matches
+        )
+
+    def _check_digital_support(self, raw: str) -> list[ViolationDetail]:
+        violations = []
+
+        computer_names = self.detect_computer_names(raw)
+
+        if computer_names:
+            violations.append(self.build_violation(
+                Violation.UBICACION_ESPECIFICA,
+                "Se encontró posible marca de equipo o computadora.",
+                computer_names
+            ))
+
+        emails = self.detect_emails(raw)
+
+        if emails:
+            violations.append(self.build_violation(
+                Violation.DATOS_PERSONALES,
+                "Se encontró posible dirección de correo electrónico.",
+                emails
+            ))
+
+        cloud_or_paths = self.detect_cloud_or_paths(raw)
+        if cloud_or_paths:
+            violations.append(self.build_violation(
+                Violation.UBICACION_ESPECIFICA,
+                "Se encontró posible ruta o servicio en la nube.",
+                cloud_or_paths
+            ))
+
+        institutional_systems = self.detect_institutional_systems(raw)
+        if institutional_systems:
+            violations.append(self.build_violation(
+                Violation.UBICACION_ESPECIFICA,
+                "Se encontró posible sistema institucional.",
+                institutional_systems
+            ))
+
+        return violations
+
+    def _check_physical_support(self, raw: str) -> list[ViolationDetail]:
+        violations = []
+
+        forniture_matches = self.detect_furniture_description(raw)
+        if forniture_matches:
+            violations.append(self.build_violation(
+                Violation.UBICACION_ESPECIFICA,
+                "Se encontró posible descripción de muebles.",
+                forniture_matches
+            ))
+
+        spatial_matches = self.detect_spatial_location(raw)
+        if spatial_matches:
+            violations.append(self.build_violation(
+                Violation.UBICACION_ESPECIFICA,
+                "Se encontró posible ubicación espacial.",
+                spatial_matches
+            ))
+
+        return violations
+    
+    def _check_numbers(self, raw: str) -> list[ViolationDetail]:
+        violations = []
+        numbers = self.detect_numbers(raw)
+        if numbers:
+            violations.append(self.build_violation(
+                Violation.UBICACION_ESPECIFICA,
+                "Se encontró posible número de inventario o serie.",
+                numbers
+        ))
+        return violations
+
+    def check(self, text: str) -> list[ViolationDetail] | None:
+        if not text:
             return None
 
-        # Números (inventario, serie, resguardo)
-        if self.detect_numbers(raw):
-            return Violation.UBICACION_ESPECIFICA
-
-        # DIGITAL
-        if category == "DIGITAL":
-            if self.detect_computer_names(raw):
-                return Violation.UBICACION_ESPECIFICA
-
-            if self.detect_emails(raw):
-                return Violation.DATOS_PERSONALES
-
-            if self.detect_cloud_or_paths(raw):
-                return Violation.UBICACION_ESPECIFICA
-
-            if self.detect_institutional_systems(raw):
-                return Violation.UBICACION_ESPECIFICA
-
-        # FISICO
-        if category == "FISICO":
-            if self.detect_furniture_description(raw):
-                return Violation.UBICACION_ESPECIFICA
-
-            if self.detect_spatial_location(raw):
-                return Violation.UBICACION_ESPECIFICA
-
-        return None
-
-    def check_fragment(self, fragment: str) -> str | None:
-        """
-        Evalúa un fragmento de texto para detectar violaciones
-        relacionadas con la descripción de su ubicación.
-
-        Parameters
-        ----------
-        fragment : str
-            Fragmento de texto normalizado generado por el parser:
-
-        Returns
-        -------
-        str | None
-            Retorna Violation.UBICACION_ESPECIFICA, Violation.DATOS_PERSONALES
-            o None si no se detecta ninguna violación.
-        """
-
-        # Al no saber la categoria, hacemos pruebas de todo
-        if self.detect_numbers(fragment):
-            return Violation.UBICACION_ESPECIFICA
-        if self.detect_computer_names(fragment):
-            return Violation.UBICACION_ESPECIFICA
-        if self.detect_emails(fragment):
-            return Violation.DATOS_PERSONALES
-        if self.detect_cloud_or_paths(fragment):
-            return Violation.UBICACION_ESPECIFICA
-        if self.detect_furniture_description(fragment):
-            return Violation.UBICACION_ESPECIFICA
-        if self.detect_spatial_location(fragment):
-            return Violation.UBICACION_ESPECIFICA
-        if self.detect_institutional_systems(fragment):
-            return Violation.UBICACION_ESPECIFICA
-
-        return None
-
-    def check_observation(self, observation: str) -> list[str] | None:
         violations = []
-        
-        if self.detect_numbers(observation):
-            violations.append(Violation.UBICACION_ESPECIFICA)
-        if self.detect_computer_names(observation):
-            violations.append(Violation.UBICACION_ESPECIFICA)   
-        if self.detect_emails(observation):
-            violations.append(Violation.DATOS_PERSONALES)       
-        if self.detect_cloud_or_paths(observation):
-            violations.append(Violation.UBICACION_ESPECIFICA)   
-        if self.detect_furniture_description(observation):
-            violations.append(Violation.UBICACION_ESPECIFICA)
-        if self.detect_spatial_location(observation):
-            violations.append(Violation.UBICACION_ESPECIFICA)
-        if self.detect_institutional_systems(observation):
-            violations.append(Violation.UBICACION_ESPECIFICA)
 
-        return violations if violations else None
+        violations.extend(self._check_numbers(text))
+        violations.extend(self._check_digital_support(text))
+        violations.extend(self._check_physical_support(text))
+
+        return violations

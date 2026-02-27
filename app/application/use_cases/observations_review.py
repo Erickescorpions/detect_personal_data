@@ -86,10 +86,9 @@ def observations_review(row, headers, supports: list[SupportMatch]):
 
     observation_value = protect_size_specification(observation_value)
     sld = SpecificLocationDetector()
-    violation = sld.check_observation(observation_value)
+    violation = sld.check(observation_value)
     has_specific_location = violation is not None
     
-
     return ObservationResult(
         has_support_type=len(missing_supports) == 0,
         has_size_specification=len(missing_sizes) == 0,

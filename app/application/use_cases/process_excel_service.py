@@ -85,30 +85,18 @@ def process_excel(job_id, file_path, filename, temp_folder):
             
                 # Verificamos cada soporte para detectar violaciones
                 has_violation = False
+                violations_in_text = []
+
+                if parse_result.area == None:
+                    has_violation = True
 
                 if not parse_result.supports:
                     # la violacion es que no se encontraron soportes
                     has_violation = True
                 else:
-                    for support in parse_result.supports:
-                        violation = detector.check_support(support)
+                    violations_in_text = detector.check(parse_result.text_without_area)
 
-                        # Si encontramos cualquier violación, marcamos la celda
-                        if violation is not None:
-                            has_violation = True
-                            break
-
-                if has_violation == False:
-                    # Verificamos en el texto que no tiene soporte
-                    for analysis_fragments in parse_result.analysis_fragments:
-                        violation = detector.check_fragment(analysis_fragments)
-
-                        # Si encontramos cualquier violación, marcamos la celda
-                        if violation is not None:
-                            has_violation = True
-                            break
-
-                if parse_result.area == None:
+                if len(violations_in_text) > 0:
                     has_violation = True
 
                 # Si hay violación, marcamos toda la celda con fondo amarillo
@@ -116,9 +104,9 @@ def process_excel(job_id, file_path, filename, temp_folder):
                     info[row_idx][ubicacion_col].has_specific_location = True
 
                     if not parse_result.supports:
-                        info[row_idx][ubicacion_col].suggestion_message = build_suggestion_message_no_support(parse_result.area)
+                        info[row_idx][ubicacion_col].suggestion_message = build_suggestion_message_no_support(parse_result.area, violations_in_text)
                     else:
-                        info[row_idx][ubicacion_col].suggestion_message = build_suggestion_message_specific_location(parse_result.area, parse_result.supports)
+                        info[row_idx][ubicacion_col].suggestion_message = build_suggestion_message_specific_location(parse_result.area, parse_result.supports, violations_in_text)
 
                     if report.get('ubicacion especifica'):
                         report['ubicacion especifica'].append(

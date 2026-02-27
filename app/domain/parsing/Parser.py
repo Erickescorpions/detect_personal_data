@@ -21,12 +21,14 @@ class Parser:
         if area_idx != -1:
             del tokens[area_idx]
 
+        text_without_area = " ".join(tokens)
         supports, fragments = self._extract_supports(tokens)
 
         return ParseResult(
             area=area,
             supports=supports,
-            analysis_fragments=fragments
+            analysis_fragments=fragments,
+            text_without_area=text_without_area
         )
 
     

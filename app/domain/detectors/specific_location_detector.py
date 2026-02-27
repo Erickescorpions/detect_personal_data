@@ -1,4 +1,3 @@
-from app.domain.models.ig_parsing import SupportMatch
 from app.domain.models.Violations import Violation, ViolationDetail
 from app.domain.parsing.tokens import PC_BRANDS, FURNITURE, FURNITURE_DESCRIPTORS, SPATIAL_INDICATORS, CLOUD_KEYWORDS, PATH_PATTERNS, INSTITUTIONAL_SYSTEMS
 import re
@@ -109,7 +108,7 @@ class SpecificLocationDetector:
         if spatial_matches:
             violations.append(self.build_violation(
                 Violation.UBICACION_ESPECIFICA,
-                "Se encontró posible ubicación espacial.",
+                "Se encontró posible descripcion del espacio.",
                 spatial_matches
             ))
 

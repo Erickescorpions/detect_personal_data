@@ -42,9 +42,9 @@ def review_size_record(value: str, supports: list[SupportMatch]) -> list[str]:
     Devuelve lista de especificaciones de tamaño faltantes.
     """
     missing = []
-    DIGITAL_PATTERN = re.compile(r'\b\d+\s*(KB|MB)\b', re.IGNORECASE)
+    DIGITAL_PATTERN = re.compile(r'\b\d+\s*(KB|MB)\b')
     FISICO_PATTERN = re.compile(
-        r'\b\d+\s*(FOJA(S)?|HOJA(S)?)\b', re.IGNORECASE
+        r'\b(\d+\s*(FOJAS?|HOJAS?)|(FOJAS?|HOJAS?)\s*\d+)\b'
     )
 
     for support in supports:

@@ -4,6 +4,8 @@ from app.domain.validators.date_validator import has_valid_date
 from app.shared.string_utils import normalize
 from app.domain.detectors.specific_location_detector import SpecificLocationDetector
 import re
+from datetime import datetime
+
 
 def indicate_type_support(value: str, supports: list[SupportMatch]) -> list[str]:
     """
@@ -27,7 +29,7 @@ def indicate_type_support(value: str, supports: list[SupportMatch]) -> list[str]
 
         elif support.category == 'FISICO':
             if not (has_fisico or has_hibrido):
-                missing.append('FALTA COLOCAR:SOPORTE FISICO')
+                missing.append('FALTA COLOCAR: SOPORTE FISICO')
 
         else:
             missing.append('SOPORTE DESCONOCIDO, NO SE PUEDE VERIFICAR')
@@ -66,29 +68,24 @@ def protect_size_specification(value: str) -> str:
     evitando que se considere una violación.
     """
     pattern = r'\b\d+\s*(KB|MB|FOJA(S)?|HOJA(S)?)\b'
-    protected_value = re.sub(pattern, '_TAM_EXPEDIENTE_', value, flags=re.IGNORECASE)
+    protected_value = re.sub(pattern, '_TAM_EXPEDIENTE_',
+                             value, flags=re.IGNORECASE)
     return protected_value
 
-def observations_review(row, headers, supports: list[SupportMatch]):
 
-    date_end_col = headers["CIERRE"] - 1
-    observations_col = headers["OBSERVACIONES"] - 1
+def observations_review(observation_text: str, date_end: datetime | None, supports: list[SupportMatch]):
+    missing_supports = indicate_type_support(observation_text, supports)
 
-    observation_value = normalize(row.iloc[observations_col])
-    date_end_value = row.iloc[date_end_col]
-
-    missing_supports = indicate_type_support(observation_value, supports)
-
-    if has_valid_date(date_end_value):
-        missing_sizes = review_size_record(observation_value, supports)
+    if has_valid_date(date_end):
+        missing_sizes = review_size_record(observation_text, supports)
     else:
         missing_sizes = []
 
-    observation_value = protect_size_specification(observation_value)
+    observation_protected = protect_size_specification(observation_text)
     sld = SpecificLocationDetector()
-    violation = sld.check(observation_value)
+    violation = sld.check(observation_protected)
     has_specific_location = violation is not None
-    
+
     return ObservationResult(
         has_support_type=len(missing_supports) == 0,
         has_size_specification=len(missing_sizes) == 0,

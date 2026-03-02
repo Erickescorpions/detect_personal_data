@@ -1,4 +1,4 @@
-from app.application.use_cases.observations_review import observations_review
+from app.domain.services.observations_review import observations_review
 from app.domain.detectors.specific_location_detector import SpecificLocationDetector
 from app.domain.exceptions.InvalidFormat import InvalidFormat
 from app.domain.ig_area_catalog_extractor import IGAreaCatalogExtractor
@@ -121,10 +121,15 @@ def process_excel(job_id, file_path, filename, temp_folder):
                             f'Ubicacion especifica detectada en la hoja: {sheet_name}']
 
                 observation_col = headers_map['OBSERVACIONES'] - 1
+
+                # obtenemos los valores
+                observations_value = row.iloc[headers_map["OBSERVACIONES"] - 1]
+                date_end_value = row.iloc[headers_map["CIERRE"] - 1]
+
                 # aqui tiene que hacer la revision de fecha
                 observation_review = observations_review(
-                    row,
-                    headers_map,
+                    observations_value,
+                    date_end_value,
                     parse_result.supports
                 )
 
@@ -171,7 +176,8 @@ def process_excel(job_id, file_path, filename, temp_folder):
                 location: IGCell | None = row.get(ubicacion_col)
 
                 if location:
-                    cell = book.cell(row=row_idx + data_row_start, column=ubicacion_col+1)
+                    cell = book.cell(
+                        row=row_idx + data_row_start, column=ubicacion_col+1)
 
                     if location.has_specific_location:
                         cell.fill = relleno_amarillo
@@ -181,15 +187,15 @@ def process_excel(job_id, file_path, filename, temp_folder):
 
                 observation: IGCell | None = row.get(observation_col)
                 if observation:
-                    cell = book.cell(row=row_idx + data_row_start, column=observation_col+1)
+                    cell = book.cell(row=row_idx + data_row_start,
+                                     column=observation_col+1)
 
                     if not observation.is_valid:
                         cell.fill = relleno_amarillo
 
                         if not observation.is_valid:
-                            add_comment_to_excel(cell, observation.suggestion_message)
-
-
+                            add_comment_to_excel(
+                                cell, observation.suggestion_message)
 
         file_path_output = os.path.join(
             temp_folder, 'analizado_' + filename)

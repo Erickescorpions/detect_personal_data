@@ -17,6 +17,8 @@ from openpyxl.styles import PatternFill
 import os
 import pandas as pd
 import traceback
+from app.domain.services.personal_data_review import PersonalDataReviewService
+from app.domain.detectors.personal_data_detector import PersonalDataDetector
 
 import logging
 logger = logging.getLogger(__name__)
@@ -40,6 +42,10 @@ def process_excel(job_id, file_path, filename, temp_folder):
 
         all_info = {}
         report = {}
+
+        personal_data_detector = PersonalDataDetector()
+        personal_data_review = PersonalDataReviewService(
+            personal_data_detector)
 
         for sheet_name in sheet_names:
             # obtenemos la informacion de la hoja
@@ -149,6 +155,64 @@ def process_excel(job_id, file_path, filename, temp_folder):
 
                     info[row_idx][observation_col].is_valid = False
 
+                name_value = row.iloc[headers_map['NOMBRE DEL EXPEDIENTE'] - 1]
+                documentation_value = row.iloc[headers_map['DOCUMENTACION'] - 1]
+                ubication_value = row.iloc[headers_map['UBICACION'] - 1]
+                observation_value = row.iloc[observation_col]
+
+                # revisamos si hay datos personales en el nombre del expediente, documentación, ubicación u observaciones
+                personal_data_results = personal_data_review.review(name_value)
+                if personal_data_results["has_personal_data"]:
+                    info[row_idx][headers_map['NOMBRE DEL EXPEDIENTE'] -
+                                  1].suggestion_message = "\n".join(personal_data_results["comments"])
+                    info[row_idx][headers_map['NOMBRE DEL EXPEDIENTE'] -
+                                  1].is_valid = False
+                    if report.get('datos personales'):
+                        report['datos personales'].append(
+                            f'Datos personales detectados en el nombre del expediente en la hoja: {sheet_name}')
+                    else:
+                        report['datos personales'] = [
+                            f'Datos personales detectados en el nombre del expediente en la hoja: {sheet_name}']
+
+                personal_data_results = personal_data_review.review(
+                    documentation_value)
+                if personal_data_results["has_personal_data"]:
+                    info[row_idx][headers_map['DOCUMENTACION'] -
+                                  1].suggestion_message = "\n".join(personal_data_results["comments"])
+                    info[row_idx][headers_map['DOCUMENTACION'] - 1].is_valid = False
+                    if report.get('datos personales'):
+                        report['datos personales'].append(
+                            f'Datos personales detectados en la documentación en la hoja: {sheet_name}')
+                    else:
+                        report['datos personales'] = [
+                            f'Datos personales detectados en la documentación en la hoja: {sheet_name}']
+
+                personal_data_results = personal_data_review.review(
+                    ubication_value)
+                if personal_data_results["has_personal_data"]:
+                    info[row_idx][headers_map['UBICACION'] -
+                                  1].suggestion_message = "\n".join(personal_data_results["comments"])
+                    info[row_idx][headers_map['UBICACION'] - 1].is_valid = False
+                    if report.get('datos personales'):
+                        report['datos personales'].append(
+                            f'Datos personales detectados en la ubicación en la hoja: {sheet_name}')
+                    else:
+                        report['datos personales'] = [
+                            f'Datos personales detectados en la ubicación en la hoja: {sheet_name}']
+
+                personal_data_results = personal_data_review.review(
+                    observation_value)
+                if personal_data_results["has_personal_data"]:
+                    info[row_idx][observation_col].suggestion_message = "\n".join(
+                        personal_data_results["comments"])
+                    info[row_idx][observation_col].is_valid = False
+                    if report.get('datos personales'):
+                        report['datos personales'].append(
+                            f'Datos personales detectados en las observaciones en la hoja: {sheet_name}')
+                    else:
+                        report['datos personales'] = [
+                            f'Datos personales detectados en las observaciones en la hoja: {sheet_name}']
+
             all_info[sheet_name] = {
                 "info": info,
                 "headers_map": headers_map,
@@ -169,6 +233,8 @@ def process_excel(job_id, file_path, filename, temp_folder):
             headers_map = sheet_data["headers_map"]
             ubicacion_col = headers_map['UBICACION'] - 1
             observation_col = headers_map['OBSERVACIONES'] - 1
+            name_col = headers_map['NOMBRE DEL EXPEDIENTE'] - 1
+            documentation_col = headers_map['DOCUMENTACION'] - 1
             data_row_start = sheet_data["data_row_start"]
             book = excel_instance.get_sheet_by_name(sheet_name)
 
@@ -196,6 +262,30 @@ def process_excel(job_id, file_path, filename, temp_folder):
                         if not observation.is_valid:
                             add_comment_to_excel(
                                 cell, observation.suggestion_message)
+
+                name_cell: IGCell | None = row.get(name_col)
+                if name_cell:
+                    cell = book.cell(row=row_idx + data_row_start,
+                                     column=name_col+1)
+
+                    if not name_cell.is_valid:
+                        cell.fill = relleno_amarillo
+
+                        if name_cell.suggestion_message:
+                            add_comment_to_excel(
+                                cell, name_cell.suggestion_message)
+
+                documentation_cell: IGCell | None = row.get(documentation_col)
+                if documentation_cell:
+                    cell = book.cell(row=row_idx + data_row_start,
+                                     column=documentation_col+1)
+
+                    if not documentation_cell.is_valid:
+                        cell.fill = relleno_amarillo
+
+                        if documentation_cell.suggestion_message:
+                            add_comment_to_excel(
+                                cell, documentation_cell.suggestion_message)
 
         file_path_output = os.path.join(
             temp_folder, 'analizado_' + filename)

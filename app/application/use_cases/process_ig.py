@@ -19,9 +19,11 @@ import pandas as pd
 import traceback
 from app.domain.services.personal_data_review import PersonalDataReviewService
 from app.domain.detectors.personal_data_detector import PersonalDataDetector
+from app.domain.services.review_location import ReviewLocation, LocationResult
 
 import logging
 logger = logging.getLogger(__name__)
+
 
 def build_row_cells(row):
     cells = {}
@@ -30,6 +32,21 @@ def build_row_cells(row):
         cells[col_idx] = IGCell(data=value)
 
     return cells
+
+
+def review_personal_data(value, cell, report, sheet_name, label, review_service):
+
+    result = review_service.review(value)
+
+    if not result["has_personal_data"]:
+        return
+
+    cell.suggestion_message = "\n".join(result["comments"])
+    cell.is_valid = False
+
+    report.setdefault("datos personales", []).append(
+        f"Datos personales detectados en {label} en la hoja: {sheet_name}"
+    )
 
 
 def process_ig(job_id, file_path, filename, temp_folder):
@@ -46,7 +63,7 @@ def process_ig(job_id, file_path, filename, temp_folder):
             personal_data_detector)
         # Detectamos violaciones (cualquier tipo)
         parser = Parser()
-        detector = SpecificLocationDetector()
+        location_review = ReviewLocation()
 
         workbook_data = ig_reader.read_all(excel_instance)
 
@@ -73,32 +90,12 @@ def process_ig(job_id, file_path, filename, temp_folder):
                 parse_result: ParseResult = parser.parse(
                     ubication_value, workbook_data.catalog_areas)
 
-                has_violation = False
-                violations_in_text = []
+                result: LocationResult = location_review.review(parse_result)
 
-                if parse_result.area == None:
-                    has_violation = True
-
-                if not parse_result.supports:
-                    # la violacion es que no se encontraron soportes
-                    has_violation = True
-                else:
-                    violations_in_text = detector.check(
-                        parse_result.text_without_area)
-
-                if len(violations_in_text) > 0:
-                    has_violation = True
-
-                # Si hay violación, marcamos toda la celda con fondo amarillo
-                if has_violation:
-                    info[row_idx][ubicacion_col].has_specific_location = True
-
-                    if not parse_result.supports:
-                        info[row_idx][ubicacion_col].suggestion_message = build_suggestion_message_no_support(
-                            parse_result.area, violations_in_text)
-                    else:
-                        info[row_idx][ubicacion_col].suggestion_message = build_suggestion_message_specific_location(
-                            parse_result.area, parse_result.supports, violations_in_text)
+                if result.has_violation:
+                    cell = info[row_idx][ubicacion_col]
+                    cell.has_specific_location = True
+                    cell.suggestion_message = result.suggestion_message
 
                     if report.get('ubicacion especifica'):
                         report['ubicacion especifica'].append(
@@ -141,58 +138,41 @@ def process_ig(job_id, file_path, filename, temp_folder):
                 ubication_value = row[headers_map['UBICACION'] - 1]
                 observation_value = row[observation_col]
 
-                # revisamos si hay datos personales en el nombre del expediente, documentación, ubicación u observaciones
-                personal_data_results = personal_data_review.review(name_value)
-                if personal_data_results["has_personal_data"]:
-                    info[row_idx][headers_map['NOMBRE DEL EXPEDIENTE'] -
-                                  1].suggestion_message = "\n".join(personal_data_results["comments"])
-                    info[row_idx][headers_map['NOMBRE DEL EXPEDIENTE'] -
-                                  1].is_valid = False
-                    if report.get('datos personales'):
-                        report['datos personales'].append(
-                            f'Datos personales detectados en el nombre del expediente en la hoja: {sheet_name}')
-                    else:
-                        report['datos personales'] = [
-                            f'Datos personales detectados en el nombre del expediente en la hoja: {sheet_name}']
+                review_personal_data(
+                    name_value,
+                    info[row_idx][headers_map['NOMBRE DEL EXPEDIENTE'] - 1],
+                    report,
+                    sheet_name,
+                    "el nombre del expediente",
+                    personal_data_review
+                )
 
-                personal_data_results = personal_data_review.review(
-                    documentation_value)
-                if personal_data_results["has_personal_data"]:
-                    info[row_idx][headers_map['DOCUMENTACION'] -
-                                  1].suggestion_message = "\n".join(personal_data_results["comments"])
-                    info[row_idx][headers_map['DOCUMENTACION'] - 1].is_valid = False
-                    if report.get('datos personales'):
-                        report['datos personales'].append(
-                            f'Datos personales detectados en la documentación en la hoja: {sheet_name}')
-                    else:
-                        report['datos personales'] = [
-                            f'Datos personales detectados en la documentación en la hoja: {sheet_name}']
+                review_personal_data(
+                    documentation_value,
+                    info[row_idx][headers_map['DOCUMENTACION'] - 1],
+                    report,
+                    sheet_name,
+                    "en la documentacion",
+                    personal_data_review
+                )
 
-                personal_data_results = personal_data_review.review(
-                    ubication_value)
-                if personal_data_results["has_personal_data"]:
-                    info[row_idx][headers_map['UBICACION'] -
-                                  1].suggestion_message = "\n".join(personal_data_results["comments"])
-                    info[row_idx][headers_map['UBICACION'] - 1].is_valid = False
-                    if report.get('datos personales'):
-                        report['datos personales'].append(
-                            f'Datos personales detectados en la ubicación en la hoja: {sheet_name}')
-                    else:
-                        report['datos personales'] = [
-                            f'Datos personales detectados en la ubicación en la hoja: {sheet_name}']
+                review_personal_data(
+                    ubication_value,
+                    info[row_idx][headers_map['UBICACION'] - 1],
+                    report,
+                    sheet_name,
+                    "en la ubicación",
+                    personal_data_review
+                )
 
-                personal_data_results = personal_data_review.review(
-                    observation_value)
-                if personal_data_results["has_personal_data"]:
-                    info[row_idx][observation_col].suggestion_message = "\n".join(
-                        personal_data_results["comments"])
-                    info[row_idx][observation_col].is_valid = False
-                    if report.get('datos personales'):
-                        report['datos personales'].append(
-                            f'Datos personales detectados en las observaciones en la hoja: {sheet_name}')
-                    else:
-                        report['datos personales'] = [
-                            f'Datos personales detectados en las observaciones en la hoja: {sheet_name}']
+                review_personal_data(
+                    observation_value,
+                    info[row_idx][headers_map['OBSERVACIONES'] - 1],
+                    report,
+                    sheet_name,
+                    "en las observaciones",
+                    personal_data_review
+                )
 
             all_info[sheet_name] = {
                 "info": info,

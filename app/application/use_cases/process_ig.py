@@ -24,74 +24,50 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-def process_excel(job_id, file_path, filename, temp_folder):
+def process_ig(job_id, file_path, filename, temp_folder):
     try:
         logger.info("Iniciando proceso para el job: %s", job_id)
 
-        # obtenemos una instancia del archivo excel
-        excel_instance = ExcelFile(file_path)
-        workbook = excel_instance.get_workbook()
-
-        ig_format = IGFormat()
-        ig_reader = IGExcelReader(ig_format)
-
-        # obtenemos los nombres de las hojas
-        sheet_names = IGExcelReader.get_sheet_names(workbook)
-        # obtenemos el catalogo de areas productoras
-        catalog_areas = IGAreaCatalogExtractor.get_area_catalog(workbook)
-
         all_info = {}
         report = {}
-
+        excel_instance = ExcelFile(file_path)
+        ig_format = IGFormat()
+        ig_reader = IGExcelReader(ig_format)
         personal_data_detector = PersonalDataDetector()
         personal_data_review = PersonalDataReviewService(
             personal_data_detector)
+        # Detectamos violaciones (cualquier tipo)
+        parser = Parser()
+        detector = SpecificLocationDetector()
 
-        for sheet_name in sheet_names:
-            # obtenemos la informacion de la hoja
-            sheet = excel_instance.get_sheet_by_name(sheet_name)
+        workbook_data = ig_reader.read_all(excel_instance)
 
-            try:
-                dataframe, headers_map, data_row_start = ig_reader.read_sheet(
-                    sheet, file_path)
-            except InvalidFormat as ife:
-                if report.get('formato'):
-                    report['formato'].append(str(ife))
-                else:
-                    report['formato'] = [str(ife)]
-                continue
+        for error in workbook_data.format_errors:
+            report.setdefault("formato", []).append(
+                f"Hoja '{error.sheet_name}': {error.message}"
+            )
 
-            cleaned_dataframe = dataframe.map(normalize)
-
+        for sheet in workbook_data.sheets:
             info: dict[int, dict[int, IGCell]] = {}
+            sheet_name = sheet.name
+            data_row_start = sheet.data_row_start
+            headers_map = sheet.headers_map
             ubicacion_col = headers_map["UBICACION"] - 1
 
-            # Inicializamos el diccionario info con todas las celdas del dataframe
-            for row_idx, row in cleaned_dataframe.iterrows():
+            for row_idx, row in enumerate(sheet.rows):
                 info[row_idx] = {}
 
-                for col_idx, value in row.items():
-                    cell_value = "" if pd.isna(value) else str(value)
+                for col_idx, value in enumerate(row):
+                    info[row_idx][col_idx] = IGCell(data=value)
 
-                    info[row_idx][col_idx] = IGCell(
-                        data=cell_value
-                    )
+                ubication_value = row[ubicacion_col]
 
-            # Detectamos violaciones (cualquier tipo)
-            parser = Parser()
-            detector = SpecificLocationDetector()
-
-            for row_idx, row in cleaned_dataframe.iterrows():
-                # Obtenemos el valor de la columna de ubicación
-                value = row.iloc[ubicacion_col]
-
-                if value == "" or pd.isna(value):
+                if not ubication_value:
                     continue
 
-                # Parseamos el texto
-                parse_result: ParseResult = parser.parse(value, catalog_areas)
+                parse_result: ParseResult = parser.parse(
+                    ubication_value, workbook_data.catalog_areas)
 
-                # Verificamos cada soporte para detectar violaciones
                 has_violation = False
                 violations_in_text = []
 
@@ -129,8 +105,8 @@ def process_excel(job_id, file_path, filename, temp_folder):
                 observation_col = headers_map['OBSERVACIONES'] - 1
 
                 # obtenemos los valores
-                observations_value = row.iloc[headers_map["OBSERVACIONES"] - 1]
-                date_end_value = row.iloc[headers_map["CIERRE"] - 1]
+                observations_value = row[headers_map["OBSERVACIONES"] - 1]
+                date_end_value = row[headers_map["CIERRE"] - 1]
 
                 # aqui tiene que hacer la revision de fecha
                 observation_review = observations_review(
@@ -155,10 +131,10 @@ def process_excel(job_id, file_path, filename, temp_folder):
 
                     info[row_idx][observation_col].is_valid = False
 
-                name_value = row.iloc[headers_map['NOMBRE DEL EXPEDIENTE'] - 1]
-                documentation_value = row.iloc[headers_map['DOCUMENTACION'] - 1]
-                ubication_value = row.iloc[headers_map['UBICACION'] - 1]
-                observation_value = row.iloc[observation_col]
+                name_value = row[headers_map['NOMBRE DEL EXPEDIENTE'] - 1]
+                documentation_value = row[headers_map['DOCUMENTACION'] - 1]
+                ubication_value = row[headers_map['UBICACION'] - 1]
+                observation_value = row[observation_col]
 
                 # revisamos si hay datos personales en el nombre del expediente, documentación, ubicación u observaciones
                 personal_data_results = personal_data_review.review(name_value)
@@ -224,7 +200,7 @@ def process_excel(job_id, file_path, filename, temp_folder):
                                        end_color='FFFFFF00',
                                        fill_type='solid')
 
-        for sheet_name in sheet_names:
+        for sheet_name in workbook_data.sheet_names:
             if sheet_name not in all_info:
                 continue
 

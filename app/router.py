@@ -1,4 +1,4 @@
-from app.application.use_cases.process_excel_service import process_excel
+from app.application.use_cases.process_ig import process_ig
 from app.infrastructure.persistence.job_store import create_job, get_job
 from flask import render_template, Blueprint
 from flask import request, jsonify, current_app, send_file
@@ -58,7 +58,7 @@ def analize():
     os.makedirs(temp_folder, exist_ok=True)
 
     thread = threading.Thread(
-        target=process_excel,
+        target=process_ig,
         args=(job_id, file_path, filename, temp_folder)
     )
     thread.start()

@@ -23,6 +23,14 @@ from app.domain.detectors.personal_data_detector import PersonalDataDetector
 import logging
 logger = logging.getLogger(__name__)
 
+def build_row_cells(row):
+    cells = {}
+
+    for col_idx, value in enumerate(row):
+        cells[col_idx] = IGCell(data=value)
+
+    return cells
+
 
 def process_ig(job_id, file_path, filename, temp_folder):
     try:
@@ -55,10 +63,7 @@ def process_ig(job_id, file_path, filename, temp_folder):
             ubicacion_col = headers_map["UBICACION"] - 1
 
             for row_idx, row in enumerate(sheet.rows):
-                info[row_idx] = {}
-
-                for col_idx, value in enumerate(row):
-                    info[row_idx][col_idx] = IGCell(data=value)
+                info[row_idx] = build_row_cells(row)
 
                 ubication_value = row[ubicacion_col]
 

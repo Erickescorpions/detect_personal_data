@@ -14,9 +14,16 @@ class PersonalDataDetector:
             raise RuntimeError("Modelo es_core_news_sm no instalado")
 
     def detect_names(self, text: str):
-        text_for_ner = str(text).lower()
-        doc = self.nlp(text_for_ner)
-        return [ent.text for ent in doc.ents if ent.label_ == "PER"]
+        # Patrón que requiere título profesional al inicio
+        pattern = r'''
+            \b
+            (?:DR|DRA|MTRO|MTRA|ING|LIC|PROF|SR|SRA|SRTA|ARQ|PSIC)\.?
+            \s+
+            [A-ZÁÉÍÓÚÑ]{2,}
+            (?:\s+[A-ZÁÉÍÓÚÑ]{2,}){0,3}
+            '''
+
+        return re.findall(pattern, text, re.VERBOSE)
 
     def detect_emails(self, text: str):
         patron = r'(?!\.)[A-Za-z0-9._%+-]{1,64}(?<!\.)@(?:[A-Za-z0-9-]{1,63}\.)+[A-Za-z]{2,63}'
@@ -53,7 +60,7 @@ class PersonalDataDetector:
             "curp": self.detect_curp(text),
             "rfc": self.detect_rfc(text),
             "phones": self.detect_phone_numbers(text),
-            "bank_accounts": self.detect_bank_accounts(text),
+            #"bank_accounts": self.detect_bank_accounts(text),
             "clabe": self.detect_clabe(text),
             "nss": self.detect_nss(text),
         }

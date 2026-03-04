@@ -1,14 +1,14 @@
 class PersonalDataReviewService:
 
     DETECTION_MESSAGES = {
-        "names": "Nombres detectados",
-        "emails": "Correos detectados",
-        "curp": "CURP detectado",
-        "rfc": "RFC detectado",
-        "phones": "Teléfonos detectados",
-        "bank_accounts": "Posible cuenta bancaria detectada",
-        "clabe": "CLABE detectada",
-        "nss": "NSS detectado"
+        "names": "Se detectaron nombres de personas. Evita incluir datos personales en el expediente si no son estrictamente necesarios o están debidamente justificados.",
+        "emails": "Se detectaron direcciones de correo electrónico. Verifica si su inclusión es necesaria o si deben anonimizarse.",
+        "curp": "Se detectó una CURP. Este es un dato personal sensible; revisa si debe suprimirse o protegerse.",
+        "rfc": "Se detectó un RFC. Confirma que su inclusión esté permitida y debidamente justificada.",
+        "phones": "Se detectaron números telefónicos. Evalúa si deben eliminarse o anonimizarse.",
+        "bank_accounts": "Se detectó un posible número de cuenta bancaria. Este es un dato financiero sensible y no debería incluirse en el instrumento.",
+        "clabe": "Se detectó una CLABE interbancaria. Es un dato financiero sensible y debe eliminarse o protegerse.",
+        "nss": "Se detectó un Número de Seguridad Social (NSS). Este es un dato personal sensible y debe suprimirse."
     }
 
     def __init__(self, detector):

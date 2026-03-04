@@ -20,6 +20,9 @@ import traceback
 from app.domain.services.personal_data_review import PersonalDataReviewService
 from app.domain.detectors.personal_data_detector import PersonalDataDetector
 from app.domain.services.review_location import ReviewLocation, LocationResult
+from app.domain.models.validation_report import ValidationReport, ReportItem, SheetReport
+from app.shared.excel_utils import build_cell_reference
+
 
 import logging
 logger = logging.getLogger(__name__)
@@ -34,7 +37,7 @@ def build_row_cells(row):
     return cells
 
 
-def review_personal_data(value, cell, report, sheet_name, label, review_service):
+def review_personal_data(value, cell, report, sheet_name, label, review_service, cell_ref):
 
     result = review_service.review(value)
 
@@ -44,8 +47,15 @@ def review_personal_data(value, cell, report, sheet_name, label, review_service)
     cell.suggestion_message = "\n".join(result["comments"])
     cell.is_valid = False
 
-    report.setdefault("datos personales", []).append(
-        f"Datos personales detectados en {label} en la hoja: {sheet_name}"
+    report.add(
+        sheet_name,
+        "datos_personales",
+        ReportItem(
+            cell=cell_ref["cell"],
+            row=cell_ref["row"],
+            column=cell_ref["column"],
+            message=f"Datos personales detectados {label}"
+        )
     )
 
 
@@ -54,7 +64,6 @@ def process_ig(job_id, file_path, filename, temp_folder):
         logger.info("Iniciando proceso para el job: %s", job_id)
 
         all_info = {}
-        report = {}
         excel_instance = ExcelFile(file_path)
         ig_format = IGFormat()
         ig_reader = IGExcelReader(ig_format)
@@ -64,13 +73,13 @@ def process_ig(job_id, file_path, filename, temp_folder):
         # Detectamos violaciones (cualquier tipo)
         parser = Parser()
         location_review = ReviewLocation()
+        report = ValidationReport()
 
         workbook_data = ig_reader.read_all(excel_instance)
 
         for error in workbook_data.format_errors:
-            report.setdefault("formato", []).append(
-                f"Hoja '{error.sheet_name}': {error.message}"
-            )
+            report.sheets.setdefault(
+                error.sheet_name, SheetReport()).add_format_error(error.message)
 
         for sheet in workbook_data.sheets:
             info: dict[int, dict[int, IGCell]] = {}
@@ -80,6 +89,7 @@ def process_ig(job_id, file_path, filename, temp_folder):
             ubicacion_col = headers_map["UBICACION"] - 1
 
             for row_idx, row in enumerate(sheet.rows):
+
                 info[row_idx] = build_row_cells(row)
 
                 ubication_value = row[ubicacion_col]
@@ -97,12 +107,19 @@ def process_ig(job_id, file_path, filename, temp_folder):
                     cell.has_specific_location = True
                     cell.suggestion_message = result.suggestion_message
 
-                    if report.get('ubicacion especifica'):
-                        report['ubicacion especifica'].append(
-                            f'Ubicacion especifica detectada en la hoja: {sheet_name}')
-                    else:
-                        report['ubicacion especifica'] = [
-                            f'Ubicacion especifica detectada en la hoja: {sheet_name}']
+                    cell_ref = build_cell_reference(
+                        row_idx, ubicacion_col, data_row_start)
+
+                    report.add(
+                        sheet_name,
+                        "ubicacion_especifica",
+                        ReportItem(
+                            cell=cell_ref["cell"],
+                            row=cell_ref["row"],
+                            column=cell_ref["column"],
+                            message="Ubicación específica encontrada"
+                        )
+                    )
 
                 observation_col = headers_map['OBSERVACIONES'] - 1
 
@@ -138,40 +155,52 @@ def process_ig(job_id, file_path, filename, temp_folder):
                 ubication_value = row[headers_map['UBICACION'] - 1]
                 observation_value = row[observation_col]
 
+                cell_ref = build_cell_reference(
+                    row_idx, headers_map['NOMBRE DEL EXPEDIENTE'] - 1, data_row_start)
                 review_personal_data(
                     name_value,
                     info[row_idx][headers_map['NOMBRE DEL EXPEDIENTE'] - 1],
                     report,
                     sheet_name,
                     "el nombre del expediente",
-                    personal_data_review
+                    personal_data_review,
+                    cell_ref
                 )
 
+                cell_ref = build_cell_reference(
+                    row_idx, headers_map['DOCUMENTACION'] - 1, data_row_start)
                 review_personal_data(
                     documentation_value,
                     info[row_idx][headers_map['DOCUMENTACION'] - 1],
                     report,
                     sheet_name,
                     "en la documentacion",
-                    personal_data_review
+                    personal_data_review,
+                    cell_ref
                 )
 
+                cell_ref = build_cell_reference(
+                    row_idx, headers_map['UBICACION'] - 1, data_row_start)
                 review_personal_data(
                     ubication_value,
                     info[row_idx][headers_map['UBICACION'] - 1],
                     report,
                     sheet_name,
                     "en la ubicación",
-                    personal_data_review
+                    personal_data_review,
+                    cell_ref
                 )
 
+                cell_ref = build_cell_reference(
+                    row_idx, headers_map['OBSERVACIONES'] - 1, data_row_start)
                 review_personal_data(
                     observation_value,
                     info[row_idx][headers_map['OBSERVACIONES'] - 1],
                     report,
                     sheet_name,
                     "en las observaciones",
-                    personal_data_review
+                    personal_data_review,
+                    cell_ref
                 )
 
             all_info[sheet_name] = {

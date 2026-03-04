@@ -2,9 +2,39 @@
 
 {% block title %}Descargar IG{% endblock %}
 
+{% block css %}
+<style>
+    .report-section {
+        margin-top: 40px;
+    }
+
+    .sheet-report {
+        margin-bottom: 30px;
+    }
+
+    .report-table {
+        border-collapse: collapse;
+        width: 100%;
+        margin-bottom: 20px;
+    }
+
+    .report-table th,
+    .report-table td {
+        border: 1px solid #ddd;
+        padding: 8px;
+    }
+
+    .report-table th {
+        background-color: #f4f4f4;
+        text-align: left;
+    }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="container">
     <h1>Descargar IG</h1>
+
     <p>Si tu archivo no se ha descargado automaticamente, haz clic en el siguiente boton:</p>
 
     <form action="{{ url_for('main.download', job_id=job_id) }}" method="get">
@@ -13,32 +43,65 @@
 
     {% if report %}
     <div class="report-section">
+
         <h2>Reporte de Validación</h2>
-        {% for key, value in report.items() %}
-            <h3>{{ key }}</h3>
-            {% if value is iterable and not value is string %}
-                <ul>
-                {% for item in value %}
-                    <li>{{ item }}</li>
+
+        {% for sheet_name, sheet in report.sheets.items() %}
+        <div class="sheet-report">
+
+            <h3>Hoja: {{ sheet_name }}</h3>
+
+            {% if sheet.formato %}
+            <h4>Errores de formato</h4>
+            <ul>
+                {% for error in sheet.formato %}
+                <li>{{ error }}</li>
                 {% endfor %}
-                </ul>
-            {% else %}
-                <p>{{ value }}</p>
+            </ul>
             {% endif %}
+
+            {% if sheet.categorias %}
+            {% for category, items in sheet.categorias.items() %}
+
+            <h4>{{ category.replace("_"," ").title() }}</h4>
+
+            <table class="report-table">
+                <thead>
+                    <tr>
+                        <th>Celda</th>
+                        <th>Mensaje</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in items %}
+                    <tr>
+                        <td>{{ item.cell }}</td>
+                        <td>{{ item.message }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            {% endfor %}
+            {% endif %}
+
+        </div>
         {% endfor %}
+
     </div>
     {% endif %}
+
+</div>
 {% endblock %}
 
 {% block js %}
 <script>
-document.addEventListener("DOMContentLoaded", function() {
-    // Intentar iniciar la descarga automáticamente
-    const downloadLink = document.querySelector("button[type='submit']");
-    if (downloadLink) {
-        downloadLink.click();
-    }
-});
-
+    document.addEventListener("DOMContentLoaded", function () {
+        const downloadLink = document.querySelector("button[type='submit']");
+        if (downloadLink) {
+            downloadLink.click();
+        }
+    });
 </script>
 {% endblock %}

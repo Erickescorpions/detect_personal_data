@@ -1,5 +1,4 @@
 .header {
-    margin: auto;
     margin-bottom: 30px;
 
     width: 100%;
@@ -7,14 +6,11 @@
     justify-content: space-between;
     align-items: center;
 
-    background-color: #2F5D9A;
-    background: linear-gradient(
-        180deg,
-        #2F5D9A,
-        #254D86
-    );
-    padding: 16px 32px;
+    background: linear-gradient(180deg,#2F5D9A,#254D86);
+    padding: 14px 32px;
     gap: 24px;
+
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
 }
 
 .header-content {
@@ -25,11 +21,9 @@
 
 .header-content h1 {
     margin: 0;
-    font-size: 1.15rem;
-    font-weight: 600;
+    font-size: 1.05rem;
+    font-weight: 500;
     color: #ffffff;
-    line-height: 1.2;
-    white-space: normal;
 }
 
 .logo {
@@ -61,20 +55,21 @@
 .header nav ul li a {
     color: #ffffff;
     text-decoration: none;
-    font-weight: 600;
-    font-size: 0.8rem;
-    padding: 6px 12px;
-    border-radius: 999px; /* pills más elegantes */
-    transition: background-color 0.2s ease;
+    font-weight: 500;
+    font-size: 0.85rem;
+
+    padding: 8px 14px;
+    border-radius: 6px;
+
+    transition: all 0.2s ease;
 }
 
 .header nav ul li a:hover {
-    background-color: rgba(255, 255, 255, 0.15);
+    background-color: rgba(255,255,255,0.18);
 }
 
 .active {
-    background-color: rgba(255, 255, 255, 0.25);
-    font-weight: 600;
+    background-color: rgba(255,255,255,0.22);
 }
 
 

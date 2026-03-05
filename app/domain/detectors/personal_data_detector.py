@@ -1,18 +1,6 @@
-import spacy
-import pandas as pd
 import re
-import re
-import spacy
-
 
 class PersonalDataDetector:
-
-    def __init__(self):
-        try:
-            self.nlp = spacy.load("es_core_news_sm")
-        except OSError:
-            raise RuntimeError("Modelo es_core_news_sm no instalado")
-
     def detect_names(self, text: str):
         # Patrón que requiere título profesional al inicio
         pattern = r'''
@@ -60,7 +48,7 @@ class PersonalDataDetector:
             "curp": self.detect_curp(text),
             "rfc": self.detect_rfc(text),
             "phones": self.detect_phone_numbers(text),
-            #"bank_accounts": self.detect_bank_accounts(text),
+            # "bank_accounts": self.detect_bank_accounts(text),
             "clabe": self.detect_clabe(text),
             "nss": self.detect_nss(text),
         }

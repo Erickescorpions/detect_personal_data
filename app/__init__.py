@@ -25,7 +25,10 @@ def create_app(config_class="config.DevelopmentConfig"):
     setup_logger(log_dir)
 
     # Configuracion de la bd
-    app.config['SQLALCHEMY_DATABASE_URI'] = f"{app.config['DB_ENGINE']}://{app.config['DB_USER']}:{app.config['DATABASE_PASSWORD']}@{app.config['DB_HOST']}:{app.config['DB_PORT']}/{app.config['DB_NAME']}"
+    app.config['SQLALCHEMY_DATABASE_URI'] = (
+        f"{app.config['DB_ENGINE']}://{app.config['DB_USER']}:{app.config['DB_PASSWORD']}@"
+        f"{app.config['DB_HOST']}:{app.config['DB_PORT']}/{app.config['DB_NAME']}"
+    )
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
     app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
         "pool_pre_ping": True

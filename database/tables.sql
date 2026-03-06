@@ -1,9 +1,12 @@
+CREATE DATABASE IF NOT EXISTS siria_db;
+
+USE siria_db;
+
 CREATE TABLE areas (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(128) UNIQUE,
     last_sent TIMESTAMP NULL,
-    total_shipments INT DEFAULT 0,
-    UNIQUE(id, name)
+    total_shipments INT DEFAULT 0
 );
 
 CREATE TABLE areas_producers (
@@ -20,8 +23,8 @@ CREATE TABLE analysis_ig (
     id CHAR(36) PRIMARY KEY,
     area_id INT,
     file VARCHAR(128),
-    rows INT COMMENT 'numero de registros',
-    errors INT COMMENT 'observaciones detectadas',
+    row_count INT COMMENT 'numero de registros',
+    error_count INT COMMENT 'observaciones detectadas',
     status VARCHAR(16) COMMENT 'processing/done/error',
     created_at TIMESTAMP,
     finished_at TIMESTAMP,
@@ -34,8 +37,8 @@ CREATE TABLE analysis_sheets_ig (
     id INT AUTO_INCREMENT PRIMARY KEY,
     analysis_id CHAR(36),
     area_producer_id INT,
-    rows INT,
-    errors INT,
+    row_count INT,
+    error_count INT,
 
     FOREIGN KEY (analysis_id) REFERENCES analysis_ig(id),
     FOREIGN KEY (area_producer_id) REFERENCES areas_producers(id),

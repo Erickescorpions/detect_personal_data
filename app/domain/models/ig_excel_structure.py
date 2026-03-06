@@ -17,5 +17,6 @@ class SheetData:
 class WorkbookData:
     sheets: List[SheetData]
     sheet_names: List[str]
+    university_area: str
     catalog_areas: List[str]
     format_errors: List[SheetError]

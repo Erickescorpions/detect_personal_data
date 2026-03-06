@@ -1,21 +1,14 @@
 from app.domain.services.observations_review import observations_review
-from app.domain.detectors.specific_location_detector import SpecificLocationDetector
-from app.domain.exceptions.InvalidFormat import InvalidFormat
-from app.domain.ig_area_catalog_extractor import IGAreaCatalogExtractor
 from app.domain.ig_format import IGFormat
 from app.domain.models.File import ExcelFile
 from app.domain.models.ig_cell import IGCell
 from app.domain.models.ig_parsing import ParseResult
 from app.domain.parsing.Parser import Parser
-from app.domain.parsing.Sanitizer import Sanitizer
-from app.domain.suggestion_message import build_suggestion_message_no_support, build_suggestion_message_specific_location
 from app.infrastructure.excel.add_comment_to_excel import add_comment_to_excel
 from app.infrastructure.excel.ig_excel_reader import IGExcelReader
 from app.infrastructure.persistence.job_store import update_job
-from app.shared.string_utils import normalize
 from openpyxl.styles import PatternFill
 import os
-import pandas as pd
 import traceback
 from app.domain.services.personal_data_review import PersonalDataReviewService
 from app.domain.detectors.personal_data_detector import PersonalDataDetector

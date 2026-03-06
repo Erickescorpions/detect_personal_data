@@ -82,6 +82,7 @@ class IGExcelReader:
     def read_all(self, file: ExcelFile) -> WorkbookData:
         workbook = file.get_workbook()
         sheet_names = self.get_sheet_names(workbook)
+        university_area_name = IGAreaCatalogExtractor.extract_university_area_name(workbook)
         catalog_areas = IGAreaCatalogExtractor.get_area_catalog(workbook)
 
         sheets_data = []
@@ -113,6 +114,7 @@ class IGExcelReader:
 
         return WorkbookData(
             sheets=sheets_data,
+            university_area=university_area_name,
             sheet_names=sheet_names,
             catalog_areas=catalog_areas,
             format_errors=format_errors

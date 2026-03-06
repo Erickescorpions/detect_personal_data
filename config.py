@@ -5,6 +5,11 @@ class Config:
 
 class DevelopmentConfig(Config):
     DEBUG = True
+    DB_USER = os.environ.get('DATABASE_USER')
+    DB_NAME = os.environ.get('DATABASE_NAME')
+    DB_PORT = os.environ.get('DATABASE_PORT')
+    DB_HOST = os.environ.get('DATABASE_HOST')
+    DB_ENGINE = os.environ.get('DATABASE_ENGINE')
 
 class TestingConfig(Config):
     TESTING = True

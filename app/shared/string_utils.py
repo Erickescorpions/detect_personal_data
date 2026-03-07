@@ -1,0 +1,14 @@
+import re
+import unicodedata
+import pandas as pd
+
+def normalize(text: str | None) -> str:
+    if text is None or pd.isna(text):
+        return ""
+
+    text = str(text).strip().upper()
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    text = re.sub(r"\s+", " ", text)
+
+    return text

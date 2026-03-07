@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block title %}Descargar IG{% endblock %}
+
+{% block css %}
+<style>
+    .report-section {
+        margin-top: 40px;
+    }
+
+    .sheet-report {
+        margin-bottom: 30px;
+    }
+
+    .report-table {
+        border-collapse: collapse;
+        width: 100%;
+        margin-bottom: 20px;
+    }
+
+    .report-table th,
+    .report-table td {
+        border: 1px solid #ddd;
+        padding: 8px;
+    }
+
+    .report-table th {
+        background-color: #f4f4f4;
+        text-align: left;
+    }
+
+    .tabs {
+        overflow-x: auto;
+    }
+
+    .tabs ul {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 10px;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .tabs ul li {
+        flex: 0 0 auto;
+    }
+
+    .tabs ul li button {
+        border: none;
+        padding: 12px 20px;
+        border-radius: 8px 8px 0 0;
+        background-color: #f9c6d0;
+        cursor: pointer;
+    }
+
+    .tabs ul li button:hover {
+        cursor: pointer;
+    }
+
+    .tabs ul li button:hover {
+        cursor: pointer;
+    }
+
+    .tabs ul li button[data-active="false"]:hover {
+        text-decoration: underline;
+    }
+
+    .tabs ul li button[data-active="true"] {
+        background-color: #ff4d73;
+    }
+
+    .tab-content[data-active="false"] {
+        display: none;
+    }
+
+    .tab-content[data-active="true"] {
+        display: block;
+    }
+
+    .download-action {
+        background: var(--primary-soft);
+        border: 1px solid var(--border-soft);
+        padding: 24px;
+        border-radius: 8px;
+        margin-bottom: 30px;
+    }
+
+    .download-title {
+        margin-top: 0;
+        color: var(--text-main);
+    }
+
+    .download-text {
+        margin-bottom: 16px;
+        color: var(--text-muted);
+    }
+
+    .download-buttons {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .download-micro {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        margin-top: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="container">
+
+    <section class="download-action">
+
+        <h1 class="download-title">
+            Archivo procesado correctamente
+        </h1>
+
+        <p class="download-text">
+            El archivo con los resultados del análisis está listo para descargarse.
+        </p>
+
+        <div class="download-buttons">
+            <form action="{{ url_for('main.download', job_id=job_id) }}" method="get">
+                <button type="submit" class="btn btn-primary">
+                    Descargar archivo Excel
+                </button>
+            </form>
+        </div>
+
+        <p class="download-micro">
+            Si la descarga no inició automáticamente, haz clic en el botón.
+        </p>
+
+    </section>
+
+    {% if report %}
+    <div class="report-section">
+
+        <h2>Reporte de Validación</h2>
+
+        <div class="tabs-container">
+            <div class="tabs">
+                <ul>
+                    {% for sheet_name, _ in report.sheets.items() %}
+                    <li>
+                        <button data-tab="{{ sheet_name }}-data" data-active="false">
+                            Hoja {{ sheet_name }}
+                        </button>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+
+
+
+            {% for sheet_name, sheet in report.sheets.items() %}
+            <div class="sheet-report tab-content" data-tab="{{ sheet_name }}-data" data-active="false">
+
+                <h3>Hoja: {{ sheet_name }}</h3>
+
+                {% if sheet.formato %}
+                <h4>Errores de formato</h4>
+                <ul>
+                    {% for error in sheet.formato %}
+                    <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+
+                {% if sheet.categorias %}
+                {% for category, items in sheet.categorias.items() %}
+
+                <h4>{{ category.replace("_"," ").title() }}</h4>
+
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>Celda</th>
+                            <th>Mensaje</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for item in items %}
+                        <tr>
+                            <td>{{ item.cell }}</td>
+                            <td>{{ item.message }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                {% endfor %}
+                {% endif %}
+
+            </div>
+            {% endfor %}
+        </div>
+
+
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const downloadLink = document.querySelector("button[type='submit']");
+        if (downloadLink) {
+            // downloadLink.click();
+        }
+        const buttons = document.querySelectorAll('button[data-tab]')
+        const sections = document.querySelectorAll('div[data-tab]')
+
+        document.addEventListener('click', (event) => {
+            if (event.target.matches('button[data-tab]')) {
+                dataTabFunction(event)
+            }
+        })
+
+        const dataTabFunction = (event) => {
+            console.log('click')
+            buttons.forEach(button => button.setAttribute('data-active', 'false'))
+            sections.forEach(section => section.setAttribute('data-active', 'false'))
+
+            event.target.setAttribute('data-active', 'true')
+            const similarAttribute = event.target.getAttribute('data-tab')
+            const sectionToActivate = document.querySelector(`div[data-tab="${similarAttribute}"]`)
+            sectionToActivate.setAttribute('data-active', 'true')
+        }
+
+        // mostramos la primer hoja
+        if (buttons.length > 0) {
+            buttons[0].click();
+        }
+    });
+</script>
+{% endblock %}

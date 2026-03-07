@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Revisor de Instrumentos Archivísticos ACA-UNAM">
+    <title>{% block title %}Herramienta de Validación de Instrumentos Archivísticos ACA-UNAM{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
+
+    {% block css %}{% endblock %}
+</head>
+
+<body>
+    <header class="header">
+        <div class="header-content">
+            <img src="{{ url_for('static', filename='images/aca_unam_logo.png') }}" alt="ACA-UNAM Logo" class="logo-aca">
+            <img src="{{ url_for('static', filename='images/logo2.png') }}" alt="Logo Herramienta de Validación de Instrumentos Archivísticos ACA-UNAM" class="logo">
+            <h1>
+                Herramienta de Validación de Instrumentos Archivísticos
+            </h1>
+        </div>
+
+        <nav>
+            <ul>
+                <li>
+                    <a href="{{ url_for('main.home') }}" {% if request.path == url_for('main.home') %}class="active"{% endif %}>Inicio</a>
+                </li>
+                <li>
+                    <a href="{{ url_for('main.validacion') }}" {% if request.path == url_for('main.validacion') %}class="active"{% endif %}>Validación IG</a>
+                </li>
+                <!-- <li>
+                    <a href="#">Revision GAD</a>
+                </li> -->
+            </ul>
+        </nav>
+    </header>
+
+    <main class="content">
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <footer class="footer">
+        <span class="footer-text">
+            Hecho con ❤️ por Erick Vazquez
+        </span>
+    </footer>
+
+    {% block js %}{% endblock %}
+</body>
+
+</html>

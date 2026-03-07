@@ -5,7 +5,12 @@ class Config:
 
 class DevelopmentConfig(Config):
     DEBUG = True
-    # SQLALCHEMY_DATABASE_URI = 'sqlite:///development.db'
+    DB_USER = os.environ.get('DATABASE_USER')
+    DB_NAME = os.environ.get('DATABASE_NAME')
+    DB_PORT = os.environ.get('DATABASE_PORT')
+    DB_HOST = os.environ.get('DATABASE_HOST')
+    DB_ENGINE = os.environ.get('DATABASE_ENGINE')
+    DB_PASSWORD = os.environ.get('DATABASE_PASSWORD')
 
 class TestingConfig(Config):
     TESTING = True

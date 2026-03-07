@@ -1,0 +1,102 @@
+.header {
+    margin-bottom: 30px;
+
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    background: linear-gradient(180deg,#2F5D9A,#254D86);
+    padding: 14px 32px;
+    gap: 24px;
+
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+}
+
+.header-content {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.header-content h1 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 500;
+    color: #ffffff;
+}
+
+.logo {
+    height: 60px;
+    width: auto;
+    flex-shrink: 0;
+}
+
+.logo-aca {
+    height: 50px;
+    width: auto;
+    flex-shrink: 0;
+}
+
+/* Navegación */
+.header nav ul {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    list-style: none;
+    margin: 0;
+    padding: 0;
+
+    flex-wrap: nowrap;
+    white-space: nowrap;
+}
+
+.header nav ul li a {
+    color: #ffffff;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.85rem;
+
+    padding: 8px 14px;
+    border-radius: 6px;
+
+    transition: all 0.2s ease;
+}
+
+.header nav ul li a:hover {
+    background-color: rgba(255,255,255,0.18);
+}
+
+.active {
+    background-color: rgba(255,255,255,0.22);
+}
+
+
+@media (max-width: 850px) {
+    .header {
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: center;
+        gap: 20px;
+        padding: 16px;
+        height: auto;
+    }
+
+    .header-content {
+        justify-content: start;
+        align-items: center;
+        flex-wrap: nowrap;
+        text-align: center;
+    }
+
+    .header-content h1 {
+        white-space: normal;
+        font-size: 1rem;
+    }
+
+    .header nav ul {
+        justify-content: center;
+        padding-bottom: 4px;
+    }
+}

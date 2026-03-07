@@ -1,0 +1,20 @@
+from app.infrastructure.persistence.models.area_model import AreaModel
+from app.extensions import db
+
+def get_or_create_area(name):
+    name = name.lower().title()
+    area = AreaModel.query.filter_by(name=name).first()
+
+    if not area:
+        area = AreaModel(name=name)
+        db.session.add(area)
+        db.session.commit()
+
+    return area
+
+def update_area_sent_info(area_id):
+    area = AreaModel.query.get(area_id)
+    if area:
+        area.last_sent = db.func.now()
+        area.total_shipments += 1
+        db.session.commit()

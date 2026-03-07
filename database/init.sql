@@ -4,10 +4,11 @@ USE siria_db;
 
 CREATE TABLE areas (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(128) UNIQUE,
-    last_sent TIMESTAMP NULL,
+    name VARCHAR(128) UNIQUE NOT NULL,
+    last_sent TIMESTAMP NULL DEFAULT NULL,
     total_shipments INT DEFAULT 0
 );
+
 
 CREATE TABLE areas_producers (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -25,13 +26,16 @@ CREATE TABLE analysis_ig (
     file VARCHAR(128),
     row_count INT COMMENT 'numero de registros',
     error_count INT COMMENT 'observaciones detectadas',
-    status VARCHAR(16) COMMENT 'processing/done/error',
-    created_at TIMESTAMP,
-    finished_at TIMESTAMP,
+    status ENUM('processing','done','error'),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    finished_at TIMESTAMP NULL,
 
     FOREIGN KEY (area_id) REFERENCES areas(id),
-    INDEX(area_id)
+    INDEX(area_id),
+    INDEX(status),
+    INDEX(created_at)
 );
+
 
 CREATE TABLE analysis_sheets_ig (
     id INT AUTO_INCREMENT PRIMARY KEY,

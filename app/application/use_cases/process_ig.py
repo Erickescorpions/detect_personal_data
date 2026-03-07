@@ -15,7 +15,8 @@ from app.domain.detectors.personal_data_detector import PersonalDataDetector
 from app.domain.services.review_location import ReviewLocation, LocationResult
 from app.domain.models.validation_report import ValidationReport, ReportItem, SheetReport
 from app.shared.excel_utils import build_cell_reference
-
+from app.domain.services.area_service import get_or_create_area, update_area_sent_info
+from app.extensions import db
 
 import logging
 logger = logging.getLogger(__name__)
@@ -52,237 +53,245 @@ def review_personal_data(value, cell, report, sheet_name, label, review_service,
     )
 
 
-def process_ig(job_id, file_path, filename, temp_folder):
-    try:
-        logger.info("Iniciando proceso para el job: %s", job_id)
+def process_ig(app, job_id, file_path, filename, temp_folder):
 
-        all_info = {}
-        excel_instance = ExcelFile(file_path)
-        ig_format = IGFormat()
-        ig_reader = IGExcelReader(ig_format)
-        personal_data_detector = PersonalDataDetector()
-        personal_data_review = PersonalDataReviewService(
-            personal_data_detector)
-        # Detectamos violaciones (cualquier tipo)
-        parser = Parser()
-        location_review = ReviewLocation()
-        report = ValidationReport()
+    with app.app_context():
+        try:
+            logger.info("Iniciando proceso para el job: %s", job_id)
 
-        workbook_data = ig_reader.read_all(excel_instance)
+            all_info = {}
+            excel_instance = ExcelFile(file_path)
+            ig_format = IGFormat()
+            ig_reader = IGExcelReader(ig_format)
+            personal_data_detector = PersonalDataDetector()
+            personal_data_review = PersonalDataReviewService(
+                personal_data_detector)
+            # Detectamos violaciones (cualquier tipo)
+            parser = Parser()
+            location_review = ReviewLocation()
+            report = ValidationReport()
 
-        for error in workbook_data.format_errors:
-            report.sheets.setdefault(
-                error.sheet_name, SheetReport()).add_format_error(error.message)
+            workbook_data = ig_reader.read_all(excel_instance)
 
-        for sheet in workbook_data.sheets:
-            info: dict[int, dict[int, IGCell]] = {}
-            sheet_name = sheet.name
-            data_row_start = sheet.data_row_start
-            headers_map = sheet.headers_map
-            ubicacion_col = headers_map["UBICACION"] - 1
+            # creamos el area
+            area = get_or_create_area(workbook_data.university_area)
 
-            for row_idx, row in enumerate(sheet.rows):
+            for error in workbook_data.format_errors:
+                report.sheets.setdefault(
+                    error.sheet_name, SheetReport()).add_format_error(error.message)
 
-                info[row_idx] = build_row_cells(row)
+            for sheet in workbook_data.sheets:
+                info: dict[int, dict[int, IGCell]] = {}
+                sheet_name = sheet.name
+                data_row_start = sheet.data_row_start
+                headers_map = sheet.headers_map
+                ubicacion_col = headers_map["UBICACION"] - 1
 
-                ubication_value = row[ubicacion_col]
+                for row_idx, row in enumerate(sheet.rows):
 
-                if not ubication_value:
-                    continue
+                    info[row_idx] = build_row_cells(row)
 
-                parse_result: ParseResult = parser.parse(
-                    ubication_value, workbook_data.catalog_areas)
+                    ubication_value = row[ubicacion_col]
 
-                result: LocationResult = location_review.review(parse_result)
+                    if not ubication_value:
+                        continue
 
-                if result.has_violation:
-                    cell = info[row_idx][ubicacion_col]
-                    cell.has_specific_location = True
-                    cell.suggestion_message = result.suggestion_message
+                    parse_result: ParseResult = parser.parse(
+                        ubication_value, workbook_data.catalog_areas)
+
+                    result: LocationResult = location_review.review(parse_result)
+
+                    if result.has_violation:
+                        cell = info[row_idx][ubicacion_col]
+                        cell.has_specific_location = True
+                        cell.suggestion_message = result.suggestion_message
+
+                        cell_ref = build_cell_reference(
+                            row_idx, ubicacion_col, data_row_start)
+
+                        report.add(
+                            sheet_name,
+                            "ubicacion_especifica",
+                            ReportItem(
+                                cell=cell_ref["cell"],
+                                row=cell_ref["row"],
+                                column=cell_ref["column"],
+                                message="Ubicación específica encontrada"
+                            )
+                        )
+
+                    observation_col = headers_map['OBSERVACIONES'] - 1
+
+                    # obtenemos los valores
+                    observations_value = row[headers_map["OBSERVACIONES"] - 1]
+                    date_end_value = row[headers_map["CIERRE"] - 1]
+
+                    # aqui tiene que hacer la revision de fecha
+                    observation_review = observations_review(
+                        observations_value,
+                        date_end_value,
+                        parse_result.supports
+                    )
+
+                    if observation_review.errors:
+                        missing_list = "\n".join(
+                            f"- {e}" for e in observation_review.errors
+                        )
+
+                        info[row_idx][observation_col].suggestion_message = (
+                            "Debé decir obligatoriamente:\n"
+                            f"{missing_list}\n\n"
+                            "Ejemplos válidos:\n"
+                            "SOPORTE FISICO. 12 FOJAS\n"
+                            "SOPORTE DIGITAL. 1.2MB\n"
+                            "SOPORTE FISICO Y DIGITAL. 5 FOJAS, 2MB\n"
+                        )
+
+                        info[row_idx][observation_col].is_valid = False
+
+                    name_value = row[headers_map['NOMBRE DEL EXPEDIENTE'] - 1]
+                    documentation_value = row[headers_map['DOCUMENTACION'] - 1]
+                    ubication_value = row[headers_map['UBICACION'] - 1]
+                    observation_value = row[observation_col]
 
                     cell_ref = build_cell_reference(
-                        row_idx, ubicacion_col, data_row_start)
-
-                    report.add(
+                        row_idx, headers_map['NOMBRE DEL EXPEDIENTE'] - 1, data_row_start)
+                    review_personal_data(
+                        name_value,
+                        info[row_idx][headers_map['NOMBRE DEL EXPEDIENTE'] - 1],
+                        report,
                         sheet_name,
-                        "ubicacion_especifica",
-                        ReportItem(
-                            cell=cell_ref["cell"],
-                            row=cell_ref["row"],
-                            column=cell_ref["column"],
-                            message="Ubicación específica encontrada"
-                        )
+                        "el nombre del expediente",
+                        personal_data_review,
+                        cell_ref
                     )
 
+                    cell_ref = build_cell_reference(
+                        row_idx, headers_map['DOCUMENTACION'] - 1, data_row_start)
+                    review_personal_data(
+                        documentation_value,
+                        info[row_idx][headers_map['DOCUMENTACION'] - 1],
+                        report,
+                        sheet_name,
+                        "en la documentacion",
+                        personal_data_review,
+                        cell_ref
+                    )
+
+                    cell_ref = build_cell_reference(
+                        row_idx, headers_map['UBICACION'] - 1, data_row_start)
+                    review_personal_data(
+                        ubication_value,
+                        info[row_idx][headers_map['UBICACION'] - 1],
+                        report,
+                        sheet_name,
+                        "en la ubicación",
+                        personal_data_review,
+                        cell_ref
+                    )
+
+                    cell_ref = build_cell_reference(
+                        row_idx, headers_map['OBSERVACIONES'] - 1, data_row_start)
+                    review_personal_data(
+                        observation_value,
+                        info[row_idx][headers_map['OBSERVACIONES'] - 1],
+                        report,
+                        sheet_name,
+                        "en las observaciones",
+                        personal_data_review,
+                        cell_ref
+                    )
+
+                all_info[sheet_name] = {
+                    "info": info,
+                    "headers_map": headers_map,
+                    "data_row_start": data_row_start
+                }
+
+            # marcamos el excel
+            relleno_amarillo = PatternFill(start_color='FFFFFF00',
+                                        end_color='FFFFFF00',
+                                        fill_type='solid')
+
+            for sheet_name in workbook_data.sheet_names:
+                if sheet_name not in all_info:
+                    continue
+
+                sheet_data = all_info[sheet_name]
+                info = sheet_data["info"]
+                headers_map = sheet_data["headers_map"]
+                ubicacion_col = headers_map['UBICACION'] - 1
                 observation_col = headers_map['OBSERVACIONES'] - 1
+                name_col = headers_map['NOMBRE DEL EXPEDIENTE'] - 1
+                documentation_col = headers_map['DOCUMENTACION'] - 1
+                data_row_start = sheet_data["data_row_start"]
+                book = excel_instance.get_sheet_by_name(sheet_name)
 
-                # obtenemos los valores
-                observations_value = row[headers_map["OBSERVACIONES"] - 1]
-                date_end_value = row[headers_map["CIERRE"] - 1]
+                for row_idx, row in info.items():
+                    location: IGCell | None = row.get(ubicacion_col)
 
-                # aqui tiene que hacer la revision de fecha
-                observation_review = observations_review(
-                    observations_value,
-                    date_end_value,
-                    parse_result.supports
-                )
+                    if location:
+                        cell = book.cell(
+                            row=row_idx + data_row_start, column=ubicacion_col+1)
 
-                if observation_review.errors:
-                    missing_list = "\n".join(
-                        f"- {e}" for e in observation_review.errors
-                    )
+                        if location.has_specific_location:
+                            cell.fill = relleno_amarillo
 
-                    info[row_idx][observation_col].suggestion_message = (
-                        "Debé decir obligatoriamente:\n"
-                        f"{missing_list}\n\n"
-                        "Ejemplos válidos:\n"
-                        "SOPORTE FISICO. 12 FOJAS\n"
-                        "SOPORTE DIGITAL. 1.2MB\n"
-                        "SOPORTE FISICO Y DIGITAL. 5 FOJAS, 2MB\n"
-                    )
+                        if location.suggestion_message:
+                            add_comment_to_excel(cell, location.suggestion_message)
 
-                    info[row_idx][observation_col].is_valid = False
-
-                name_value = row[headers_map['NOMBRE DEL EXPEDIENTE'] - 1]
-                documentation_value = row[headers_map['DOCUMENTACION'] - 1]
-                ubication_value = row[headers_map['UBICACION'] - 1]
-                observation_value = row[observation_col]
-
-                cell_ref = build_cell_reference(
-                    row_idx, headers_map['NOMBRE DEL EXPEDIENTE'] - 1, data_row_start)
-                review_personal_data(
-                    name_value,
-                    info[row_idx][headers_map['NOMBRE DEL EXPEDIENTE'] - 1],
-                    report,
-                    sheet_name,
-                    "el nombre del expediente",
-                    personal_data_review,
-                    cell_ref
-                )
-
-                cell_ref = build_cell_reference(
-                    row_idx, headers_map['DOCUMENTACION'] - 1, data_row_start)
-                review_personal_data(
-                    documentation_value,
-                    info[row_idx][headers_map['DOCUMENTACION'] - 1],
-                    report,
-                    sheet_name,
-                    "en la documentacion",
-                    personal_data_review,
-                    cell_ref
-                )
-
-                cell_ref = build_cell_reference(
-                    row_idx, headers_map['UBICACION'] - 1, data_row_start)
-                review_personal_data(
-                    ubication_value,
-                    info[row_idx][headers_map['UBICACION'] - 1],
-                    report,
-                    sheet_name,
-                    "en la ubicación",
-                    personal_data_review,
-                    cell_ref
-                )
-
-                cell_ref = build_cell_reference(
-                    row_idx, headers_map['OBSERVACIONES'] - 1, data_row_start)
-                review_personal_data(
-                    observation_value,
-                    info[row_idx][headers_map['OBSERVACIONES'] - 1],
-                    report,
-                    sheet_name,
-                    "en las observaciones",
-                    personal_data_review,
-                    cell_ref
-                )
-
-            all_info[sheet_name] = {
-                "info": info,
-                "headers_map": headers_map,
-                "data_row_start": data_row_start
-            }
-
-        # marcamos el excel
-        relleno_amarillo = PatternFill(start_color='FFFFFF00',
-                                       end_color='FFFFFF00',
-                                       fill_type='solid')
-
-        for sheet_name in workbook_data.sheet_names:
-            if sheet_name not in all_info:
-                continue
-
-            sheet_data = all_info[sheet_name]
-            info = sheet_data["info"]
-            headers_map = sheet_data["headers_map"]
-            ubicacion_col = headers_map['UBICACION'] - 1
-            observation_col = headers_map['OBSERVACIONES'] - 1
-            name_col = headers_map['NOMBRE DEL EXPEDIENTE'] - 1
-            documentation_col = headers_map['DOCUMENTACION'] - 1
-            data_row_start = sheet_data["data_row_start"]
-            book = excel_instance.get_sheet_by_name(sheet_name)
-
-            for row_idx, row in info.items():
-                location: IGCell | None = row.get(ubicacion_col)
-
-                if location:
-                    cell = book.cell(
-                        row=row_idx + data_row_start, column=ubicacion_col+1)
-
-                    if location.has_specific_location:
-                        cell.fill = relleno_amarillo
-
-                    if location.suggestion_message:
-                        add_comment_to_excel(cell, location.suggestion_message)
-
-                observation: IGCell | None = row.get(observation_col)
-                if observation:
-                    cell = book.cell(row=row_idx + data_row_start,
-                                     column=observation_col+1)
-
-                    if not observation.is_valid:
-                        cell.fill = relleno_amarillo
+                    observation: IGCell | None = row.get(observation_col)
+                    if observation:
+                        cell = book.cell(row=row_idx + data_row_start,
+                                        column=observation_col+1)
 
                         if not observation.is_valid:
-                            add_comment_to_excel(
-                                cell, observation.suggestion_message)
+                            cell.fill = relleno_amarillo
 
-                name_cell: IGCell | None = row.get(name_col)
-                if name_cell:
-                    cell = book.cell(row=row_idx + data_row_start,
-                                     column=name_col+1)
+                            if not observation.is_valid:
+                                add_comment_to_excel(
+                                    cell, observation.suggestion_message)
 
-                    if not name_cell.is_valid:
-                        cell.fill = relleno_amarillo
+                    name_cell: IGCell | None = row.get(name_col)
+                    if name_cell:
+                        cell = book.cell(row=row_idx + data_row_start,
+                                        column=name_col+1)
 
-                        if name_cell.suggestion_message:
-                            add_comment_to_excel(
-                                cell, name_cell.suggestion_message)
+                        if not name_cell.is_valid:
+                            cell.fill = relleno_amarillo
 
-                documentation_cell: IGCell | None = row.get(documentation_col)
-                if documentation_cell:
-                    cell = book.cell(row=row_idx + data_row_start,
-                                     column=documentation_col+1)
+                            if name_cell.suggestion_message:
+                                add_comment_to_excel(
+                                    cell, name_cell.suggestion_message)
 
-                    if not documentation_cell.is_valid:
-                        cell.fill = relleno_amarillo
+                    documentation_cell: IGCell | None = row.get(documentation_col)
+                    if documentation_cell:
+                        cell = book.cell(row=row_idx + data_row_start,
+                                        column=documentation_col+1)
 
-                        if documentation_cell.suggestion_message:
-                            add_comment_to_excel(
-                                cell, documentation_cell.suggestion_message)
+                        if not documentation_cell.is_valid:
+                            cell.fill = relleno_amarillo
 
-        file_path_output = os.path.join(
-            temp_folder, 'analizado_' + filename)
-        excel_instance.save_workbook(file_path_output)
+                            if documentation_cell.suggestion_message:
+                                add_comment_to_excel(
+                                    cell, documentation_cell.suggestion_message)
 
-        update_job(job_id, status="done",
-                   output=file_path_output, report=report)
-        logger.info("Proceso terminado para el job: %s", job_id)
+            file_path_output = os.path.join(
+                temp_folder, 'analizado_' + filename)
+            excel_instance.save_workbook(file_path_output)
 
-    except Exception as e:
-        update_job(job_id, status="error", error=str(e))
-        traceback_str = traceback.format_exc()
-        logger.error(
-            "Error en el proceso del job: %s\n%s",
-            job_id,
-            traceback_str
-        )
+            update_area_sent_info(area.id)
+            update_job(job_id, status="done",
+                    output=file_path_output, report=report)
+            logger.info("Proceso terminado para el job: %s", job_id)
+
+        except Exception as e:
+            update_job(job_id, status="error", error=str(e))
+            traceback_str = traceback.format_exc()
+            logger.error(
+                "Error en el proceso del job: %s\n%s",
+                job_id,
+                traceback_str
+            )
+        finally:
+            db.session.remove()

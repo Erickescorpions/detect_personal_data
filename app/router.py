@@ -58,6 +58,7 @@ def analize():
 
     executor.submit(
         process_ig,
+        current_app._get_current_object(),
         job_id, file_path, filename, temp_folder
     )
 

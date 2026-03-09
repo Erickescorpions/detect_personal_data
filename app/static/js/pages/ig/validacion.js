@@ -28,7 +28,7 @@ document.addEventListener("DOMContentLoaded", function () {
         submitButton.disabled = true;
         processingMessage.classList.remove("hidden");
 
-        fetch("ig/analize", {
+        fetch(`${BASE_URL}/ig/analize`, {
             method: "POST",
             body: formData
         })
@@ -45,12 +45,12 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     function checkStatus(jobId) {
-        fetch(`ig/status/${jobId}`)
+        fetch(`${BASE_URL}/ig/status/${jobId}`)
             .then(res => res.json())
             .then(data => {
                 if (data.status === "done") {
                     removeStatus();
-                    window.location.href = `ig/ubicacion-especifica/${jobId}`;
+                    window.location.href = `${BASE_URL}/ig/ubicacion-especifica/${jobId}`;
                 } else if (data.status === "processing") {
                     setTimeout(() => checkStatus(jobId), 2000);
                 } else {

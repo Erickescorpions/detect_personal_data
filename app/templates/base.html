@@ -16,8 +16,10 @@
 <body>
     <header class="header">
         <div class="header-content">
-            <img src="{{ url_for('static', filename='images/aca_unam_logo.png') }}" alt="ACA-UNAM Logo" class="logo-aca">
-            <img src="{{ url_for('static', filename='images/logo2.png') }}" alt="Logo Herramienta de Validación de Instrumentos Archivísticos ACA-UNAM" class="logo">
+            <img src="{{ url_for('static', filename='images/aca_unam_logo.png') }}" alt="ACA-UNAM Logo"
+                class="logo-aca">
+            <img src="{{ url_for('static', filename='images/logo2.png') }}"
+                alt="Logo Herramienta de Validación de Instrumentos Archivísticos ACA-UNAM" class="logo">
             <h1>
                 Herramienta de Validación de Instrumentos Archivísticos
             </h1>
@@ -26,10 +28,12 @@
         <nav>
             <ul>
                 <li>
-                    <a href="{{ url_for('main.home') }}" {% if request.path == url_for('main.home') %}class="active"{% endif %}>Inicio</a>
+                    <a href="{{ url_for('main.home') }}" {% if request.path==url_for('main.home') %}class="active" {%
+                        endif %}>Inicio</a>
                 </li>
                 <li>
-                    <a href="{{ url_for('main.validacion') }}" {% if request.path == url_for('main.validacion') %}class="active"{% endif %}>Validación IG</a>
+                    <a href="{{ url_for('main.validacion') }}" {% if request.path==url_for('main.validacion')
+                        %}class="active" {% endif %}>Validación IG</a>
                 </li>
                 <!-- <li>
                     <a href="#">Revision GAD</a>
@@ -49,6 +53,9 @@
         </span>
     </footer>
 
+    <script>
+        const BASE_URL = "{{ request.script_root }}";
+    </script>
     {% block js %}{% endblock %}
 </body>
 

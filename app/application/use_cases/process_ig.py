@@ -1,22 +1,24 @@
-from app.domain.services.observations_review import observations_review
+from app.domain.detectors.personal_data_detector import PersonalDataDetector
 from app.domain.ig_format import IGFormat
 from app.domain.models.File import ExcelFile
 from app.domain.models.ig_cell import IGCell
 from app.domain.models.ig_parsing import ParseResult
+from app.domain.models.validation_report import ValidationReport, ReportItem, SheetReport
 from app.domain.parsing.Parser import Parser
+from app.domain.services.area_service import get_or_create_area, update_area_sent_info
+from app.domain.services.observations_review import observations_review
+from app.domain.services.personal_data_review import PersonalDataReviewService
+from app.domain.services.review_location import ReviewLocation, LocationResult
+from app.extensions import db
 from app.infrastructure.excel.add_comment_to_excel import add_comment_to_excel
 from app.infrastructure.excel.ig_excel_reader import IGExcelReader
 from app.infrastructure.persistence.job_store import update_job
+from app.shared.excel_utils import build_cell_reference
+from dataclasses import asdict
 from openpyxl.styles import PatternFill
+from sqlalchemy.exc import SQLAlchemyError
 import os
 import traceback
-from app.domain.services.personal_data_review import PersonalDataReviewService
-from app.domain.detectors.personal_data_detector import PersonalDataDetector
-from app.domain.services.review_location import ReviewLocation, LocationResult
-from app.domain.models.validation_report import ValidationReport, ReportItem, SheetReport
-from app.shared.excel_utils import build_cell_reference
-from app.domain.services.area_service import get_or_create_area, update_area_sent_info
-from app.extensions import db
 
 import logging
 logger = logging.getLogger(__name__)
@@ -80,6 +82,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                 report.sheets.setdefault(
                     error.sheet_name, SheetReport()).add_format_error(error.message)
 
+            logger.info("Iniciando revision para el job: %s", job_id)
             for sheet in workbook_data.sheets:
                 info: dict[int, dict[int, IGCell]] = {}
                 sheet_name = sheet.name
@@ -99,7 +102,8 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     parse_result: ParseResult = parser.parse(
                         ubication_value, workbook_data.catalog_areas)
 
-                    result: LocationResult = location_review.review(parse_result)
+                    result: LocationResult = location_review.review(
+                        parse_result)
 
                     if result.has_violation:
                         cell = info[row_idx][ubicacion_col]
@@ -207,11 +211,12 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     "headers_map": headers_map,
                     "data_row_start": data_row_start
                 }
-
+            logger.info("Terminando revision para el job: %s", job_id)
+            logger.info("Colocando comentarios para el job: %s", job_id)
             # marcamos el excel
             relleno_amarillo = PatternFill(start_color='FFFFFF00',
-                                        end_color='FFFFFF00',
-                                        fill_type='solid')
+                                           end_color='FFFFFF00',
+                                           fill_type='solid')
 
             for sheet_name in workbook_data.sheet_names:
                 if sheet_name not in all_info:
@@ -238,12 +243,13 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                             cell.fill = relleno_amarillo
 
                         if location.suggestion_message:
-                            add_comment_to_excel(cell, location.suggestion_message)
+                            add_comment_to_excel(
+                                cell, location.suggestion_message)
 
                     observation: IGCell | None = row.get(observation_col)
                     if observation:
                         cell = book.cell(row=row_idx + data_row_start,
-                                        column=observation_col+1)
+                                         column=observation_col+1)
 
                         if not observation.is_valid:
                             cell.fill = relleno_amarillo
@@ -255,7 +261,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     name_cell: IGCell | None = row.get(name_col)
                     if name_cell:
                         cell = book.cell(row=row_idx + data_row_start,
-                                        column=name_col+1)
+                                         column=name_col+1)
 
                         if not name_cell.is_valid:
                             cell.fill = relleno_amarillo
@@ -264,10 +270,11 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                                 add_comment_to_excel(
                                     cell, name_cell.suggestion_message)
 
-                    documentation_cell: IGCell | None = row.get(documentation_col)
+                    documentation_cell: IGCell | None = row.get(
+                        documentation_col)
                     if documentation_cell:
                         cell = book.cell(row=row_idx + data_row_start,
-                                        column=documentation_col+1)
+                                         column=documentation_col+1)
 
                         if not documentation_cell.is_valid:
                             cell.fill = relleno_amarillo
@@ -276,20 +283,38 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                                 add_comment_to_excel(
                                     cell, documentation_cell.suggestion_message)
 
+            logger.info("Comentarios puestos para el job: %s", job_id)
+
             file_path_output = os.path.join(
                 temp_folder, 'analizado_' + filename)
             excel_instance.save_workbook(file_path_output)
 
+            logger.info("Actualizando registro para el job: %s", job_id)
             update_area_sent_info(area.id)
-            update_job(job_id, status="done",
-                    output=file_path_output, report=report)
+            update_job(
+                job_id,
+                status="done",
+                output_path=file_path_output,
+                report=asdict(report)
+            )
+            logger.info(
+                "Terminando actualizacion de registro para el job: %s", job_id)
             logger.info("Proceso terminado para el job: %s", job_id)
 
         except Exception as e:
-            update_job(job_id, status="error", error=str(e))
+            update_job(job_id, status="error")
             traceback_str = traceback.format_exc()
             logger.error(
                 "Error en el proceso del job: %s\n%s",
+                job_id,
+                traceback_str
+            )
+        # cachamos excepcion de bd para evitar que quede bloqueada la sesion
+        except SQLAlchemyError as db_error:
+            db.session.rollback()
+            traceback_str = traceback.format_exc()
+            logger.error(
+                "Error de base de datos en el job: %s\n%s",
                 job_id,
                 traceback_str
             )

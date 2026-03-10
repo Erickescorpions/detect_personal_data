@@ -6,6 +6,7 @@ from flask import request, jsonify, current_app, send_file
 from werkzeug.utils import secure_filename
 import os
 import uuid
+from app.domain.models.validation_report import ValidationReport
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 EXCEL_PATH = os.path.join(BASE_DIR, 'file', 'CUAED_482_IG_2025_4o_trim.xlsm')
@@ -99,7 +100,13 @@ def ubicacion_especifica(job_id):
     if not job or job["status"] != "done":
         return jsonify({"error": "Archivo no disponible"}), 404
 
-    return render_template('ig/download.html', job_id=job_id, report=job['report'])
+    report = ValidationReport.from_dict(job["report"]) if job["report"] else None
+    
+    return render_template(
+        'ig/download.html',
+        job_id=job_id,
+        report=report
+    )
 
 
 @main_bp.route('/')

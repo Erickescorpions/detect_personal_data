@@ -101,7 +101,7 @@ def ubicacion_especifica(job_id):
         return jsonify({"error": "Archivo no disponible"}), 404
 
     report = ValidationReport.from_dict(job["report"]) if job["report"] else None
-
+    
     return render_template(
         'ig/download.html',
         job_id=job_id,

@@ -19,6 +19,7 @@ from openpyxl.styles import PatternFill
 from sqlalchemy.exc import SQLAlchemyError
 import os
 import traceback
+from app.domain.exceptions.InvalidFormat import InvalidFormat
 
 import logging
 logger = logging.getLogger(__name__)
@@ -63,6 +64,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
 
             all_info = {}
             excel_instance = ExcelFile(file_path)
+            excel_instance.load_workbook()
             ig_format = IGFormat()
             ig_reader = IGExcelReader(ig_format)
             personal_data_detector = PersonalDataDetector()
@@ -73,19 +75,27 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
             location_review = ReviewLocation()
             report = ValidationReport()
 
+            logger.info("Leyendo archivo para el job: %s", job_id)
             workbook_data = ig_reader.read_all(excel_instance)
+            logger.info(
+                "Terminando de leer el archivo para el job: %s", job_id)
 
             # creamos el area
             area = get_or_create_area(workbook_data.university_area)
 
-            for error in workbook_data.format_errors:
-                report.sheets.setdefault(
-                    error.sheet_name, SheetReport()).add_format_error(error.message)
-
             logger.info("Iniciando revision para el job: %s", job_id)
-            for sheet in workbook_data.sheets:
+            for sheet_name in workbook_data.sheet_names:
+
                 info: dict[int, dict[int, IGCell]] = {}
-                sheet_name = sheet.name
+                sheet_name = sheet_name
+
+                try:
+                    sheet = ig_reader.get_sheet_by_name(sheet_name, excel_instance)
+                except InvalidFormat as ife:
+                    report.sheets.setdefault(
+                        ife.sheet_name, SheetReport()).add_format_error(ife.message)
+                    continue
+
                 data_row_start = sheet.data_row_start
                 headers_map = sheet.headers_map
                 ubicacion_col = headers_map["UBICACION"] - 1
@@ -295,7 +305,8 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                 job_id,
                 status="done",
                 output_path=file_path_output,
-                report=asdict(report)
+                report=asdict(report),
+                area_id=area.id
             )
             logger.info(
                 "Terminando actualizacion de registro para el job: %s", job_id)

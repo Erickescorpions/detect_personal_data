@@ -23,6 +23,9 @@ def update_job(job_id, **kwargs):
         return
 
     for key, value in kwargs.items():
+        if key == 'status' and value == 'done':
+            setattr(job, 'finished_at', datetime.now())
+
         setattr(job, key, value)
 
     try:

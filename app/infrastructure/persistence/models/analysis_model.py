@@ -9,13 +9,17 @@ class AnalysisModel(db.Model):
     area_id = db.Column(db.Integer, db.ForeignKey('areas.id'), nullable=True)
     file = db.Column(db.String(128), nullable=True)
 
-    rows = db.Column(db.Integer, nullable=True)
-    errors = db.Column(db.Integer, nullable=True)
+    row_count = db.Column(db.Integer, nullable=True)
+    error_count = db.Column(db.Integer, nullable=True)
 
     status = db.Column(db.String(16), nullable=False)
 
+    output_path = db.Column(db.String(255), nullable=True)
+    report = db.Column(db.JSON, nullable=True)
+
     created_at = db.Column(db.DateTime, nullable=False)
     finished_at = db.Column(db.DateTime, nullable=True)
+    
 
 
 class AnalysisSheetsModel(db.Model):
@@ -26,5 +30,5 @@ class AnalysisSheetsModel(db.Model):
         'analysis_ig.id'), nullable=False)
     area_producer_id = db.Column(db.Integer, db.ForeignKey(
         'areas_producers.id'), nullable=False)
-    rows = db.Column(db.Integer, nullable=False)
-    errors = db.Column(db.Integer, nullable=False)
+    row_count = db.Column(db.Integer, nullable=False)
+    error_count = db.Column(db.Integer, nullable=False)

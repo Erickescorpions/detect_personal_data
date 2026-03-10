@@ -52,7 +52,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     removeStatus();
                     window.location.href = `${BASE_URL}/ig/ubicacion-especifica/${jobId}`;
                 } else if (data.status === "processing") {
-                    setTimeout(() => checkStatus(jobId), 2000);
+                    setTimeout(() => checkStatus(jobId), 10000);
                 } else {
                     removeStatus();
                     alert("Ocurrió un error durante el procesamiento.");

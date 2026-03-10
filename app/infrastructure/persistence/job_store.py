@@ -1,6 +1,8 @@
 from datetime import datetime
 from app.extensions import db
 from app.infrastructure.persistence.models.analysis_model import AnalysisModel
+from sqlalchemy.exc import SQLAlchemyError
+
 
 
 def create_job(job_id):
@@ -15,7 +17,7 @@ def create_job(job_id):
 
 
 def update_job(job_id, **kwargs):
-    job = AnalysisModel.query.get(job_id)
+    job = db.session.get(AnalysisModel, job_id)
 
     if not job:
         return
@@ -23,7 +25,10 @@ def update_job(job_id, **kwargs):
     for key, value in kwargs.items():
         setattr(job, key, value)
 
-    db.session.commit()
+    try:
+        db.session.commit()
+    except SQLAlchemyError as e:
+        raise
 
 
 def get_job(job_id):
@@ -33,5 +38,7 @@ def get_job(job_id):
         return None
 
     return {
-        "status": job.status
+        'status': job.status,
+        'report': job.report,
+        'output': job.output_path
     }

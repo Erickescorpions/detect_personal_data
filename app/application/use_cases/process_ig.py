@@ -26,10 +26,12 @@ from app.shared.memory import log_mem
 import logging
 logger = logging.getLogger(__name__)
 
+import gc
+import objgraph
 
 def build_row_cells(row, cols_to_process):
     return {
-        col: IGCell(data=row[col])
+        col: IGCell()
         for col in cols_to_process
     }
 
@@ -62,7 +64,11 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
             logger.info("Iniciando proceso para el job: %s", job_id)
 
             excel_instance = ExcelFile(file_path)
-            excel_instance.load_workbook()
+            excel_instance.load_workbook(read_only=True)
+
+            excel_instance_w = ExcelFile(file_path)
+            excel_instance_w.load_workbook()
+
             ig_format = IGFormat()
             ig_reader = IGExcelReader(ig_format)
             personal_data_detector = PersonalDataDetector()
@@ -76,26 +82,20 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                                            end_color='FFFFFF00',
                                            fill_type='solid')
 
-            logger.info("Leyendo archivo para el job: %s", job_id)
             workbook_data = ig_reader.read_all(excel_instance)
-            logger.info(
-                "Terminando de leer el archivo para el job: %s", job_id)
-
             # creamos el area
             area = get_or_create_area(workbook_data.university_area)
 
-            logger.info("Iniciando revision para el job: %s", job_id)
             for i, sheet_name in enumerate(workbook_data.sheet_names):
                 sheet_name = sheet_name
-                book = excel_instance.get_sheet_by_name(sheet_name)
+                
                 # reporte por hoja
                 sheet_report = SheetReport()
                 # nombre del area actual
                 area_producer_name = workbook_data.catalog_areas[i]
                 area_producer = get_or_create_area_producer(area_producer_name, area.id)
                 
-                log_mem(f"inicio hoja {sheet_name}")
-                logger.debug("Leyendo la hoja: %s", sheet_name)
+                # log_mem(f"inicio hoja {sheet_name}")
                 try:
                     sheet = ig_reader.get_sheet_by_name(
                         sheet_name, excel_instance)
@@ -104,13 +104,11 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     sheet_report.add_format_error(ife.message)
                     continue
 
-                print("leyendo la hoja")
-
                 data_row_start = sheet.data_row_start
                 headers_map = sheet.headers_map
                 ubicacion_col = headers_map["UBICACION"] - 1
 
-                comments = []
+                changes = []
                 cols_to_process = [
                     headers_map['NOMBRE DEL EXPEDIENTE'] - 1,
                     headers_map['DOCUMENTACION'] - 1,
@@ -118,13 +116,15 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     headers_map['OBSERVACIONES'] - 1
                 ]
 
-                logger.info("Procesando hoja: %s", sheet_name)
 
                 for row_idx, row in enumerate(sheet.rows):
-                    if row_idx % 100 == 0:
-                        log_mem(f"fila {row_idx}")
-                        logger.info("Fila actual %s hoja %s",
-                                    row_idx, sheet_name)
+                    # if row_idx % 100 == 0:
+                    #     log_mem(f"fila {row_idx}")
+                    #     logger.info("Fila actual %s hoja %s",
+                    #                 row_idx, sheet_name)
+                        
+                    #     gc.collect()
+                    #     objgraph.show_growth(limit=10)
 
                     cells = build_row_cells(row, cols_to_process)
 
@@ -238,32 +238,36 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     # agregamos los comentarios inmediatamente
                     for col_index in cols_to_process:
                         if not cells[col_index].is_valid:
-                            row_excel = row_idx + data_row_start
-                            col_excel = col_index + 1
-
-                            cell = book.cell(row=row_excel, column=col_excel)
-                            cell.fill = relleno_amarillo
-
-                            message = cells[col_index].suggestion_message
-
-                            if message:
-                                add_comment_to_excel(cell, message)
+                            changes.append(
+                                (
+                                    row_idx + data_row_start,
+                                    col_index + 1,
+                                    cells[col_index].suggestion_message
+                                )
+                            )
 
                 
+                book = excel_instance_w.get_sheet_by_name(sheet_name)
                 # guardando el reporte por hoja
                 if not sheet_report.categorias and not sheet_report.formato:
                     create_analysis_sheet(sheet_name, None, i, job_id, area_producer.id)
                 else:
                     create_analysis_sheet(sheet_name, asdict(sheet_report), i, job_id, area_producer.id)
+
+                for row_excel, col_excel, message in changes:
+                    cell = book.cell(row=row_excel, column=col_excel)
+                    cell.fill = relleno_amarillo
+
+                    if message:
+                        add_comment_to_excel(cell, message)
                 
 
             logger.info("Terminando revision para el job: %s", job_id)
 
             file_path_output = os.path.join(
                 temp_folder, 'analizado_' + filename)
-            excel_instance.save_workbook(file_path_output)
+            excel_instance_w.save_workbook(file_path_output)
 
-            logger.info("Actualizando registro para el job: %s", job_id)
             update_area_sent_info(area.id)
             update_job(
                 job_id,
@@ -271,8 +275,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                 output_path=file_path_output,
                 area_id=area.id
             )
-            logger.info(
-                "Terminando actualizacion de registro para el job: %s", job_id)
+            
             logger.info("Proceso terminado para el job: %s", job_id)
         # cachamos excepcion de bd para evitar que quede bloqueada la sesion
         except SQLAlchemyError as db_error:

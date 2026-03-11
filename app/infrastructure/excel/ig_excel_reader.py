@@ -8,11 +8,6 @@ from app.domain.models.File import ExcelFile
 from app.domain.models.ig_excel_structure import WorkbookData, SheetData, SheetError
 from app.shared.string_utils import normalize
 import openpyxl as px
-import pandas as pd
-
-
-import logging
-logger = logging.getLogger(__name__)
 
 
 class IGExcelReader:
@@ -22,16 +17,13 @@ class IGExcelReader:
         self.validator = IGHeaderValidator(format)
 
     def read_sheet(self, sheet):
-        logger.info("validando headers hoja %s", sheet.title)
         result = self.validator.validate(sheet)
         if not result.is_valid:
             raise InvalidFormat(
                 f"La hoja '{sheet.title}' no cumple con el formato IG"
             )
 
-        logger.info("buscando data_row_limit hoja %s", sheet.title)
         data_row_limit = find_data_limit(sheet)
-        logger.info("buscando data_row_limit hoja %s", sheet.title)
 
         rows = self.iter_rows(
             sheet=sheet,

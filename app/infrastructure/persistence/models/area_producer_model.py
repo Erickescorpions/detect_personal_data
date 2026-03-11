@@ -6,3 +6,4 @@ class AreaProducerModel(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     area_id = db.Column(db.Integer, db.ForeignKey('areas.id'), nullable=False)
     name = db.Column(db.String(128), nullable=False)
+

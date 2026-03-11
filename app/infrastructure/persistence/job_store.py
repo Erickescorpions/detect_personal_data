@@ -23,6 +23,9 @@ def update_job(job_id, **kwargs):
         return
 
     for key, value in kwargs.items():
+        if key == 'status' and value == 'done':
+            setattr(job, 'finished_at', datetime.now())
+
         setattr(job, key, value)
 
     try:
@@ -36,9 +39,11 @@ def get_job(job_id):
 
     if not job:
         return None
+    
+    return job
+    # return {
 
-    return {
-        'status': job.status,
-        'report': job.report,
-        'output': job.output_path
-    }
+    #     'status': job.status,
+    #     'report': job.report,
+    #     'output': job.output_path
+    # }

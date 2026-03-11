@@ -39,9 +39,11 @@ def get_job(job_id):
 
     if not job:
         return None
+    
+    return job
+    # return {
 
-    return {
-        'status': job.status,
-        'report': job.report,
-        'output': job.output_path
-    }
+    #     'status': job.status,
+    #     'report': job.report,
+    #     'output': job.output_path
+    # }

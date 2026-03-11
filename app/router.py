@@ -6,7 +6,8 @@ from flask import request, jsonify, current_app, send_file
 from werkzeug.utils import secure_filename
 import os
 import uuid
-from app.domain.models.validation_report import ValidationReport
+from app.domain.services.analysis_sheet_service import get_all
+from app.domain.models.validation_report import SheetReport
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 EXCEL_PATH = os.path.join(BASE_DIR, 'file', 'CUAED_482_IG_2025_4o_trim.xlsm')
@@ -76,7 +77,7 @@ def job_status(job_id):
         return jsonify({"error": "Job no encontrado"}), 404
 
     return jsonify({
-        "status": job["status"]
+        "status": job.status
     })
 
 
@@ -84,11 +85,11 @@ def job_status(job_id):
 def download(job_id):
     job = get_job(job_id)
 
-    if not job or job["status"] != "done":
+    if not job or job.status != "done":
         return jsonify({"error": "Archivo no disponible"}), 404
 
     return send_file(
-        job["output"],
+        job.output_path,
         as_attachment=True
     )
 
@@ -97,10 +98,16 @@ def download(job_id):
 def ubicacion_especifica(job_id):
     job = get_job(job_id)
 
-    if not job or job["status"] != "done":
+    if not job or job.status != "done":
         return jsonify({"error": "Archivo no disponible"}), 404
 
-    report = ValidationReport.from_dict(job["report"]) if job["report"] else None
+    # obtenemos los reportes por hoja
+    analysis_sheets = get_all(job.id)
+    report = {
+        a.sheet_name: SheetReport.from_dict(a.report)
+        for a in analysis_sheets
+        if a.report is not None
+    }
     
     return render_template(
         'ig/download.html',

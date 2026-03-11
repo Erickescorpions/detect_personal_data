@@ -146,7 +146,7 @@
         <div class="tabs-container">
             <div class="tabs">
                 <ul>
-                    {% for sheet_name, _ in report.get_sheets_in_order() %}
+                    {% for sheet_name, _ in report.items() %}
                     <li>
                         <button data-tab="{{ sheet_name }}-data" data-active="false">
                             Hoja {{ sheet_name }}
@@ -156,7 +156,7 @@
                 </ul>
             </div>
 
-            {% for sheet_name, sheet in report.get_sheets_in_order() %}
+            {% for sheet_name, sheet in report.items() %}
             <div class="sheet-report tab-content" data-tab="{{ sheet_name }}-data" data-active="false">
 
                 <h3>Hoja: {{ sheet_name }}</h3>

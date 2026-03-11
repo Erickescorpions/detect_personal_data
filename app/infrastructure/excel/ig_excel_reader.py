@@ -87,37 +87,8 @@ class IGExcelReader:
         university_area_name = IGAreaCatalogExtractor.extract_university_area_name(workbook)
         catalog_areas = IGAreaCatalogExtractor.get_area_catalog(workbook)
 
-        sheets_data = []
-        format_errors = []
-
-        # for name in sheet_names:
-        #     sheet = file.get_sheet_by_name(name)
-        #     try:
-        #         rows, headers_map, data_row_start = self.read_sheet(
-        #             sheet, file.file_path
-        #        )
-                
-        #         sheet_data = SheetData(
-        #             name=name,
-        #             rows=rows,
-        #             headers_map=headers_map,
-        #             data_row_start=data_row_start
-        #         )
-
-        #         sheets_data.append(sheet_data)
-        #     except InvalidFormat as ife:
-        #         format_errors.append(
-        #             SheetError(
-        #                 sheet_name=name,
-        #                 message=str(ife)
-        #             )
-        #         )
-        #         continue
-
         return WorkbookData(
-            sheets=sheets_data,
             university_area=university_area_name,
             sheet_names=sheet_names,
-            catalog_areas=catalog_areas,
-            format_errors=format_errors
+            catalog_areas=catalog_areas
         )

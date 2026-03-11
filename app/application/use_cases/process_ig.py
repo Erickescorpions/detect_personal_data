@@ -3,9 +3,10 @@ from app.domain.ig_format import IGFormat
 from app.domain.models.File import ExcelFile
 from app.domain.models.ig_cell import IGCell
 from app.domain.models.ig_parsing import ParseResult
-from app.domain.models.validation_report import ValidationReport, ReportItem, SheetReport
+from app.domain.models.validation_report import ReportItem, SheetReport
 from app.domain.parsing.Parser import Parser
-from app.domain.services.area_service import get_or_create_area, update_area_sent_info
+from app.domain.services.area_service import get_or_create_area, update_area_sent_info, get_or_create_area_producer
+from app.domain.services.analysis_sheet_service import create_analysis_sheet
 from app.domain.services.observations_review import observations_review
 from app.domain.services.personal_data_review import PersonalDataReviewService
 from app.domain.services.review_location import ReviewLocation, LocationResult
@@ -32,7 +33,7 @@ def build_row_cells(row, cols_to_process):
     }
 
 
-def review_personal_data(value, cell, report, sheet_name, label, review_service, cell_ref):
+def review_personal_data(value, cell, sheet_report, label, review_service, cell_ref):
 
     result = review_service.review(value)
 
@@ -42,8 +43,7 @@ def review_personal_data(value, cell, report, sheet_name, label, review_service,
     cell.suggestion_message = "\n".join(result["comments"])
     cell.is_valid = False
 
-    report.add(
-        sheet_name,
+    sheet_report.add(
         "datos_personales",
         ReportItem(
             cell=cell_ref["cell"],
@@ -70,7 +70,6 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
             # Detectamos violaciones (cualquier tipo)
             parser = Parser()
             location_review = ReviewLocation()
-            report = ValidationReport()
 
             relleno_amarillo = PatternFill(start_color='FFFFFF00',
                                            end_color='FFFFFF00',
@@ -85,17 +84,22 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
             area = get_or_create_area(workbook_data.university_area)
 
             logger.info("Iniciando revision para el job: %s", job_id)
-            for sheet_name in workbook_data.sheet_names:
+            for i, sheet_name in enumerate(workbook_data.sheet_names):
                 sheet_name = sheet_name
+                book = excel_instance.get_sheet_by_name(sheet_name)
+                # reporte por hoja
+                sheet_report = SheetReport()
+                # nombre del area actual
+                area_producer_name = workbook_data.catalog_areas[i]
+                area_producer = get_or_create_area_producer(area_producer_name, area.id)
 
                 logger.debug("Leyendo la hoja: %s", sheet_name)
                 try:
                     sheet = ig_reader.get_sheet_by_name(
                         sheet_name, excel_instance)
-                    
+
                 except InvalidFormat as ife:
-                    report.sheets.setdefault(
-                        ife.sheet_name, SheetReport()).add_format_error(ife.message)
+                    sheet_report.add_format_error(ife.message)
                     continue
 
                 data_row_start = sheet.data_row_start
@@ -115,7 +119,8 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
 
                 for row_idx, row in enumerate(sheet.rows):
                     if row_idx % 100 == 0:
-                        logger.info("Fila actual %s hoja %s", row_idx, sheet_name)
+                        logger.info("Fila actual %s hoja %s",
+                                    row_idx, sheet_name)
 
                     cells = build_row_cells(row, cols_to_process)
 
@@ -126,7 +131,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
 
                     parse_result: ParseResult = parser.parse(
                         ubication_value, workbook_data.catalog_areas)
-                    
+
                     result: LocationResult = location_review.review(
                         parse_result)
 
@@ -138,8 +143,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                         cell_ref = build_cell_reference(
                             row_idx, ubicacion_col, data_row_start)
 
-                        report.add(
-                            sheet_name,
+                        sheet_report.add(
                             "ubicacion_especifica",
                             ReportItem(
                                 cell=cell_ref["cell"],
@@ -188,8 +192,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     review_personal_data(
                         name_value,
                         cells[headers_map['NOMBRE DEL EXPEDIENTE'] - 1],
-                        report,
-                        sheet_name,
+                        sheet_report,
                         "el nombre del expediente",
                         personal_data_review,
                         cell_ref
@@ -200,8 +203,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     review_personal_data(
                         documentation_value,
                         cells[headers_map['DOCUMENTACION'] - 1],
-                        report,
-                        sheet_name,
+                        sheet_report,
                         "en la documentacion",
                         personal_data_review,
                         cell_ref
@@ -212,8 +214,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     review_personal_data(
                         ubication_value,
                         cells[headers_map['UBICACION'] - 1],
-                        report,
-                        sheet_name,
+                        sheet_report,
                         "en la ubicación",
                         personal_data_review,
                         cell_ref
@@ -224,46 +225,35 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     review_personal_data(
                         observation_value,
                         cells[headers_map['OBSERVACIONES'] - 1],
-                        report,
-                        sheet_name,
+                        sheet_report,
                         "en las observaciones",
                         personal_data_review,
                         cell_ref
                     )
 
                     # agregamos los comentarios inmediatamente
-                    for col_index in cols_to_process:   
+                    for col_index in cols_to_process:
                         if not cells[col_index].is_valid:
-                            comments.append(
-                                (row_idx + data_row_start, col_index + 1, cells[col_index].suggestion_message)
-                            )
+                            row_excel = row_idx + data_row_start
+                            col_excel = col_index + 1
 
-                logger.debug("Agregando comentarios")
-                logger.debug("Total comentarios hoja %s: %s", sheet_name, len(comments))
+                            cell = book.cell(row=row_excel, column=col_excel)
+                            cell.fill = relleno_amarillo
+
+                            message = cells[col_index].suggestion_message
+
+                            if message:
+                                add_comment_to_excel(cell, message)
+
                 
-                book = excel_instance.get_sheet_by_name(sheet_name)
-                # agregamos los comentarios inmediatamente
-                for row, col, message in comments:
-                    try:
-                        cell = book.cell(row=row, column=col)
-                        cell.fill = relleno_amarillo
-
-                        if message:
-                            add_comment_to_excel(cell, message)
-
-                    except Exception:
-                        logger.error(
-                            "Error agregando comentario en hoja %s fila %s col %s",
-                            sheet_name,
-                            row,
-                            col
-                        )
-                        logger.error(traceback.format_exc())
-                logger.debug("Terminando de agregar comentarios")
-
+                # guardando el reporte por hoja
+                if not sheet_report.categorias and not sheet_report.formato:
+                    create_analysis_sheet(sheet_name, None, i, job_id, area_producer.id)
+                else:
+                    create_analysis_sheet(sheet_name, asdict(sheet_report), i, job_id, area_producer.id)
+                
 
             logger.info("Terminando revision para el job: %s", job_id)
-            
 
             file_path_output = os.path.join(
                 temp_folder, 'analizado_' + filename)
@@ -275,7 +265,6 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                 job_id,
                 status="done",
                 output_path=file_path_output,
-                report=asdict(report),
                 area_id=area.id
             )
             logger.info(
@@ -298,6 +287,6 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                 job_id,
                 traceback_str
             )
-        
+
         finally:
             db.session.remove()

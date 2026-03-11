@@ -25,13 +25,11 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-def build_row_cells(row):
-    cells = {}
-
-    for col_idx, value in enumerate(row):
-        cells[col_idx] = IGCell(data=value)
-
-    return cells
+def build_row_cells(row, cols_to_process):
+    return {
+        col: IGCell(data=row[col])
+        for col in cols_to_process
+    }
 
 
 def review_personal_data(value, cell, report, sheet_name, label, review_service, cell_ref):
@@ -90,6 +88,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
             for sheet_name in workbook_data.sheet_names:
                 sheet_name = sheet_name
 
+                logger.debug("Leyendo la hoja: %s", sheet_name)
                 try:
                     sheet = ig_reader.get_sheet_by_name(
                         sheet_name, excel_instance)
@@ -104,6 +103,12 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                 ubicacion_col = headers_map["UBICACION"] - 1
 
                 comments = []
+                cols_to_process = [
+                    headers_map['NOMBRE DEL EXPEDIENTE'] - 1,
+                    headers_map['DOCUMENTACION'] - 1,
+                    headers_map['UBICACION'] - 1,
+                    headers_map['OBSERVACIONES'] - 1
+                ]
 
                 logger.info("Procesando hoja: %s", sheet_name)
                 logger.info("Total filas: %s", len(sheet.rows))
@@ -112,7 +117,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     if row_idx % 100 == 0:
                         logger.info("Fila actual %s hoja %s", row_idx, sheet_name)
 
-                    cells = build_row_cells(row)
+                    cells = build_row_cells(row, cols_to_process)
 
                     ubication_value = row[ubicacion_col]
 
@@ -227,23 +232,38 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     )
 
                     # agregamos los comentarios inmediatamente
-                    for _, col_index in headers_map.items():   
+                    for col_index in cols_to_process:   
                         if not cells[col_index].is_valid:
                             comments.append(
                                 (row_idx + data_row_start, col_index + 1, cells[col_index].suggestion_message)
                             )
 
+                logger.debug("Agregando comentarios")
+                logger.debug("Total comentarios hoja %s: %s", sheet_name, len(comments))
+                
                 book = excel_instance.get_sheet_by_name(sheet_name)
                 # agregamos los comentarios inmediatamente
                 for row, col, message in comments:
-                    cell = book.cell(row=row, column=col)
-                    cell.fill = relleno_amarillo
+                    try:
+                        cell = book.cell(row=row, column=col)
+                        cell.fill = relleno_amarillo
 
-                    if message:
-                        add_comment_to_excel(cell, message)
+                        if message:
+                            add_comment_to_excel(cell, message)
+
+                    except Exception:
+                        logger.error(
+                            "Error agregando comentario en hoja %s fila %s col %s",
+                            sheet_name,
+                            row,
+                            col
+                        )
+                        logger.error(traceback.format_exc())
+                logger.debug("Terminando de agregar comentarios")
 
 
             logger.info("Terminando revision para el job: %s", job_id)
+            
 
             file_path_output = os.path.join(
                 temp_folder, 'analizado_' + filename)

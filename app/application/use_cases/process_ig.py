@@ -21,6 +21,7 @@ from sqlalchemy.exc import SQLAlchemyError
 import os
 import traceback
 from app.domain.exceptions.InvalidFormat import InvalidFormat
+from app.shared.memory import log_mem
 
 import logging
 logger = logging.getLogger(__name__)
@@ -92,7 +93,8 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                 # nombre del area actual
                 area_producer_name = workbook_data.catalog_areas[i]
                 area_producer = get_or_create_area_producer(area_producer_name, area.id)
-
+                
+                log_mem(f"inicio hoja {sheet_name}")
                 logger.debug("Leyendo la hoja: %s", sheet_name)
                 try:
                     sheet = ig_reader.get_sheet_by_name(
@@ -101,6 +103,8 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                 except InvalidFormat as ife:
                     sheet_report.add_format_error(ife.message)
                     continue
+
+                print("leyendo la hoja")
 
                 data_row_start = sheet.data_row_start
                 headers_map = sheet.headers_map
@@ -115,10 +119,10 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                 ]
 
                 logger.info("Procesando hoja: %s", sheet_name)
-                logger.info("Total filas: %s", len(sheet.rows))
 
                 for row_idx, row in enumerate(sheet.rows):
                     if row_idx % 100 == 0:
+                        log_mem(f"fila {row_idx}")
                         logger.info("Fila actual %s hoja %s",
                                     row_idx, sheet_name)
 

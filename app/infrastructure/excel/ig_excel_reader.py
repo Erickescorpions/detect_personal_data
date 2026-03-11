@@ -22,15 +22,18 @@ class IGExcelReader:
         self.validator = IGHeaderValidator(format)
 
     def read_sheet(self, sheet):
+        logger.info("validando headers hoja %s", sheet.title)
         result = self.validator.validate(sheet)
         if not result.is_valid:
             raise InvalidFormat(
                 f"La hoja '{sheet.title}' no cumple con el formato IG"
             )
 
+        logger.info("buscando data_row_limit hoja %s", sheet.title)
         data_row_limit = find_data_limit(sheet)
+        logger.info("buscando data_row_limit hoja %s", sheet.title)
 
-        rows = self._extract_rows(
+        rows = self.iter_rows(
             sheet=sheet,
             row_start=result.data_row_start,
             row_end=data_row_limit
@@ -38,25 +41,16 @@ class IGExcelReader:
 
         return rows, result.headers_map, result.data_row_start
 
-    def _extract_rows(self, sheet, row_start, row_end):
-        rows = []
-
+    def iter_rows(self, sheet, row_start, row_end):
         for row in sheet.iter_rows(
             min_row=row_start,
             max_row=row_end,
             values_only=True
         ):
-            rows.append([
+            yield [
                 normalize("" if cell is None else str(cell))
                 for cell in row
-            ])
-
-        if not rows:
-            raise InvalidFormat(
-                f"La hoja '{sheet.title}' no contiene datos válidos"
-            )
-
-        return rows
+            ]
 
     @staticmethod
     def get_sheet_names(workbook: px.Workbook) -> list[str]:

@@ -86,6 +86,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (filename) {
             setFilename(filename);
+            fileName.classList.remove("hidden");
+            submitButton.disabled = false;
         }
     }
 

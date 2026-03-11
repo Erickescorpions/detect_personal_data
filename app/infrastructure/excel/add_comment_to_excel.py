@@ -8,4 +8,5 @@ def add_comment_to_excel(cell, text: str):
     # w, h = auto_comment_size(text)
     comment.width = STANDARD_WIDTH
     comment.height = STANDARD_HEIGHT
+    comment.visible = False
     cell.comment = comment

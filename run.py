@@ -1,14 +1,16 @@
 from app import create_app
+from config import DevelopmentConfig, TestingConfig, ProductionConfig
 import os
 from dotenv import load_dotenv
 
 load_dotenv()
-env = os.getenv('FLASK_ENV', 'development')
+
+env = os.getenv("FLASK_ENV", "development")
 
 config_map = {
-    'development': 'config.DevelopmentConfig',
-    'testing': 'config.TestingConfig',
-    'production': 'config.ProductionConfig'
+    "development": DevelopmentConfig,
+    "testing": TestingConfig,
+    "production": ProductionConfig
 }
 
-app = create_app(config_map.get(env, 'config.DevelopmentConfig'))
+app = create_app(config_map.get(env, DevelopmentConfig))

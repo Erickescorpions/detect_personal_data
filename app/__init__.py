@@ -24,17 +24,10 @@ def create_app(config_class="config.DevelopmentConfig"):
     log_dir = Path(app.instance_path) / "logs"
     setup_logger(log_dir)
 
-    app.config['SQLALCHEMY_DATABASE_URI'] = (
-        f"{app.config['DB_ENGINE']}://{app.config['DB_USER']}:{app.config['DB_PASSWORD']}@"
-        f"{app.config['DB_HOST']}:{app.config['DB_PORT']}/{app.config['DB_NAME']}"
-    )
-
-    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-    app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
         "pool_pre_ping": True
     }
 
-    # ProxyFix dinámico
     app.wsgi_app = ProxyFix(
         app.wsgi_app,
         x_for=1,

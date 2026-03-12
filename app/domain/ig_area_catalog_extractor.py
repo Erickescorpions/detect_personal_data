@@ -32,33 +32,36 @@ class IGAreaCatalogExtractor:
             return ""
 
     @staticmethod
-    def get_area_catalog(workbook: px.Workbook) -> list[str]:
-        try:
-            area_catalog = []
+    def get_area_catalog(workbook: px.Workbook) -> list[dict]:
+        area_catalog = []
 
-            for sheet_name in workbook.sheetnames:
-                if sheet_name in {"cat", "TA"}:
-                    continue
+        for sheet_name in workbook.sheetnames:
 
-                ws = workbook[sheet_name]
+            if sheet_name in {"cat", "TA"}:
+                continue
 
-                for i in range(1, 12):
-                    raw_value = ws[f"A{i}"].value
-                    if not raw_value:
-                        continue
+            ws = workbook[sheet_name]
 
-                    value = normalize(raw_value)
+            area = None
+            clave = None
 
-                    if value.startswith("AREA PRODUCTORA"):
-                        # buscamos el valor de la columna desde la fila C
-                        for j in range(0, 10):
-                            letter = chr(ord('B') + j)
-                            col_value = ws[f"{letter}{i}"].value
-                            if col_value:
-                                col_value = normalize(col_value)
-                                area_catalog.append(col_value.strip())
-                                break
+            for row in ws.iter_rows(min_col=1, max_col=10, values_only=True):
 
-            return area_catalog
-        except Exception as e:
-            print("An error occurred:", e)
+                for i, cell_value in enumerate(row):
+
+                    if cell_value == "AREA PRODUCTORA":
+                        area = row[i + 1] if i + 1 < len(row) else None
+
+                    if cell_value == "CLAVE DEL AREA":
+                        clave = row[i + 1] if i + 1 < len(row) else None
+
+                if area and clave:
+                    break
+
+            area_catalog.append({
+                "name": area,
+                "clave": clave,
+                "sheet": sheet_name
+            })
+
+        return area_catalog

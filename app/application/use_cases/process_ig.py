@@ -1,3 +1,5 @@
+import objgraph
+import gc
 from app.domain.detectors.personal_data_detector import PersonalDataDetector
 from app.domain.ig_format import IGFormat
 from app.domain.models.File import ExcelFile
@@ -26,8 +28,6 @@ from app.shared.memory import log_mem
 import logging
 logger = logging.getLogger(__name__)
 
-import gc
-import objgraph
 
 def build_row_cells(row, cols_to_process):
     return {
@@ -83,18 +83,39 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                                            fill_type='solid')
 
             workbook_data = ig_reader.read_all(excel_instance)
+            catalog_map = {
+                area["sheet"]: area
+                for area in workbook_data.catalog_areas
+            }
+            area_names = \
+                [a["name"] for a in workbook_data.catalog_areas if a["name"]]
+
             # creamos el area
             area = get_or_create_area(workbook_data.university_area)
 
             for i, sheet_name in enumerate(workbook_data.sheet_names):
                 sheet_name = sheet_name
-                
+
                 # reporte por hoja
                 sheet_report = SheetReport()
                 # nombre del area actual
-                area_producer_name = workbook_data.catalog_areas[i]
-                area_producer = get_or_create_area_producer(area_producer_name, area.id)
-                
+                area_info = catalog_map.get(sheet_name)
+
+                if not area_info['name']:
+                    sheet_report.add_format_error(
+                        f"No se encontró el nombre del área productora en la hoja '{sheet_name}'. "
+                        "Verifique que el campo 'ÁREA PRODUCTORA' esté presente y correctamente llenado."
+                    )
+
+                if not area_info['clave']:
+                    sheet_report.add_format_error(
+                        f"No se encontró la clave del área productora en la hoja '{sheet_name}'. "
+                        "Verifique que el campo 'CLAVE DEL ÁREA PRODUCTORA' esté presente y correctamente llenado."
+                    )
+
+                area_producer = get_or_create_area_producer(
+                    area_info, area.id)
+
                 # log_mem(f"inicio hoja {sheet_name}")
                 try:
                     sheet = ig_reader.get_sheet_by_name(
@@ -116,13 +137,12 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     headers_map['OBSERVACIONES'] - 1
                 ]
 
-
                 for row_idx, row in enumerate(sheet.rows):
                     # if row_idx % 100 == 0:
                     #     log_mem(f"fila {row_idx}")
                     #     logger.info("Fila actual %s hoja %s",
                     #                 row_idx, sheet_name)
-                        
+
                     #     gc.collect()
                     #     objgraph.show_growth(limit=10)
 
@@ -134,7 +154,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                         continue
 
                     parse_result: ParseResult = parser.parse(
-                        ubication_value, workbook_data.catalog_areas)
+                        ubication_value, area_names)
 
                     result: LocationResult = location_review.review(
                         parse_result)
@@ -246,13 +266,14 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                                 )
                             )
 
-                
                 book = excel_instance_w.get_sheet_by_name(sheet_name)
                 # guardando el reporte por hoja
                 if not sheet_report.categorias and not sheet_report.formato:
-                    create_analysis_sheet(sheet_name, None, i, job_id, area_producer.id)
+                    create_analysis_sheet(
+                        sheet_name, None, i, job_id, area_producer.id)
                 else:
-                    create_analysis_sheet(sheet_name, asdict(sheet_report), i, job_id, area_producer.id)
+                    create_analysis_sheet(sheet_name, asdict(
+                        sheet_report), i, job_id, area_producer.id)
 
                 for row_excel, col_excel, message in changes:
                     cell = book.cell(row=row_excel, column=col_excel)
@@ -260,7 +281,6 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
 
                     if message:
                         add_comment_to_excel(cell, message)
-                
 
             logger.info("Terminando revision para el job: %s", job_id)
 
@@ -275,7 +295,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                 output_path=file_path_output,
                 area_id=area.id
             )
-            
+
             logger.info("Proceso terminado para el job: %s", job_id)
         # cachamos excepcion de bd para evitar que quede bloqueada la sesion
         except SQLAlchemyError as db_error:

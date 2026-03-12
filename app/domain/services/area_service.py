@@ -2,6 +2,7 @@ from app.infrastructure.persistence.models.area_model import AreaModel
 from app.infrastructure.persistence.models.area_producer_model import AreaProducerModel
 from app.extensions import db
 
+
 def get_or_create_area(name):
     name = name.lower().title()
     area = AreaModel.query.filter_by(name=name).first()
@@ -13,6 +14,7 @@ def get_or_create_area(name):
 
     return area
 
+
 def update_area_sent_info(area_id):
     area = AreaModel.query.get(area_id)
     if area:
@@ -20,14 +22,19 @@ def update_area_sent_info(area_id):
         area.total_shipments += 1
         db.session.commit()
 
-def get_or_create_area_producer(name, area_id):
-    name = name.lower().title()
-    area_producer = AreaProducerModel.query.filter_by(name=name, area_id=area_id).first()
+
+def get_or_create_area_producer(area_info, area_id):
+    clave = area_info.get("clave", "")
+    name = (area_info.get("name") or "").title()
+
+    area_producer = AreaProducerModel.query.filter_by(
+        name=name, area_id=area_id).first()
 
     if not area_producer:
-        area_producer = AreaProducerModel(name=name, area_id=area_id)
+        area_producer = AreaProducerModel(
+            name=name, clave=clave, area_id=area_id
+        )
         db.session.add(area_producer)
         db.session.commit()
 
     return area_producer
-        

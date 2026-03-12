@@ -1,10 +1,12 @@
 from dataclasses import dataclass, field
 from typing import List, Dict
 
+
 @dataclass
 class SheetError:
     sheet_name: str
     message: str
+
 
 @dataclass
 class SheetData:
@@ -12,6 +14,7 @@ class SheetData:
     rows: List[List[str]]
     headers_map: Dict[str, int]
     data_row_start: int
+
 
 @dataclass
 class WorkbookData:

@@ -50,13 +50,12 @@ class IGExcelReader:
             name for name in workbook.sheetnames
             if name not in {"cat", "TA"}
         ]
-    
 
     def get_sheet_by_name(self, sheet_name: str, file: ExcelFile):
         sheet = file.get_sheet_by_name(sheet_name)
-        
+
         rows, headers_map, data_row_start = self.read_sheet(sheet)
-        
+
         sheet_data = SheetData(
             name=sheet_name,
             rows=rows,
@@ -64,14 +63,15 @@ class IGExcelReader:
             data_row_start=data_row_start
         )
 
-        return sheet_data            
-            
+        return sheet_data
 
     def read_all(self, file: ExcelFile) -> WorkbookData:
         workbook = file.get_workbook()
         sheet_names = self.get_sheet_names(workbook)
-        university_area_name = IGAreaCatalogExtractor.extract_university_area_name(workbook)
-        catalog_areas = IGAreaCatalogExtractor.get_area_catalog(workbook)
+        university_area_name = \
+            IGAreaCatalogExtractor.extract_university_area_name(workbook)
+        catalog_areas = \
+            IGAreaCatalogExtractor.get_area_catalog(workbook, sheet_names)
 
         return WorkbookData(
             university_area=university_area_name,

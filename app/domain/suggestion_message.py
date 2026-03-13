@@ -1,5 +1,6 @@
 from .models.ig_parsing import SupportMatch
 
+
 def _build_violations_section(violations: list | None) -> str:
     if not violations:
         return ""
@@ -14,6 +15,7 @@ def _build_violations_section(violations: list | None) -> str:
 
     return "\n".join(lines)
 
+
 def build_suggestion_message_no_support(area=None, violations=None):
 
     suggestion_message = "Únicamente se deberá colocar:\n"
@@ -22,7 +24,7 @@ def build_suggestion_message_no_support(area=None, violations=None):
 
     support_section = (
         "[TIPO DE MUEBLE O ESPACIO DONDE SE RESGUARDA LA INFORMACIÓN "
-        "(ARCHIVERO, SERVIDOR, SERVICIO DE ALMACENAMIENTO EN LA NUBE)]"
+        "(EJM. ARCHIVERO, SERVIDOR Ó SERVICIO DE ALMACENAMIENTO EN LA NUBE)]"
     )
 
     violations_section = _build_violations_section(violations)
@@ -32,6 +34,7 @@ def build_suggestion_message_no_support(area=None, violations=None):
         f"{area_section}, {support_section}\n\n"
         f"{violations_section}"
     )
+
 
 def build_suggestion_message_specific_location(
     area=None,

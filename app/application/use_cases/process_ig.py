@@ -36,14 +36,16 @@ def build_row_cells(row, cols_to_process):
     }
 
 
-def review_personal_data(value, cell, sheet_report, label, review_service, cell_ref):
+def review_personal_data(value, cell, sheet_report, review_service, cell_ref):
 
     result = review_service.review(value)
 
     if not result["has_personal_data"]:
         return
 
-    cell.suggestion_message = "\n".join(result["comments"])
+    suggestion_message = "\n".join(result["comments"])
+
+    cell.suggestion_message = suggestion_message
     cell.is_valid = False
 
     sheet_report.add(
@@ -52,7 +54,7 @@ def review_personal_data(value, cell, sheet_report, label, review_service, cell_
             cell=cell_ref["cell"],
             row=cell_ref["row"],
             column=cell_ref["column"],
-            message=f"Datos personales detectados {label}"
+            message=suggestion_message
         )
     )
 
@@ -173,7 +175,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                                 cell=cell_ref["cell"],
                                 row=cell_ref["row"],
                                 column=cell_ref["column"],
-                                message="Ubicación específica encontrada"
+                                message=result.suggestion_message
                             )
                         )
 
@@ -226,7 +228,6 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                         name_value,
                         cells[headers_map['NOMBRE DEL EXPEDIENTE'] - 1],
                         sheet_report,
-                        "el nombre del expediente",
                         personal_data_review,
                         cell_ref
                     )
@@ -237,7 +238,6 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                         documentation_value,
                         cells[headers_map['DOCUMENTACION'] - 1],
                         sheet_report,
-                        "en la documentacion",
                         personal_data_review,
                         cell_ref
                     )
@@ -248,7 +248,6 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                         ubication_value,
                         cells[headers_map['UBICACION'] - 1],
                         sheet_report,
-                        "en la ubicación",
                         personal_data_review,
                         cell_ref
                     )
@@ -259,7 +258,6 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                         observation_value,
                         cells[headers_map['OBSERVACIONES'] - 1],
                         sheet_report,
-                        "en las observaciones",
                         personal_data_review,
                         cell_ref
                     )

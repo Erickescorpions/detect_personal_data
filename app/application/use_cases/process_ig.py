@@ -180,7 +180,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     observation_col = headers_map['OBSERVACIONES'] - 1
 
                     # obtenemos los valores
-                    observations_value = row[headers_map["OBSERVACIONES"] - 1]
+                    observations_value = row[observation_col]
                     date_end_value = row[headers_map["CIERRE"] - 1]
 
                     # aqui tiene que hacer la revision de fecha
@@ -191,17 +191,26 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     )
 
                     if observation_review.errors:
-                        missing_list = "\n".join(
-                            f"- {e}" for e in observation_review.errors
-                        )
+                        errors = observation_review.errors
 
-                        cells[observation_col].suggestion_message = (
-                            "Debé decir obligatoriamente:\n"
-                            f"{missing_list}\n\n"
-                            "Ejemplos válidos:\n"
-                            "SOPORTE FISICO. 12 FOJAS\n"
-                            "SOPORTE DIGITAL. 1.2MB\n"
-                            "SOPORTE FISICO Y DIGITAL. 5 FOJAS, 2MB\n"
+                        if len(errors) == 1:
+                            missing_list = errors[0]
+                        else:
+                            missing_list = "\n".join(f"- {e}" for e in errors)
+
+                        cells[observation_col].suggestion_message = missing_list
+
+                        cell_ref = build_cell_reference(
+                            row_idx, observation_col, data_row_start)
+
+                        sheet_report.add(
+                            "soporte_del_expediente",
+                            ReportItem(
+                                cell=cell_ref["cell"],
+                                row=cell_ref["row"],
+                                column=cell_ref["column"],
+                                message=missing_list
+                            )
                         )
 
                         cells[observation_col].is_valid = False

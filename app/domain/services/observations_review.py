@@ -25,14 +25,20 @@ def indicate_type_support(value: str, supports: list[SupportMatch]) -> list[str]
 
         if support.category == 'DIGITAL':
             if not (has_digital or has_hibrido):
-                missing.append('FALTA COLOCAR: SOPORTE DIGITAL')
+                missing.append(
+                    "Debe especificar el tipo de soporte, en su caso corresponde: SOPORTE DIGITAL"
+                )
 
         elif support.category == 'FISICO':
             if not (has_fisico or has_hibrido):
-                missing.append('FALTA COLOCAR: SOPORTE FISICO')
+                missing.append(
+                    "Debe especificar el tipo de soporte, en su caso corresponde: SOPORTE FISICO"
+                )
 
         else:
-            missing.append('SOPORTE DESCONOCIDO, NO SE PUEDE VERIFICAR')
+            missing.append(
+                "No se identificó un tipo de soporte válido. Debe indicarse en la columna \"UBICACIÓN\" el soporte en el que se resguarda el expediente (por ejemplo: SOPORTE FÍSICO, SOPORTE DIGITAL o SOPORTE HÍBRIDO)."
+            )
 
     return missing
 
@@ -50,14 +56,21 @@ def review_size_record(value: str, supports: list[SupportMatch]) -> list[str]:
     for support in supports:
         if support.category == 'DIGITAL':
             if not DIGITAL_PATTERN.search(value):
-                missing.append('FALTA ESPECIFICAR TAMAÑO EN KB O MB')
+                missing.append(
+                    "Debe especificarse el tamaño del expediente digital en KB o MB porque el expediente está concluido."
+                )
 
         elif support.category == 'FISICO':
             if not FISICO_PATTERN.search(value):
-                missing.append('FALTA ESPECIFICAR FOJAS')
+                missing.append(
+                    "Debe especificarse la cantidad de fojas del expediente físico porque el expediente está concluido."
+                )
 
         else:
-            missing.append(f'CATEGORIA NO SOPORTADA ({support.category})')
+            missing.append(
+                "Debe especificarse el tamaño del expediente (en KB o MB para soporte digital, "
+                "o la cantidad de fojas para soporte físico) porque el expediente está concluido."
+            )
 
     return missing
 

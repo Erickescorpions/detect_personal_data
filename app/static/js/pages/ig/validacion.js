@@ -94,6 +94,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function resetForm() {
         submitButton.disabled = false;
         processingMessage.classList.add("hidden");
+        fileName.classList.add("hidden");
     }
 
     function setFilename(filename) {

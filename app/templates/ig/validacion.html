@@ -1,73 +1,59 @@
-{% extends "base.html" %}
-
-{% block title %}Revisión IG{% endblock %}
-
-{% block css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/upload_file.css' )}}">
-{% endblock %}
-
-
-{% block content %}
+{% extends "base.html" %} {% block title %}Revisión IG{% endblock %} {% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/upload_file.css' )}}" />
+{% endblock %} {% block content %}
 <div class="container upload-page">
+  <section class="upload-card">
+    <header class="upload-header">
+      <h1>Validación de Inventario General</h1>
+      <p class="upload-intro">
+        Sube el archivo de Excel de tu Inventario General para realizar un analisis preliminar.
+      </p>
+    </header>
 
-    <section class="upload-card">
+    <form enctype="multipart/form-data" class="form upload-form" method="post">
+      <!-- INPUT -->
+      <div class="form-group">
+        <label for="file" class="form-label"> Archivo de Inventario General (Excel) </label>
 
-        <header class="upload-header">
-            <h1>Validación de Inventario General</h1>
-            <p class="upload-intro">
-                Sube el archivo de Excel de tu Inventario General para identificar
-                posibles ubicaciones específicas.
-            </p>
-        </header>
+        <input
+          type="file"
+          name="file"
+          id="file"
+          class="form-file"
+          accept=".xls,.xlsx,.xlsm"
+          required
+        />
 
-        <form enctype="multipart/form-data" class="form upload-form" method="post">
+        <p class="file-hint">Formatos permitidos: .xls, .xlsx, .xlsm</p>
 
-            <!-- INPUT -->
-            <div class="form-group">
-                <label for="file" class="form-label">
-                    Archivo de Inventario General (Excel)
-                </label>
+        <p id="fileName" class="file-selected hidden"></p>
+      </div>
 
-                <input type="file" name="file" id="file" class="form-file" accept=".xls,.xlsx,.xlsm" required>
+      <!-- CTA -->
+      <button type="submit" id="submitBtn" class="btn btn-primary" disabled>
+        Iniciar validación
+      </button>
 
-                <p class="file-hint">
-                    Formatos permitidos: .xls, .xlsx, .xlsm
-                </p>
+      <!-- PROCESO -->
+      <div id="processingMessage" class="processing hidden">
+        <div class="spinner"></div>
+        <p>
+          Procesando el archivo.<br />
+          Este proceso puede tardar unos minutos.
+        </p>
+      </div>
+    </form>
 
-                <p id="fileName" class="file-selected hidden"></p>
-            </div>
-
-            <!-- CTA -->
-            <button type="submit" id="submitBtn" class="btn btn-primary" disabled>
-                Iniciar validación
-            </button>
-
-            <!-- PROCESO -->
-            <div id="processingMessage" class="processing hidden">
-                <div class="spinner"></div>
-                <p>
-                    Procesando el archivo.<br>
-                    Este proceso puede tardar unos minutos.
-                </p>
-            </div>
-        </form>
-
-        <div class="upload-info">
-            <p>
-                Esta herramienta <strong>no modifica tu archivo original</strong>.
-            </p>
-            <p>
-                El sistema únicamente identifica posibles ubicaciones específicas;
-                se recomienda realizar una <strong>revisión manual posterior</strong>.
-            </p>
-        </div>
-
-    </section>
+    <div class="upload-info">
+      <p>Esta herramienta <strong>no modifica tu archivo original</strong>.</p>
+      <p>
+        El sistema únicamente identifica posibles ubicaciones específicas; se recomienda realizar
+        una <strong>revisión manual posterior</strong>.
+      </p>
+    </div>
+  </section>
 </div>
 
-
-{% endblock %}
-
-{% block js %}
+{% endblock %} {% block js %}
 <script src="{{ url_for('static', filename='js/pages/ig/validacion.js') }}"></script>
 {% endblock %}

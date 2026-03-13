@@ -36,14 +36,16 @@ def build_row_cells(row, cols_to_process):
     }
 
 
-def review_personal_data(value, cell, sheet_report, label, review_service, cell_ref):
+def review_personal_data(value, cell, sheet_report, review_service, cell_ref):
 
     result = review_service.review(value)
 
     if not result["has_personal_data"]:
         return
 
-    cell.suggestion_message = "\n".join(result["comments"])
+    suggestion_message = "\n".join(result["comments"])
+
+    cell.suggestion_message = suggestion_message
     cell.is_valid = False
 
     sheet_report.add(
@@ -52,7 +54,7 @@ def review_personal_data(value, cell, sheet_report, label, review_service, cell_
             cell=cell_ref["cell"],
             row=cell_ref["row"],
             column=cell_ref["column"],
-            message=f"Datos personales detectados {label}"
+            message=suggestion_message
         )
     )
 
@@ -173,14 +175,14 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                                 cell=cell_ref["cell"],
                                 row=cell_ref["row"],
                                 column=cell_ref["column"],
-                                message="Ubicación específica encontrada"
+                                message=result.suggestion_message
                             )
                         )
 
                     observation_col = headers_map['OBSERVACIONES'] - 1
 
                     # obtenemos los valores
-                    observations_value = row[headers_map["OBSERVACIONES"] - 1]
+                    observations_value = row[observation_col]
                     date_end_value = row[headers_map["CIERRE"] - 1]
 
                     # aqui tiene que hacer la revision de fecha
@@ -191,17 +193,26 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     )
 
                     if observation_review.errors:
-                        missing_list = "\n".join(
-                            f"- {e}" for e in observation_review.errors
-                        )
+                        errors = observation_review.errors
 
-                        cells[observation_col].suggestion_message = (
-                            "Debé decir obligatoriamente:\n"
-                            f"{missing_list}\n\n"
-                            "Ejemplos válidos:\n"
-                            "SOPORTE FISICO. 12 FOJAS\n"
-                            "SOPORTE DIGITAL. 1.2MB\n"
-                            "SOPORTE FISICO Y DIGITAL. 5 FOJAS, 2MB\n"
+                        if len(errors) == 1:
+                            missing_list = errors[0]
+                        else:
+                            missing_list = "\n".join(f"- {e}" for e in errors)
+
+                        cells[observation_col].suggestion_message = missing_list
+
+                        cell_ref = build_cell_reference(
+                            row_idx, observation_col, data_row_start)
+
+                        sheet_report.add(
+                            "soporte_del_expediente",
+                            ReportItem(
+                                cell=cell_ref["cell"],
+                                row=cell_ref["row"],
+                                column=cell_ref["column"],
+                                message=missing_list
+                            )
                         )
 
                         cells[observation_col].is_valid = False
@@ -217,7 +228,6 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                         name_value,
                         cells[headers_map['NOMBRE DEL EXPEDIENTE'] - 1],
                         sheet_report,
-                        "el nombre del expediente",
                         personal_data_review,
                         cell_ref
                     )
@@ -228,7 +238,6 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                         documentation_value,
                         cells[headers_map['DOCUMENTACION'] - 1],
                         sheet_report,
-                        "en la documentacion",
                         personal_data_review,
                         cell_ref
                     )
@@ -239,7 +248,6 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                         ubication_value,
                         cells[headers_map['UBICACION'] - 1],
                         sheet_report,
-                        "en la ubicación",
                         personal_data_review,
                         cell_ref
                     )
@@ -250,7 +258,6 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                         observation_value,
                         cells[headers_map['OBSERVACIONES'] - 1],
                         sheet_report,
-                        "en las observaciones",
                         personal_data_review,
                         cell_ref
                     )

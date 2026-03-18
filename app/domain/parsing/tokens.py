@@ -68,6 +68,7 @@ class SupportCatalog:
         "REVISTERO": "FISICO",
         "MESA": "FISICO",
         "GABINETE": "FISICO",
+        "ENTREPAÑO": "FISICO",
 
         "COMPUTADORA": "DIGITAL",
         "DISCO DURO": "DIGITAL",

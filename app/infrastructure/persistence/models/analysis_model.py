@@ -18,6 +18,9 @@ class AnalysisModel(db.Model):
 
     created_at = db.Column(db.DateTime, nullable=False)
     finished_at = db.Column(db.DateTime, nullable=True)
+
+    error_message = db.Column(db.Text, nullable=True)
+    error_type = db.Column(db.String(50), nullable=True)
     
 class AnalysisSheetsModel(db.Model):
     __tablename__ = 'analysis_sheets_ig'

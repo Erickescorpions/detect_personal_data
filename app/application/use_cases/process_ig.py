@@ -24,6 +24,8 @@ import os
 import traceback
 from app.domain.exceptions.InvalidFormat import InvalidFormat
 from app.shared.memory import log_mem
+from app.domain.validators.ig_validator import IGValidator
+
 
 import logging
 logger = logging.getLogger(__name__)
@@ -84,13 +86,23 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                                            end_color='FFFFFF00',
                                            fill_type='solid')
 
-            workbook_data = ig_reader.read_all(excel_instance)
+            validator = IGValidator(ig_format)
+            valid_sheets = validator.get_valid_sheets(excel_instance)
+
+            if not valid_sheets:
+                raise InvalidFormat(
+                    "El archivo no contiene ninguna hoja válida con formato del Inventario General"
+                )
+            
+            workbook_data = ig_reader.read_all(excel_instance, list(valid_sheets.keys()))
             catalog_map = {
                 area["sheet"]: area
                 for area in workbook_data.catalog_areas
             }
             area_names = \
                 [a["name"] for a in workbook_data.catalog_areas if a["name"]]
+
+
 
             # creamos el area
             area = get_or_create_area(workbook_data.university_area)
@@ -115,13 +127,14 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                         "Verifique que el campo 'CLAVE DEL ÁREA PRODUCTORA' esté presente y correctamente llenado."
                     )
 
-                area_producer = get_or_create_area_producer(
-                    area_info, area.id)
-
                 # log_mem(f"inicio hoja {sheet_name}")
                 try:
+                    header_result = valid_sheets[sheet_name]
                     sheet = ig_reader.get_sheet_by_name(
-                        sheet_name, excel_instance)
+                        sheet_name, excel_instance, header_result)
+                    
+                    area_producer = get_or_create_area_producer(
+                        area_info, area.id)
 
                 except InvalidFormat as ife:
                     sheet_report.add_format_error(ife.message)
@@ -307,12 +320,22 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
         # cachamos excepcion de bd para evitar que quede bloqueada la sesion
         except SQLAlchemyError as db_error:
             db.session.rollback()
+            update_job(job_id, status="error")
             traceback_str = traceback.format_exc()
             logger.error(
                 "Error de base de datos en el job: %s\n%s",
                 job_id,
                 traceback_str
             )
+
+        except InvalidFormat as e:
+            update_job(
+                job_id,
+                status="error",
+                error_message=e.message,
+                error_type="INVALID_FORMAT"
+            )
+            
         except Exception as e:
             update_job(job_id, status="error")
             traceback_str = traceback.format_exc()

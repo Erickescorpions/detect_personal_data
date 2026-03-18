@@ -4,6 +4,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const fileName = document.getElementById("fileName");
     const submitButton = document.getElementById("submitBtn");
     const processingMessage = document.getElementById("processingMessage");
+    const errorBox = document.getElementById("errorBox");
 
     checkIfJobInProgress();
 
@@ -27,6 +28,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         submitButton.disabled = true;
         processingMessage.classList.remove("hidden");
+        errorBox.classList.add("hidden");
 
         fetch(`${BASE_URL}/ig/analize`, {
             method: "POST",
@@ -53,11 +55,17 @@ document.addEventListener("DOMContentLoaded", function () {
                     window.location.href = `${BASE_URL}/ig/ubicacion-especifica/${jobId}`;
                 } else if (data.status === "processing") {
                     setTimeout(() => checkStatus(jobId), 10000);
-                } else {
+                } else if (data.status === "error") {
                     removeStatus();
-                    alert("Ocurrió un error durante el procesamiento.");
+                    showError(data);
                     resetForm();
                 }
+            })
+            .catch(() => {
+                showError({
+                    error_message: "Error al consultar el estado del proceso."
+                });
+                resetForm();
             });
     }
 
@@ -99,5 +107,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function setFilename(filename) {
         fileName.textContent = `Archivo seleccionado: ${filename}`;
+    }
+
+    function showError(data) {
+        let message = data.error_message || "Ocurrió un error inesperado.";
+
+        errorBox.textContent = message;
+        errorBox.classList.remove("hidden");
     }
 });

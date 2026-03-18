@@ -77,7 +77,8 @@ def job_status(job_id):
         return jsonify({"error": "Job no encontrado"}), 404
 
     return jsonify({
-        "status": job.status
+        "status": job.status,
+        "error_message": job.error_message
     })
 
 

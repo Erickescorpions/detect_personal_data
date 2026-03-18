@@ -46,7 +46,7 @@ class IGAreaCatalogExtractor:
 
                 for i, cell_value in enumerate(row):
 
-                    if not cell_value:
+                    if cell_value is None or cell_value == "":
                         continue
 
                     cell_value_normalized = normalize(cell_value)
@@ -54,7 +54,7 @@ class IGAreaCatalogExtractor:
                     # AREA PRODUCTORA
                     if cell_value_normalized.startswith("AREA PRODUCTORA"):
                         for j in range(i + 1, len(row)):
-                            if row[j]:
+                            if row[j] is not None and row[j] != "":
                                 area = normalize(row[j])
                                 break
 
@@ -62,7 +62,7 @@ class IGAreaCatalogExtractor:
                     # CLAVE
                     if "CLAVE" in cell_value_normalized:
                         for j in range(i + 1, len(row)):
-                            if row[j]:
+                            if row[j] is not None and row[j] != "":
                                 clave = normalize(row[j])
                                 break
 

@@ -27,6 +27,11 @@ def get_or_create_area_producer(area_info, area_id):
     clave = area_info.get("clave", "")
     name = (area_info.get("name") or "").title()
 
+    # validaciones
+    if len(clave) > 10:
+        clave = 'NA'
+    
+
     area_producer = AreaProducerModel.query.filter_by(
         name=name, area_id=area_id).first()
 

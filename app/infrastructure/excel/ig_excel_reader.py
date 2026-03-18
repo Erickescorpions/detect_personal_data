@@ -1,20 +1,11 @@
 from ...domain.ig_detect_range_result import find_data_limit
-from ...domain.ig_format import IGFormat
-from ...domain.ig_reader_validator import IGHeaderValidator
 from app.domain.exceptions.InvalidFormat import InvalidFormat
 from app.domain.ig_area_catalog_extractor import IGAreaCatalogExtractor
-from app.domain.ig_format import IGFormat
 from app.domain.models.File import ExcelFile
 from app.domain.models.ig_excel_structure import WorkbookData, SheetData
 from app.shared.string_utils import normalize
-import openpyxl as px
 
 class IGExcelReader:
-
-    def __init__(self, format: IGFormat):
-        self.format = format
-        self.validator = IGHeaderValidator(format)
-
     def read_sheet(self, sheet, header_result):
         if not header_result.is_valid:
             raise InvalidFormat(

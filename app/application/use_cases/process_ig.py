@@ -74,7 +74,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
             excel_instance_w.load_workbook()
 
             ig_format = IGFormat()
-            ig_reader = IGExcelReader(ig_format)
+            ig_reader = IGExcelReader()
             personal_data_detector = PersonalDataDetector()
             personal_data_review = PersonalDataReviewService(
                 personal_data_detector)

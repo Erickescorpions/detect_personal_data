@@ -125,7 +125,7 @@
 
   {% if report %}
   <div class="report-section">
-    <h2>Reporte de Validación</h2>
+    <h2>Reporte</h2>
 
     <div class="tabs-container">
       <div class="tabs">
@@ -178,6 +178,8 @@
       {% endfor %}
     </div>
   </div>
+  {% else %}
+    <h3>No se detectaron observaciones en el archivo analizado.</h3>
   {% endif %}
 </div>
 {% endblock %} {% block js %}

@@ -1,6 +1,7 @@
 from app.domain.ig_format import IGFormat
 from app.domain.models.File import ExcelFile
 from app.domain.ig_reader_validator import IGHeaderValidator
+from app.shared.string_utils import normalize
 
 class IGValidator:
 
@@ -10,8 +11,14 @@ class IGValidator:
 
     def _validate(self, sheet) -> bool:
         count = 0
+
         for row in sheet.iter_rows(min_row=1, max_col=12, max_row=20, values_only=True):
-            found = [w for w in self.format.metadata_required if w in row]
+            normalized_row = [
+                normalize("" if cell is None else str(cell))
+                for cell in row
+            ]
+
+            found = [w for w in self.format.metadata_required if w in normalized_row]
             count += len(found)
 
         return count == len(self.format.metadata_required)

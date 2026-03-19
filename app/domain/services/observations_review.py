@@ -6,6 +6,16 @@ from app.domain.detectors.specific_location_detector import SpecificLocationDete
 import re
 from datetime import datetime
 
+def unique_supports_by_category(supports: list[SupportMatch]) -> list[SupportMatch]:
+    seen = set()
+    unique = []
+
+    for support in supports:
+        if support.category not in seen:
+            unique.append(support)
+            seen.add(support.category)
+
+    return unique
 
 def indicate_type_support(value: str, supports: list[SupportMatch]) -> list[str]:
     """
@@ -14,25 +24,31 @@ def indicate_type_support(value: str, supports: list[SupportMatch]) -> list[str]
     """
     missing = []
 
-    has_digital = (
-        'DIGITAL' in value or
-        'ELECTRONICO' in value
-    )
-    has_fisico = 'FISICO' in value
-    has_hibrido = 'HIBRIDO' in value
+    value_upper = value.upper()
 
-    for support in supports:
+    has_digital = bool(re.search(r'\bDIGITAL\b|\bELECTRONICO\b', value_upper))
+    has_fisico = bool(re.search(r'\bFISICO\b', value_upper))
+    has_hibrido = bool(re.search(r'\bHIBRIDO\b', value_upper))
+
+    if not supports:
+        if not has_digital and not has_fisico and not has_hibrido:
+            missing.append("No se identificó el tipo de soporte. Debe indicarse el tipo soporte en el que se resguarda el expediente (por ejemplo: SOPORTE FÍSICO, SOPORTE DIGITAL o SOPORTE HÍBRIDO).")
+    
+
+    unique_supports = unique_supports_by_category(supports)
+
+    for support in unique_supports:
 
         if support.category == 'DIGITAL':
             if not (has_digital or has_hibrido):
                 missing.append(
-                    "Debe especificar el tipo de soporte, en su caso corresponde: SOPORTE DIGITAL"
+                    f"De acuerdo con el tipo de soporte especificado en la columna 'UBICACIÓN' ({support.canonical}), es necesario indicar: SOPORTE DIGITAL."
                 )
 
         elif support.category == 'FISICO':
             if not (has_fisico or has_hibrido):
                 missing.append(
-                    "Debe especificar el tipo de soporte, en su caso corresponde: SOPORTE FISICO"
+                    f"De acuerdo con el tipo de soporte especificado en la columna 'UBICACIÓN' ({support.canonical}), es necesario indicar: SOPORTE FISICO."
                 )
 
         else:
@@ -53,7 +69,16 @@ def review_size_record(value: str, supports: list[SupportMatch]) -> list[str]:
         r'\b(\d+\s*(FOJAS?|HOJAS?)|(FOJAS?|HOJAS?)\s*\d+)\b'
     )
 
-    for support in supports:
+    if not supports:
+        if not DIGITAL_PATTERN.search(value) and not FISICO_PATTERN.search(value):
+            missing.append(
+                "Debe especificarse el tamaño del expediente (en KB o MB para soporte digital, "
+                "o la cantidad de fojas para soporte físico) porque el expediente está concluido."
+            )
+    
+    unique_supports = unique_supports_by_category(supports)
+
+    for support in unique_supports:
         if support.category == 'DIGITAL':
             if not DIGITAL_PATTERN.search(value):
                 missing.append(

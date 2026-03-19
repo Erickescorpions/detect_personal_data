@@ -4,6 +4,7 @@ from app.domain.suggestion_message import (
     build_suggestion_message_no_support,
     build_suggestion_message_specific_location
 )
+from app.domain.models.ig_parsing import ParseResult
 
 @dataclass
 class LocationResult:
@@ -16,7 +17,7 @@ class ReviewLocation:
     def __init__(self):
         self.detector = SpecificLocationDetector()
 
-    def review(self, parse_result):
+    def review(self, parse_result: ParseResult):
 
         missing_area = parse_result.area is None
         missing_support = not parse_result.supports
@@ -32,6 +33,7 @@ class ReviewLocation:
             missing_area
             or missing_support
             or bool(violations_in_text)
+            or len(parse_result.analysis_fragments) > 0
         )
 
         if not has_violation:

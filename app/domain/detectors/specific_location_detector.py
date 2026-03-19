@@ -66,14 +66,14 @@ class SpecificLocationDetector:
                 computer_names
             ))
 
-        emails = self.detect_emails(raw)
+        # emails = self.detect_emails(raw)
 
-        if emails:
-            violations.append(self.build_violation(
-                Violation.DATOS_PERSONALES,
-                "Se encontró posible dirección de correo electrónico.",
-                emails
-            ))
+        # if emails:
+        #     violations.append(self.build_violation(
+        #         Violation.DATOS_PERSONALES,
+        #         "Se encontró posible dirección de correo electrónico.",
+        #         emails
+        #     ))
 
         cloud_or_paths = self.detect_cloud_or_paths(raw)
         if cloud_or_paths:

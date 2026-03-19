@@ -6,13 +6,13 @@ class IGFormat:
     data_end_offset: int = 12
 
     metadata_required = [
-        "Inventario General",
+        "INVENTARIO GENERAL",
         "FONDO:",
-        "ÁREA UNIVERSITARIA:",
-        "CÓDIGO DEL ÁREA UNIVERSITARIA:",
+        "AREA UNIVERSITARIA:",
+        "CODIGO DEL AREA UNIVERSITARIA:",
         "TIPO DE ARCHIVO:",
-        "ÁREA PRODUCTORA:",
-        "CLAVE DEL ÁREA PRODUCTORA:",
+        "AREA PRODUCTORA:",
+        "CLAVE DEL AREA PRODUCTORA:",
         "FECHA DE ENTREGA:"
     ]
 

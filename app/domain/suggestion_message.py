@@ -5,7 +5,7 @@ def _build_violations_section(violations: list | None) -> str:
     if not violations:
         return ""
 
-    lines = ["Se encontraron las siguientes observaciones:"]
+    lines = []
 
     for violation in violations:
         lines.append(f"- {violation.message}")

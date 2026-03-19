@@ -16,19 +16,53 @@ class Parser:
         tokens = self._tokenize(protected_text)
         tokens = self._restore_tokens(tokens, replacements)
 
-        area_idx, area = self._detect_area(tokens, catalog_areas)
+        full_text = " ".join(tokens)
+        area = self._detect_area_in_text(full_text, catalog_areas)
 
-        if area_idx != -1:
-            del tokens[area_idx]
+        if area:
+            pattern = re.compile(rf'\b{re.escape(area)}\b', re.IGNORECASE)
+            tokens = [
+                pattern.sub("", token).strip()
+                for token in tokens
+            ]
+            full_text = pattern.sub("", full_text)
 
-        text_without_area = " ".join(tokens)
         supports, fragments = self._extract_supports(tokens)
+
+        errors = []
+
+        if area:
+            area_pos = text.find(area.upper())
+
+            # buscar primer soporte encontrado en texto
+            support_positions = [
+                text.find(s.raw.upper())
+                for s in supports
+                if s.raw
+            ]
+
+            support_positions = [p for p in support_positions if p != -1]
+
+            if support_positions:
+                first_support_pos = min(support_positions)
+
+                if first_support_pos < area_pos:
+                    errors.append(
+                        "El área productora debe aparecer antes que los soportes"
+                    )
+
+        if area and supports:
+            if "," not in text:
+                errors.append(
+                    "Debe existir una coma para separar el área productora de los soportes"
+                )
 
         return ParseResult(
             area=area,
             supports=supports,
             analysis_fragments=fragments,
-            text_without_area=text_without_area
+            text_without_area=full_text,
+            errors=errors
         )
 
     
@@ -67,34 +101,34 @@ class Parser:
             token = token.replace(placeholder, original)
         return token
     
-    def _detect_area(self, tokens=None, catalog_areas=None) -> tuple[int, str]:
-        if not tokens or not catalog_areas:
-            return -1, None
+    def _detect_area_in_text(self, text, catalog_areas):
+        text_upper = text.upper()
 
+        for area in sorted(catalog_areas, key=len, reverse=True):
+            if area.upper() in text_upper:
+                return area
+
+        # fallback con fuzzy
         best_match = None
 
-        # de las areas localizadas buscamos la mejor coincidencia
-        for i, token in enumerate(tokens):
-            for area in catalog_areas:
-                ratio = difflib.SequenceMatcher(
-                    None,
-                    token.upper(),
-                    area.upper()
-                ).ratio()
+        for area in catalog_areas:
+            ratio = difflib.SequenceMatcher(
+                None,
+                text_upper,
+                area.upper()
+            ).ratio()
 
-                if best_match is None or ratio > best_match[0]:
-                    best_match = (ratio, i, area)
+            if best_match is None or ratio > best_match[0]:
+                best_match = (ratio, area)
 
-        if best_match:
-            if best_match[0] < 0.6:
-                return -1, None
-            
-            return best_match[1], best_match[2]
+        if best_match and best_match[0] >= 0.6:
+            return best_match[1]
 
-        return -1, None
+        return None
     
     def _extract_supports(self, tokens):
         supports = []
+        seen = set()
         fragments = []
 
         for token in tokens:
@@ -104,7 +138,12 @@ class Parser:
                 fragments.append(token)
                 continue
 
-            supports.extend(self._build_supports_from_token(token, found))
+            matches = self._build_supports_from_token(token, found)
+
+            for match in matches:
+                if match.canonical not in seen:
+                    supports.append(match)
+                    seen.add(match.canonical)
 
         return supports, fragments
     
@@ -164,3 +203,4 @@ class Parser:
             )
 
         return matches
+    

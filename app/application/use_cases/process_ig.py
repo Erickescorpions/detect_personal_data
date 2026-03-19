@@ -37,6 +37,15 @@ def build_row_cells(row, cols_to_process):
         for col in cols_to_process
     }
 
+def append_message(cell, message):
+    if not message:
+        return
+
+    if cell.suggestion_message:
+        cell.suggestion_message += "\n- " + message
+    else:
+        cell.suggestion_message = f"- {message}"
+
 
 def review_personal_data(value, cell, sheet_report, review_service, cell_ref):
 
@@ -47,7 +56,7 @@ def review_personal_data(value, cell, sheet_report, review_service, cell_ref):
 
     suggestion_message = "\n".join(result["comments"])
 
-    cell.suggestion_message = suggestion_message
+    append_message(cell, suggestion_message)
     cell.is_valid = False
 
     sheet_report.add(
@@ -167,17 +176,27 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
 
                     if not ubication_value:
                         continue
+                    
+                    messages = []
 
                     parse_result: ParseResult = parser.parse(
                         ubication_value, area_names)
+                    
+                    if parse_result.errors:
+                       messages.extend(parse_result.errors)
 
                     result: LocationResult = location_review.review(
                         parse_result)
 
                     if result.has_violation:
+                        messages.append(result.suggestion_message)
+
+                    if messages:
+                        final_message = "\n".join(f"- {m}" for m in messages)
+
                         cell = cells[ubicacion_col]
                         cell.is_valid = False
-                        cell.suggestion_message = result.suggestion_message
+                        cell.suggestion_message = final_message
 
                         cell_ref = build_cell_reference(
                             row_idx, ubicacion_col, data_row_start)
@@ -188,7 +207,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                                 cell=cell_ref["cell"],
                                 row=cell_ref["row"],
                                 column=cell_ref["column"],
-                                message=result.suggestion_message
+                                message=final_message
                             )
                         )
 

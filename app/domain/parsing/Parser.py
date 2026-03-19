@@ -132,6 +132,9 @@ class Parser:
         fragments = []
 
         for token in tokens:
+            if token == '':
+                continue
+            
             found = self._find_support_keywords(token)
 
             if not found:

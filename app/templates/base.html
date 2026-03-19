@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Revisor de Instrumentos Archivísticos ACA-UNAM">
-    <title>{% block title %}Herramienta de Validación de Instrumentos Archivísticos ACA-UNAM{% endblock %}</title>
+    <title>{% block title %}ACA-UNAM - Herramienta de Revisión de Instrumentos Archivísticos {% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
@@ -21,7 +21,7 @@
             <img src="{{ url_for('static', filename='images/logo2.png') }}"
                 alt="Logo Herramienta de Validación de Instrumentos Archivísticos ACA-UNAM" class="logo">
             <h1>
-                Herramienta de Validación de Instrumentos Archivísticos
+                Herramienta de Revisión de Instrumentos Archivísticos
             </h1>
         </div>
 
@@ -33,7 +33,7 @@
                 </li>
                 <li>
                     <a href="{{ url_for('main.validacion') }}" {% if request.path==url_for('main.validacion')
-                        %}class="active" {% endif %}>Validación IG</a>
+                        %}class="active" {% endif %}>Revisión IG</a>
                 </li>
                 <!-- <li>
                     <a href="#">Revision GAD</a>
@@ -47,7 +47,7 @@
         {% endblock %}
     </main>
 
-    <footer class="footer">
+    <footer class="footer hidden">
         <span class="footer-text">
             Hecho con ❤️ por Erick Vazquez
         </span>

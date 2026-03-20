@@ -1,6 +1,17 @@
 import re
+from app.domain.parsing.tokens import CLOUD_KEYWORDS, PATH_PATTERNS, INSTITUTIONAL_SYSTEMS
+
 
 class PersonalDataDetector:
+    def _detect_from_list(self, text: str, items: list[str]) -> list[str]:
+        matches = []
+        for item in items:
+            pattern = rf"\b{re.escape(item)}\b"
+            if re.search(pattern, text, re.IGNORECASE):
+                matches.append(item)
+        return matches
+    
+    
     def detect_names(self, text: str):
         # Patrón que requiere título profesional al inicio
         pattern = r'''
@@ -40,6 +51,18 @@ class PersonalDataDetector:
     def detect_nss(self, text: str):
         patron = r'\b\d{11}\b'
         return re.findall(patron, str(text))
+    
+    def detect_institutional_systems(self, text: str) -> list[str]:
+        return self._detect_from_list(text, INSTITUTIONAL_SYSTEMS)
+    
+    def detect_cloud_or_paths(self, text: str) -> list[str]:
+        matches = []
+        matches.extend(self._detect_from_list(text, CLOUD_KEYWORDS))
+        for pattern in PATH_PATTERNS:
+            found = re.findall(pattern, text, re.IGNORECASE)
+            matches.extend(found)
+
+        return matches
 
     def detect_all(self, text: str):
         return {
@@ -51,4 +74,6 @@ class PersonalDataDetector:
             # "bank_accounts": self.detect_bank_accounts(text),
             "clabe": self.detect_clabe(text),
             "nss": self.detect_nss(text),
+            "systems": self.detect_institutional_systems(text),
+            "cloud": self.detect_cloud_or_paths(text)
         }

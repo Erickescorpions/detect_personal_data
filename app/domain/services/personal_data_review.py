@@ -8,7 +8,9 @@ class PersonalDataReviewService:
         "phones": "Se detectaron números telefónicos. Evalúa si deben eliminarse o anonimizarse.",
         "bank_accounts": "Se detectó un posible número de cuenta bancaria. Este es un dato financiero sensible y no debería incluirse en el instrumento.",
         "clabe": "Se detectó una CLABE interbancaria. Es un dato financiero sensible y debe eliminarse o protegerse.",
-        "nss": "Se detectó un Número de Seguridad Social (NSS). Este es un dato personal sensible y debe suprimirse."
+        "nss": "Se detectó un Número de Seguridad Social (NSS). Este es un dato personal sensible y debe suprimirse.",
+        "systems": "Se detectó la posible referencia a un sistema institucional.",
+        "cloud": "Se detectó una ruta o enlace a una plataforma en la nube. No se recomienda incluir rutas, enlaces directos o ubicaciones que expongan información sensible o accesos a sistemas."
     }
 
     def __init__(self, detector):

@@ -48,12 +48,29 @@
             ¿Qué encontrarás en esta herramienta?
         </h2>
         <ul class="home-index-list">
+            <li><a href="#video">Video de presentación</a></li>
             <li><a href="#uso">Cómo usar la herramienta</a></li>
             <li><a href="#resultados">Cómo interpretar los resultados</a></li>
             <li><a href="#consideraciones">Limitaciones y consideraciones</a></li>
             <li><a href="#normativa">Marco normativo aplicable</a></li>
             <li><a href="#soporte">Soporte y contacto</a></li>
         </ul>
+    </section>
+
+    <section class="home-section home-video" id="video">
+        <h2 class="home-section-title">
+            Video de presentación
+        </h2>
+        <p>
+            Conoce el funcionamiento general del sistema y cómo interpretar los resultados.
+        </p>
+
+        <div class="home-video-player">
+            <video controls>
+                <source src="{{ url_for('static', filename='videos/heria.mp4') }}" type="video/mp4">
+                Tu navegador no soporta la reproducción de video.
+            </video>
+        </div>
     </section>
 
     <!-- USO -->
@@ -118,8 +135,7 @@
                 </a>
             </li>
             <li>
-                <a href="{{ url_for('static', filename='files/EjemploUbicacionNoEspecifica.pdf' )}}"
-                    target="_blank">
+                <a href="{{ url_for('static', filename='files/EjemploUbicacionNoEspecifica.pdf' )}}" target="_blank">
                     Ejemplos de ubicación no específica
                 </a>
             </li>

@@ -101,3 +101,23 @@
     display: flex;
     gap: 60px;
 }
+
+.home-video-player {
+    margin-top: 16px;
+    display: flex;
+    justify-content: center;
+}
+
+.home-video-player video {
+    width: 100%;
+    max-width: 800px;
+    border-radius: 10px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+}
+
+.home-video {
+    background: var(--bg-card);
+    border: 1px solid var(--border-soft);
+    padding: 24px;
+    border-radius: 10px;
+}

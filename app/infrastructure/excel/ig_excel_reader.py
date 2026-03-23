@@ -1,8 +1,7 @@
-from ...domain.ig_detect_range_result import find_data_limit
 from app.domain.exceptions.InvalidFormat import InvalidFormat
-from app.domain.ig_area_catalog_extractor import IGAreaCatalogExtractor
+from app.domain.ig_detect_range_result import find_data_limit
 from app.domain.models.File import ExcelFile
-from app.domain.models.ig_excel_structure import WorkbookData, SheetData
+from app.domain.models.ig_excel_structure import SheetData
 from app.shared.string_utils import normalize
 
 class IGExcelReader:
@@ -47,17 +46,3 @@ class IGExcelReader:
         )
 
         return sheet_data
-
-    def read_all(self, file: ExcelFile, sheet_names: list[str]) -> WorkbookData:
-
-        workbook = file.get_workbook()
-        university_area_name = \
-            IGAreaCatalogExtractor.extract_university_area_name(workbook)
-        catalog_areas = \
-            IGAreaCatalogExtractor.get_area_catalog(workbook, sheet_names)
-
-        return WorkbookData(
-            university_area=university_area_name,
-            sheet_names=sheet_names,
-            catalog_areas=catalog_areas
-        )

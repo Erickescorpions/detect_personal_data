@@ -24,8 +24,7 @@ import os
 import traceback
 from app.domain.exceptions.InvalidFormat import InvalidFormat
 from app.shared.memory import log_mem
-from app.domain.validators.ig_validator import IGValidator
-
+from app.infrastructure.excel.ig_excel_analyzer import IGExcelAnalyzer
 
 import logging
 logger = logging.getLogger(__name__)
@@ -78,11 +77,21 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
 
             excel_instance = ExcelFile(file_path)
             excel_instance.load_workbook(read_only=True)
+            excel_analyzer = IGExcelAnalyzer(IGFormat())
+            excel_analysis = excel_analyzer.analyze(excel_instance)
+            workbook_data = excel_analysis.data
+            catalog_map = {
+                area["sheet"]: area
+                for area in workbook_data.catalog_areas
+            }
+            area_names = \
+                [a["name"] for a in workbook_data.catalog_areas if a["name"]]
+
+            # creamos el area
+            area = get_or_create_area(workbook_data.university_area)
 
             excel_instance_w = ExcelFile(file_path)
             excel_instance_w.load_workbook()
-
-            ig_format = IGFormat()
             ig_reader = IGExcelReader()
             personal_data_detector = PersonalDataDetector()
             personal_data_review = PersonalDataReviewService(
@@ -94,27 +103,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
             relleno_amarillo = PatternFill(start_color='FFFFFF00',
                                            end_color='FFFFFF00',
                                            fill_type='solid')
-
-            validator = IGValidator(ig_format)
-            valid_sheets = validator.get_valid_sheets(excel_instance)
-
-            if not valid_sheets:
-                raise InvalidFormat(
-                    "El archivo no contiene ninguna hoja válida con formato del Inventario General"
-                )
             
-            workbook_data = ig_reader.read_all(excel_instance, list(valid_sheets.keys()))
-            catalog_map = {
-                area["sheet"]: area
-                for area in workbook_data.catalog_areas
-            }
-            area_names = \
-                [a["name"] for a in workbook_data.catalog_areas if a["name"]]
-
-
-
-            # creamos el area
-            area = get_or_create_area(workbook_data.university_area)
 
             for i, sheet_name in enumerate(workbook_data.sheet_names):
                 sheet_name = sheet_name
@@ -138,7 +127,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
 
                 # log_mem(f"inicio hoja {sheet_name}")
                 try:
-                    header_result = valid_sheets[sheet_name]
+                    header_result = excel_analysis.sheets_analysis[sheet_name]
                     sheet = ig_reader.get_sheet_by_name(
                         sheet_name, excel_instance, header_result)
                     

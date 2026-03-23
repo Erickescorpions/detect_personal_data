@@ -3,7 +3,7 @@ from .ig_header_validation_result import HeaderValidationResult
 from .ig_format import IGFormat
 from app.shared.string_utils import normalize
 
-class IGHeaderValidator:
+class IGHeaderAnalyzer:
 
     def __init__(self, format: IGFormat):
         self.format = format

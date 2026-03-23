@@ -80,18 +80,14 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
             excel_analyzer = IGExcelAnalyzer(IGFormat())
             excel_analysis = excel_analyzer.analyze(excel_instance)
             workbook_data = excel_analysis.data
-            catalog_map = {
-                area["sheet"]: area
-                for area in workbook_data.catalog_areas
-            }
-            area_names = \
-                [a["name"] for a in workbook_data.catalog_areas if a["name"]]
 
             # creamos el area
             area = get_or_create_area(workbook_data.university_area)
 
+            # instancia para escribir
             excel_instance_w = ExcelFile(file_path)
             excel_instance_w.load_workbook()
+
             ig_reader = IGExcelReader()
             personal_data_detector = PersonalDataDetector()
             personal_data_review = PersonalDataReviewService(
@@ -111,15 +107,16 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                 # reporte por hoja
                 sheet_report = SheetReport()
                 # nombre del area actual
-                area_info = catalog_map.get(sheet_name)
+                area_info = workbook_data.catalog_areas.find_area(sheet_name)
 
-                if not area_info['name']:
+                if area_info.name == "":
                     sheet_report.add_format_error(
                         f"No se encontró el nombre del área productora en la hoja '{sheet_name}'. "
                         "Verifique que el campo 'ÁREA PRODUCTORA' esté presente y correctamente llenado."
                     )
 
-                if not area_info['clave']:
+                print(f"CLAVE RAW: {repr(area_info.clave)}")
+                if area_info.clave == "":
                     sheet_report.add_format_error(
                         f"No se encontró la clave del área productora en la hoja '{sheet_name}'. "
                         "Verifique que el campo 'CLAVE DEL ÁREA PRODUCTORA' esté presente y correctamente llenado."
@@ -169,7 +166,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     messages = []
 
                     parse_result: ParseResult = parser.parse(
-                        ubication_value, area_names)
+                        ubication_value, workbook_data.catalog_areas.get_area_names())
                     
                     if parse_result.errors:
                        messages.extend(parse_result.errors)

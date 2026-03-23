@@ -1,7 +1,7 @@
 from app.domain.exceptions.InvalidFormat import InvalidFormat
 from app.domain.ig_area_catalog_extractor import IGAreaCatalogExtractor
-from app.domain.ig_header_validation_result import HeaderValidationResult
-from app.domain.ig_reader_validator import IGHeaderAnalyzer
+from app.infrastructure.excel.ig_header_validation_result import HeaderAnalyzerResult
+from app.infrastructure.excel.ig_header_analyzer import IGHeaderAnalyzer
 from app.domain.models.File import ExcelFile
 from app.domain.models.ig_excel_structure import WorkbookData
 from app.shared.string_utils import normalize
@@ -11,7 +11,7 @@ from typing import Dict
 
 @dataclass
 class WorkbookAnalysisResult:
-    sheets_analysis: Dict[str, HeaderValidationResult]
+    sheets_analysis: Dict[str, HeaderAnalyzerResult]
     data: WorkbookData
 
 class IGExcelAnalyzer:

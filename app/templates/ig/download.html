@@ -112,6 +112,17 @@
 
     <p class="download-text">
       El archivo con los resultados del análisis está listo para descargarse.
+      Este archivo incluye observaciones mediante celdas resaltadas y comentarios para facilitar su revisión.
+    </p>
+
+    <p class="download-text">
+      ⚠️ El archivo descargado es únicamente un <strong>reporte de revisión</strong>.
+      Las correcciones deben realizarse sobre el <strong>archivo original</strong> que fue cargado en el sistema.
+    </p>
+
+    <p class="download-micro">
+      El archivo generado no conserva elementos gráficos, por lo que no debe utilizarse como documento de
+      trabajo final.
     </p>
 
     <div class="download-buttons">
@@ -179,7 +190,7 @@
     </div>
   </div>
   {% else %}
-    <h3>No se detectaron observaciones en el archivo analizado.</h3>
+  <h3>No se detectaron observaciones en el archivo analizado.</h3>
   {% endif %}
 </div>
 {% endblock %} {% block js %}

@@ -1,19 +1,19 @@
 from openpyxl.worksheet.worksheet import Worksheet
-from .ig_header_validation_result import HeaderValidationResult
-from .ig_format import IGFormat
+from .ig_header_validation_result import HeaderAnalyzerResult
+from ...domain.ig_format import IGFormat
 from app.shared.string_utils import normalize
 
-class IGHeaderValidator:
+class IGHeaderAnalyzer:
 
     def __init__(self, format: IGFormat):
         self.format = format
 
-    def validate(self, sheet: Worksheet) -> HeaderValidationResult:
+    def validate(self, sheet: Worksheet) -> HeaderAnalyzerResult:
 
         header_row_index = self._find_header_row(sheet)
 
         if header_row_index == -1:
-            return HeaderValidationResult(False, {}, 0)
+            return HeaderAnalyzerResult(False, {}, 0)
 
         headers_map = self._map_headers(sheet, header_row_index)
 
@@ -21,7 +21,7 @@ class IGHeaderValidator:
 
         data_row_start = header_row_index + 2
 
-        return HeaderValidationResult(
+        return HeaderAnalyzerResult(
             is_valid=is_valid,
             headers_map=headers_map,
             data_row_start=data_row_start

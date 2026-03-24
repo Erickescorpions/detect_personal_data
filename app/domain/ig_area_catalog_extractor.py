@@ -1,8 +1,31 @@
-import openpyxl as px
 from app.shared.string_utils import normalize
+from dataclasses import dataclass, field
+from typing import List, Optional
+import openpyxl as px
+
+@dataclass
+class AreaCatalogItem:
+    name: str = ""
+    clave: str = ""
+    sheet: str = ""
+
+@dataclass
+class AreaCatalog:
+    areas: List[AreaCatalogItem] = field(default_factory=list)
+
+    def get_area_names(self) -> List[str]:
+        return [area.name for area in self.areas if area.name]
+    
+    def find_area(self, sheet: str) -> Optional[AreaCatalogItem]:
+        for area in self.areas:
+            if area.sheet == sheet:
+                return area
+            
+        return None
 
 
 class IGAreaCatalogExtractor:
+
     @staticmethod
     def extract_university_area_name(workbook: px.Workbook) -> str:
         try:
@@ -20,7 +43,6 @@ class IGAreaCatalogExtractor:
                     value = normalize(raw_value)
 
                     if value.startswith("AREA UNIVERSITARIA:"):
-                        # buscamos el valor de la columna desde la fila C
                         for j in range(0, 10):
                             letter = chr(ord('B') + j)
                             col_value = ws[f"{letter}{i}"].value
@@ -28,25 +50,35 @@ class IGAreaCatalogExtractor:
                                 return normalize(col_value.strip())
 
             return ""
+
         except Exception as e:
             print("An error occurred:", e)
             return ""
 
     @staticmethod
-    def get_area_catalog(workbook: px.Workbook, sheet_names) -> list[dict]:
-        area_catalog = []
+    def get_area_catalog(
+        workbook: px.Workbook,
+        sheet_names: List[str]
+    ) -> AreaCatalog:
+
+        area_catalog = AreaCatalog()
 
         for sheet_name in sheet_names:
             ws = workbook[sheet_name]
 
-            area = None
-            clave = None
+            area = ""
+            clave = ""
 
-            for row in ws.iter_rows(min_row=1, max_row=12, min_col=1, max_col=5, values_only=True):
-
+            for row in ws.iter_rows(
+                min_row=1,
+                max_row=12,
+                min_col=1,
+                max_col=5,
+                values_only=True
+            ):
                 for i, cell_value in enumerate(row):
 
-                    if cell_value is None or cell_value == "":
+                    if not cell_value:
                         continue
 
                     cell_value_normalized = normalize(cell_value)
@@ -58,7 +90,6 @@ class IGAreaCatalogExtractor:
                                 area = normalize(row[j])
                                 break
 
-                    # TODO: revisar porque no siempre encuentra la clave
                     # CLAVE
                     if "CLAVE" in cell_value_normalized:
                         for j in range(i + 1, len(row)):
@@ -66,10 +97,12 @@ class IGAreaCatalogExtractor:
                                 clave = normalize(row[j])
                                 break
 
-            area_catalog.append({
-                "name": area,
-                "clave": clave,
-                "sheet": sheet_name
-            })
+            area_catalog.areas.append(
+                AreaCatalogItem(
+                    name=area,
+                    clave=clave,
+                    sheet=sheet_name
+                )
+            )
 
         return area_catalog

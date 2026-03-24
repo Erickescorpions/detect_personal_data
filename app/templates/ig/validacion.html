@@ -15,14 +15,7 @@
       <div class="form-group">
         <label for="file" class="form-label"> Archivo de Inventario General (Excel) </label>
 
-        <input
-          type="file"
-          name="file"
-          id="file"
-          class="form-file"
-          accept=".xls,.xlsx,.xlsm"
-          required
-        />
+        <input type="file" name="file" id="file" class="form-file" accept=".xls,.xlsx,.xlsm" required />
 
         <p class="file-hint">Formatos permitidos: .xls, .xlsx, .xlsm</p>
 
@@ -47,7 +40,21 @@
     </form>
 
     <div class="upload-info">
-      <p>Esta herramienta <strong>no modifica tu archivo original</strong>.</p>
+      <p>
+        Esta herramienta <strong>no modifica tu archivo original</strong>.
+      </p>
+
+      <p>
+        El sistema genera un archivo Excel con observaciones, en el que se señalan posibles áreas de mejora
+        mediante celdas resaltadas y comentarios.
+      </p>
+
+      <p>
+        ⚠️ El archivo generado es únicamente un <strong>reporte de revisión</strong>.
+        Las correcciones deben realizarse sobre el <strong>archivo de trabajo original</strong> que se cargue en el
+        sistema.
+      </p>
+
       <p>
         El sistema únicamente identifica posibles ubicaciones específicas; se recomienda realizar
         una <strong>revisión manual posterior</strong>.

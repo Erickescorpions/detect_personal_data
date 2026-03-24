@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 from typing import List, Dict
-
+from app.domain.ig_area_catalog_extractor import AreaCatalog
 
 @dataclass
 class SheetError:
@@ -20,4 +20,4 @@ class SheetData:
 class WorkbookData:
     sheet_names: List[str]
     university_area: str
-    catalog_areas: List[str]
+    catalog_areas: AreaCatalog

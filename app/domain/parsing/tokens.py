@@ -15,7 +15,6 @@ PATH_PATTERNS = [
     r"[A-Z]:\\[^\s]*",
     r"https?://[^\s]+",
     r"www\.[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
-    r"\b[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b",
 ]
 
 FURNITURE = [

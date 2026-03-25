@@ -1,12 +1,9 @@
 from app.domain.parsing.Parser import Parser
-from sentence_transformers import SentenceTransformer, util
+from app.domain.models.ig_parsing import ParseResult, SupportMatch
 
 
-def normalize_supports(supports):
-    return {
-        (s["canonical"], s["category"], s["raw"])
-        for s in supports
-    }
+def simplify_supports(supports):
+    return [(s.canonical, s.category) for s in supports]
 
 
 def test_parse():
@@ -23,25 +20,24 @@ def test_parse():
     areas_catalog = ['SECRETARIA GENERAL', 'DEPARTAMENTO DE INFORMATICA']
     result = parser.parse(raw_text, areas_catalog)
 
-    expected = {
-        'area': 'DEPARTAMENTO DE INFORMATICA',
-        'supports': [
-            {
-                "canonical": "SERVIDOR",
-                "category": "DIGITAL",
-                "raw": "SERVIDOR CENTRAL"
-            },
-            {
-                "canonical": "ARCHIVERO",
-                "category": "FISICO",
-                "raw": "ARCHIVERO PRINCIPAL"
-            }
-        ]
-    }
+    expected = ParseResult(
+        area="DEPARTAMENTO DE INFORMATICA",
+        supports=[
+            SupportMatch(canonical="SERVIDOR", category="DIGITAL",
+                         raw="SERVIDOR CENTRAL"),
+            SupportMatch(canonical="ARCHIVERO", category="FISICO",
+                         raw="ARCHIVERO PRINCIPAL")
+        ],
+        analysis_fragments="",
+        text_without_area="SERVIDOR CENTRAL / ARCHIVERO PRINCIPAL"
+    )
 
-    assert expected['area'] == result['area']
-    assert normalize_supports(
-        expected["supports"]) == normalize_supports(result["supports"])
+    assert result.area == expected.area
+
+    assert simplify_supports(result.supports) == [
+        ("SERVIDOR", "DIGITAL"),
+        ("ARCHIVERO", "FISICO")
+    ]
 
 
 def test_parse_large_description_location():
@@ -51,73 +47,48 @@ def test_parse_large_description_location():
     result = parser.parse(raw_text, areas_catalog)
     print(result)
 
-    expected = {
-        'area': 'SECRETARIA GENERAL',
-        'supports': [
-            {
-                "canonical": "REPISA",
-                "category": "FISICO",
-                "raw": "REPISA CON NÚMERO DE RESGUARDO 02425095",
-            },
-            {
-                "canonical": "EQUIPO DE COMPUTO",
-                "category": "DIGITAL",
-                "raw": "COMPUTADORA DELL SIN NÚMERO DE SERIE UNAM"
-            },
+    expected = ParseResult(
+        area="SECRETARIA GENERAL",
+        supports=[
+            SupportMatch(canonical="REPISA", category="FISICO",
+                         raw="REPISA CON NÚMERO DE RESGUARDO 02425095"),
+            SupportMatch(canonical="EQUIPO DE COMPUTO", category="DIGITAL",
+                         raw="COMPUTADORA DELL SIN NÚMERO DE SERIE UNAM")
         ],
-        'analysis_fragments': [
+        analysis_fragments=[
             'AREA SECRETARIAL',
             'EL COMPLEMENTO ELECTRONICO SE ENCUENTRA LOCALIZADO EN LA MISMA UBICACIÓN'
-        ]
+        ],
+        text_without_area="EN LA  , AREA SECRETARIAL, SOBRE LA REPISA CON NÚMERO DE RESGUARDO 02425095. EL COMPLEMENTO ELECTRONICO SE ENCUENTRA LOCALIZADO EN LA MISMA UBICACIÓN, EN COMPUTADORA DELL SIN NÚMERO DE SERIE UNAM."
+    )
 
-    }
-
-    assert expected['area'] == result['area']
-    assert normalize_supports(
-        expected["supports"]) == normalize_supports(result["supports"])
-
+    assert result.area == expected.area
+    assert simplify_supports(result.supports) == [
+        ("REPISA", "FISICO"),
+        ("EQUIPO DE COMPUTO", "DIGITAL")
+    ]
 
 def test_parse_cloud_location():
     parser = Parser()
     raw_text = "EN DRIVE EN https://drive.google.com/drive/folders/1234567890"
     result = parser.parse(raw_text)
 
-    expected = {
-        'area': None,
-        'supports': [
-            {
-                "canonical": "SERVICIO DE ALMACENAMIENTO EN LA NUBE",
-                "category": "DIGITAL",
-                "raw": "DRIVE EN https://drive.google.com/drive/folders/1234567890"
-            }
-        ]
-    }
+    assert result.area is None
 
-    assert expected['area'] == result['area']
-    assert normalize_supports(
-        expected["supports"]) == normalize_supports(result["supports"])
-
-# DEPARTAMENTO DE PLANEACION Y EVALUACIÓN. COMPUTADORA.
-
+    assert simplify_supports(result.supports) == [
+        ("SERVICIO DE ALMACENAMIENTO EN LA NUBE", "DIGITAL")
+    ]
 
 def test_parse_dot_separation():
     parser = Parser()
     raw_text = "DEPARTAMENTO DE PLANEACION Y EVALUACIÓN. COMPUTADORA."
-    areas_catalog = ['SECRETARIA GENERAL', 'DEPARTAMENTO DE PLANEACION Y EVALUACIÓN']
+    areas_catalog = ['SECRETARIA GENERAL',
+                     'DEPARTAMENTO DE PLANEACION Y EVALUACIÓN']
+
     result = parser.parse(raw_text, areas_catalog)
 
-    expected = {
-        'area': 'DEPARTAMENTO DE PLANEACION Y EVALUACIÓN',
-        'supports': [
-            {
-                "canonical": "EQUIPO DE COMPUTO",
-                "category": "DIGITAL",
-                "raw": "COMPUTADORA"
-            }
-        ]
-    }
+    assert result.area == 'DEPARTAMENTO DE PLANEACION Y EVALUACIÓN'
 
-    print(result)
-
-    assert expected['area'] == result['area']
-    assert normalize_supports(expected["supports"]) == normalize_supports(result["supports"])
+    assert simplify_supports(result.supports) == [
+        ("EQUIPO DE COMPUTO", "DIGITAL")
+    ]

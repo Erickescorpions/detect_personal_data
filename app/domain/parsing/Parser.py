@@ -1,9 +1,8 @@
+from .tokens import SEPARATORS, VALID_SUPPORTS_KEYWORDS, SupportCatalog
+from app.domain.models.ig_parsing import ParseResult, SupportMatch
+import difflib
 import re
 
-from .tokens import SEPARATORS, VALID_SUPPORTS_KEYWORDS, SupportCatalog
-import re
-import difflib
-from app.domain.models.ig_parsing import ParseResult, SupportMatch
 
 class Parser:
 
@@ -65,7 +64,6 @@ class Parser:
             errors=errors
         )
 
-    
     def _tokenize(self, text: str) -> list[str]:
         tokens = re.split('|'.join(map(re.escape, SEPARATORS)), text)
         return [token.strip() for token in tokens if token.strip()]
@@ -89,18 +87,17 @@ class Parser:
 
         return protected, replacements
 
-
     def _restore_tokens(self, tokens, replacements):
         return [
             self._restore_patterns(token, replacements)
             for token in tokens
         ]
-    
+
     def _restore_patterns(self, token, replacements):
         for placeholder, original in replacements.items():
             token = token.replace(placeholder, original)
         return token
-    
+
     def _detect_area_in_text(self, text, catalog_areas):
         text_upper = text.upper()
 
@@ -125,7 +122,7 @@ class Parser:
             return best_match[1]
 
         return None
-    
+
     def _extract_supports(self, tokens):
         supports = []
         seen = set()
@@ -134,7 +131,7 @@ class Parser:
         for token in tokens:
             if token == '':
                 continue
-            
+
             found = self._find_support_keywords(token)
 
             if not found:
@@ -149,7 +146,7 @@ class Parser:
                     seen.add(match.canonical)
 
         return supports, fragments
-    
+
     def _find_support_keywords(self, token):
         found = []
 
@@ -174,7 +171,7 @@ class Parser:
                 not (end <= r_start or start >= r_end)
                 for r_start, r_end in occupied_ranges
             )
-            
+
             if not overlap:
                 found.append({"keyword": keyword, "start": start})
                 occupied_ranges.append((start, end))
@@ -206,4 +203,3 @@ class Parser:
             )
 
         return matches
-    

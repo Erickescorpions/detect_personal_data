@@ -23,18 +23,29 @@ def indicate_type_support(value: str, supports: list[SupportMatch]) -> list[str]
     Si la lista está vacía, todo está correcto.
     """
     missing = []
-
     value_upper = value.upper()
+    SUPPORT_PATTERN = re.compile(
+        r'SOPORTE\s+'
+        r'(HIBRIDO|FISICO|DIGITAL|ELECTRONICO)'
+        r'(\s*(Y|/)\s*(FISICO|DIGITAL|ELECTRONICO))*'
+    )
 
-    has_digital = bool(re.search(r'\bDIGITAL\b|\bELECTRONICO\b', value_upper))
-    has_fisico = bool(re.search(r'\bFISICO\b', value_upper))
-    has_hibrido = bool(re.search(r'\bHIBRIDO\b', value_upper))
+    match = SUPPORT_PATTERN.search(value_upper)
+
+    found_supports = set()
+
+    if match:
+        parts = re.findall(r'HIBRIDO|FISICO|DIGITAL|ELECTRONICO', match.group())
+        found_supports = set(parts)
+
+    has_hibrido = "HIBRIDO" in found_supports
+    has_digital = bool(found_supports & {"DIGITAL", "ELECTRONICO"}) or has_hibrido
+    has_fisico = "FISICO" in found_supports or has_hibrido
 
     if not supports:
         if not has_digital and not has_fisico and not has_hibrido:
             missing.append("No se identificó el tipo de soporte. Debe indicarse el tipo soporte en el que se resguarda el expediente (por ejemplo: SOPORTE FÍSICO, SOPORTE DIGITAL o SOPORTE HÍBRIDO).")
     
-
     unique_supports = unique_supports_by_category(supports)
 
     for support in unique_supports:

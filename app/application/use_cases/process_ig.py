@@ -176,6 +176,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
 
                     if result.has_violation:
                         messages.append(result.suggestion_message)
+                    
 
                     if messages:
                         final_message = "\n".join(f"- {m}" for m in messages)

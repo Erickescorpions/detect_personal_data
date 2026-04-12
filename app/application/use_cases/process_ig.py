@@ -1,4 +1,3 @@
-import objgraph
 import gc
 from app.domain.detectors.personal_data_detector import PersonalDataDetector
 from app.domain.ig_format import IGFormat
@@ -23,7 +22,7 @@ from sqlalchemy.exc import SQLAlchemyError
 import os
 import traceback
 from app.domain.exceptions.InvalidFormat import InvalidFormat
-from app.shared.memory import log_mem
+# from app.shared.memory import log_mem
 from app.infrastructure.excel.ig_excel_analyzer import IGExcelAnalyzer
 
 import logging

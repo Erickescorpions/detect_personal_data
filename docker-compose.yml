@@ -13,11 +13,30 @@ services:
       MYSQL_PASSWORD: ${DATABASE_PASSWORD}
 
     ports:
-      - "${DATABASE_PORT}:3306"
+      - "3307:3306"
 
     volumes:
       - mysql-data:/var/lib/mysql
       - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  flask:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: flask-app
+    restart: always
+    ports:
+      - "5001:5000"
+    volumes:
+      - .:/app
+    depends_on:
+      - mysql
+    environment:
+      FLASK_APP: run.py
+      FLASK_ENV: development
+      DATABASE_HOST: mysql
+    env_file:
+      - .env
 
 volumes:
   mysql-data:

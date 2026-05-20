@@ -20,6 +20,9 @@ class Config:
         f"@{DB_HOST}:{DB_PORT}/{DB_NAME}"
     )
 
+    # Modo mantenimiento
+    MAINTENANCE_MODE = os.environ.get("MAINTENANCE_MODE", "false")
+
 
 class DevelopmentConfig(Config):
     DEBUG = True

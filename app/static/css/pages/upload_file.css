@@ -151,3 +151,11 @@
     margin-top: 10px;
     font-size: 14px;
 }
+
+.maintenance-message {
+    background: #fff7ed;
+    border-left: 4px solid #f59e0b;
+    padding: 20px;
+    font-size: 0.95rem;
+    line-height: 1.6;
+}

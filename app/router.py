@@ -16,7 +16,8 @@ main_bp = Blueprint('main', __name__)
 
 @main_bp.route('/ig/validacion')
 def validacion():
-    return render_template("ig/validacion.html")
+    maintenance_mode = current_app.config['MAINTENANCE_MODE']
+    return render_template("ig/validacion.html", maintenance_mode=maintenance_mode)
 
 
 ALLOWED_EXTENSIONS = ['xlsx', 'xlsm']

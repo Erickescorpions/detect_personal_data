@@ -14,14 +14,19 @@ EXCEL_PATH = os.path.join(BASE_DIR, 'file', 'CUAED_482_IG_2025_4o_trim.xlsm')
 
 main_bp = Blueprint('main', __name__)
 
+import logging
+
+logger = logging.getLogger(__name__)
+
+
 @main_bp.route('/ig/validacion')
 def validacion():
     maintenance_mode = current_app.config['MAINTENANCE_MODE']
+    logger.debug(f"Maintenance mode: {maintenance_mode}")
     return render_template("ig/validacion.html", maintenance_mode=maintenance_mode)
 
 
 ALLOWED_EXTENSIONS = ['xlsx', 'xlsm']
-
 
 def allowed_file(filename):
     return '.' in filename and \

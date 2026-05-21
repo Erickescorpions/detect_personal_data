@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   mysql:
     image: mysql:8
@@ -19,24 +17,35 @@ services:
       - mysql-data:/var/lib/mysql
       - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
 
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   flask:
     build:
       context: .
       dockerfile: docker/Dockerfile
+
     container_name: flask-app
+
     restart: always
+
     ports:
       - "5001:5000"
+
     volumes:
       - .:/app
+
     depends_on:
-      - mysql
-    environment:
-      FLASK_APP: run.py
-      FLASK_ENV: development
-      DATABASE_HOST: mysql
+      mysql:
+        condition: service_healthy
+
     env_file:
       - .env
+
+    command: flask --app run.py run --host=0.0.0.0 --port=5000 --debug
 
 volumes:
   mysql-data:

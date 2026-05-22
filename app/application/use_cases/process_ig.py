@@ -24,6 +24,8 @@ import traceback
 from app.domain.exceptions.InvalidFormat import InvalidFormat
 # from app.shared.memory import log_mem
 from app.infrastructure.excel.ig_excel_analyzer import IGExcelAnalyzer
+from app.domain.validators.location_validator import LocationValidator
+
 
 import logging
 logger = logging.getLogger(__name__)
@@ -34,6 +36,7 @@ def build_row_cells(row, cols_to_process):
         col: IGCell()
         for col in cols_to_process
     }
+
 
 def append_message(cell, message):
     if not message:
@@ -91,6 +94,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
             personal_data_detector = PersonalDataDetector()
             personal_data_review = PersonalDataReviewService(
                 personal_data_detector)
+
             # Detectamos violaciones (cualquier tipo)
             parser = Parser()
             location_review = ReviewLocation()
@@ -98,19 +102,20 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
             relleno_amarillo = PatternFill(start_color='FFFFFF00',
                                            end_color='FFFFFF00',
                                            fill_type='solid')
-            
 
             for i, sheet_name in enumerate(workbook_data.sheet_names):
-                sheet_name = sheet_name
-
                 # reporte por hoja
                 sheet_report = SheetReport()
+
+                # -------------------------------------------------------------------
+                # -------------    VALIDACION DE METADATOS       --------------------
+                # -------------------------------------------------------------------
                 # nombre del area actual
                 area_info = workbook_data.catalog_areas.find_area(sheet_name)
 
                 if area_info.name == "":
                     sheet_report.add_format_error(
-                        f"No se encontró el nombre del área productora en la hoja '{sheet_name}'. "
+                        f"No se encontró el nombre del área productora en la hoja '{sheet_name}'."
                         "Verifique que el campo 'ÁREA PRODUCTORA' esté presente y correctamente llenado."
                     )
 
@@ -121,12 +126,14 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                         "Verifique que el campo 'CLAVE DEL ÁREA PRODUCTORA' esté presente y correctamente llenado."
                     )
 
-                # log_mem(f"inicio hoja {sheet_name}")
+                # -------------------------------------------------------------------
+                # -------------  REGISTRO DE AREA PRODUCTORA EN BD ------------------
+                # -------------------------------------------------------------------
                 try:
                     header_result = excel_analysis.sheets_analysis[sheet_name]
                     sheet = ig_reader.get_sheet_by_name(
                         sheet_name, excel_instance, header_result)
-                    
+
                     area_producer = get_or_create_area_producer(
                         area_info, area.id)
 
@@ -147,55 +154,102 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                 ]
 
                 for row_idx, row in enumerate(sheet.rows):
-                    # if row_idx % 100 == 0:
-                    #     log_mem(f"fila {row_idx}")
-                    #     logger.info("Fila actual %s hoja %s",
-                    #                 row_idx, sheet_name)
-
-                    #     gc.collect()
-                    #     objgraph.show_growth(limit=10)
-
                     cells = build_row_cells(row, cols_to_process)
 
                     ubication_value = row[ubicacion_col]
 
                     if not ubication_value:
                         continue
-                    
+
                     messages = []
 
-                    parse_result: ParseResult = parser.parse(
-                        ubication_value, workbook_data.catalog_areas.get_area_names())
-                    
-                    if parse_result.errors:
-                       messages.extend(parse_result.errors)
+                    # --------------------------------------------------------------------------------------
+                    # ---  PARSEO DE UBICACION PARA OBTENER LOS SOPORTES Y LA OFICINA DONDE SE RESGUARDA ---
+                    # --------------------------------------------------------------------------------------
+                    # el parseo consiste en
+                    # 1. Detectar el area donde se resguarda el expediente (si no se detecta, es una violacion)
+                    # 2. Detectar los soportes reportados en la ubicacion (si no se detecta ninguno, es una violacion)
+                    # 3. Detectar violaciones de formato (orden, uso de comas, etc)
+                    # 4. Detectar fragmentos de texto que puedan indicar violaciones de contenido, se les considerara fragmentos
+                    # si no se encuentra un soporte (como numeros de serie de muebles, nombres de sistemas institucionales, correos electronicos, indicadores espaciales, descripcion de muebles)
 
-                    result: LocationResult = location_review.review(
-                        parse_result)
+                    location_validator = LocationValidator(
+                        parser, location_review)
 
-                    if result.has_violation:
-                        messages.append(result.suggestion_message)
-                    
+                    issues, parse_result = location_validator.validate(
+                        ubication_value,
+                        workbook_data.catalog_areas.get_area_names(),
+                        row_idx,
+                        ubicacion_col
+                    )
 
-                    if messages:
-                        final_message = "\n".join(f"- {m}" for m in messages)
-
-                        cell = cells[ubicacion_col]
+                    for issue in issues:
+                        final_message = issue.message
+                        cell = cells[issue.column]
                         cell.is_valid = False
-                        cell.suggestion_message = final_message
+                        append_message(cell, final_message)
+                        cell_ref = build_cell_reference(issue.row, issue.column, data_row_start)
+                        sheet_report.add(issue.category, ReportItem(
+                            cell=cell_ref["cell"],
+                            row=cell_ref["row"],
+                            column=cell_ref["column"],
+                            message=final_message
+                        ))
 
-                        cell_ref = build_cell_reference(
-                            row_idx, ubicacion_col, data_row_start)
+                    # parse_result: ParseResult = parser.parse(
+                    #     ubication_value, workbook_data.catalog_areas.get_area_names())
 
-                        sheet_report.add(
-                            "ubicacion_especifica",
-                            ReportItem(
-                                cell=cell_ref["cell"],
-                                row=cell_ref["row"],
-                                column=cell_ref["column"],
-                                message=final_message
-                            )
-                        )
+                    # if parse_result.errors:
+                    #     messages.extend(parse_result.errors)
+
+                    # --------------------------------------------------------------------
+                    # ---  REVISION DE UBICACION PARA DETECTAR VIOLACIONES DE FORMATO  ---
+                    # ---                 Y DE CONTENIDO (OFICINA Y SOPORTES)          ---
+                    # --------------------------------------------------------------------
+
+                    # se revisa:
+                    # 1. Si no se detectó un área, es una violación
+                    # 2. Si no se detectaron soportes, es una violación
+                    # 3. Si se detectaron violaciones en el texto (como numeros de series de mueble, nombres de sistemas
+                    # institucionales, correos electronicos, indicadores espaciales, descripcion de muebles) es una violación
+                    # 4. Si existen fragmentos, es una violacion
+                    # result: LocationResult = location_review.review(
+                    #     parse_result)
+
+                    # if result.has_violation:
+                    #     messages.append(result.suggestion_message)
+
+                    # # agregamos las violaciones detectadas al reporte
+                    # if messages:
+                    #     final_message = "\n".join(f"- {m}" for m in messages)
+
+                    #     cell = cells[ubicacion_col]
+                    #     cell.is_valid = False
+                    #     cell.suggestion_message = final_message
+
+                    #     cell_ref = build_cell_reference(
+                    #         row_idx, ubicacion_col, data_row_start)
+
+                    #     sheet_report.add(
+                    #         "ubicacion_especifica",
+                    #         ReportItem(
+                    #             cell=cell_ref["cell"],
+                    #             row=cell_ref["row"],
+                    #             column=cell_ref["column"],
+                    #             message=final_message
+                    #         )
+                    #     )
+
+                    # --------------------------------------------------------------------------------------
+                    # ---  REVISION DE OBSERVACIONES PARA DETECTAR INCONSISTENCIAS ENTRE LOS SOPORTES    ---
+                    # ---                  REPORTADOS Y LOS DETECTADOS EN LA UBICACION                   ---
+                    # --------------------------------------------------------------------------------------
+
+                    # La revision de observaciones consiste:
+                    # 1. Revisar que no cuente con ubicion especifica (que no tenga algun nombre de sistema institucional, numero de serie, descripcion de muebles, indicadores espaciales, etc). Si cuenta con ubicacion especifica, no se hace la revision de observaciones porque se asume que el responsable ya tiene toda la informacion necesaria para completar los datos del expediente. Si no cuenta con ubicacion especifica, se asume que el responsable no tiene toda la informacion y se le revisan las observaciones para detectar si hay alguna inconsistencia entre los soportes detectados en la ubicacion y lo que se indica en las observaciones (por ejemplo, si se detecta un soporte digital en la ubicacion pero en las observaciones no se indica el tamaño del expediente en KB o MB, es una inconsistencia y se le sugiere al responsable que indique el tamaño del expediente en las observaciones).
+                    # 2. Revisar que se coloque los tipos de soporte en donde se resguardan los expedientes (SOPORTE FISICO, SOPORTE DIGITAL, SOPORTE HIBRIDO)
+                    # y que esta informacion sea consistente entre la ubicacion y las observaciones
+                    # 3. Revisar que si el expediente está cerrado (que tenga fecha de cierre), se indique el tamaño del expediente en las observaciones (en KB o MB para soporte digital, o la cantidad de fojas para soporte físico) y que esta informacion sea consistente con los soportes detectados en la ubicacion.
 
                     observation_col = headers_map['OBSERVACIONES'] - 1
 
@@ -235,6 +289,20 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
 
                         cells[observation_col].is_valid = False
 
+                    # -------------------------------------------------------------------------------
+                    # ---  REVISION DE DATOS PERSONALES EN NOMBRE DEL EXPEDIENTE, DOCUMENTACION,  ---
+                    # ---                          UBICACION Y OBSERVACIONES                      ---
+                    # -------------------------------------------------------------------------------
+                    # Los datos personales que se revisan son:
+                    # 1. Nombres de personas
+                    # 2. Correos electrónicos
+                    # 3. CURP
+                    # 4. RFC
+                    # 5. Números telefónicos
+                    # 6. Números de cuenta bancaria o CLABE
+                    # 7. NSS
+                    # 8. Nombres de sistemas institucionales
+                    # 9. Rutas o enlaces a plataformas en la nube
                     name_value = row[headers_map['NOMBRE DEL EXPEDIENTE'] - 1]
                     documentation_value = row[headers_map['DOCUMENTACION'] - 1]
                     ubication_value = row[headers_map['UBICACION'] - 1]
@@ -291,8 +359,12 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                                 )
                             )
 
+                # -------------------------------------------------------------------
+                # -------------  GUARDADO DE REPORTE Y CAMBIOS EN EXCEL -------------
+                # -------------------------------------------------------------------
                 book = excel_instance_w.get_sheet_by_name(sheet_name)
-                # guardando el reporte por hoja
+
+                # guardando el reporte por hoja en la bd para mostrarlo posteriormente en el front
                 if not sheet_report.categorias and not sheet_report.formato:
                     create_analysis_sheet(
                         sheet_name, None, i, job_id, area_producer.id)
@@ -300,6 +372,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     create_analysis_sheet(sheet_name, asdict(
                         sheet_report), i, job_id, area_producer.id)
 
+                # agregamos comentario y resaltado amarillo a las celdas con violaciones detectadas
                 for row_excel, col_excel, message in changes:
                     cell = book.cell(row=row_excel, column=col_excel)
                     cell.fill = relleno_amarillo
@@ -340,7 +413,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                 error_message=e.message,
                 error_type="INVALID_FORMAT"
             )
-            
+
         except Exception as e:
             update_job(job_id, status="error")
             traceback_str = traceback.format_exc()

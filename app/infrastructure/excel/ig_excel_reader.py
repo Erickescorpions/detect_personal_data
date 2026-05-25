@@ -3,10 +3,13 @@ from app.domain.ig_detect_range_result import find_data_limit
 from app.domain.models.File import ExcelFile
 from app.domain.models.ig_excel_structure import SheetData
 from app.shared.string_utils import normalize
+from app.domain.ig_format import IGHeader
+
 
 class IGExcelReader:
     def read_sheet(self, sheet, header_result):
-        data_row_limit = find_data_limit(sheet)
+        data_row_limit = find_data_limit(
+            sheet, header_result.headers_map[IGHeader.REGISTRO])
 
         rows = self.iter_rows(
             sheet=sheet,
@@ -32,7 +35,7 @@ class IGExcelReader:
             raise InvalidFormat(
                 f"La hoja '{sheet.title}' no cumple con el formato IG"
             )
-        
+
         sheet = file.get_sheet_by_name(sheet_name)
 
         rows = self.read_sheet(sheet, header_result)

@@ -72,6 +72,24 @@ def review_personal_data(value, cell, sheet_report, review_service, cell_ref):
     )
 
 
+def is_empty_row(
+    row,
+    cols_to_process
+):
+
+    for _, col_index in cols_to_process.items():
+
+        value = row[col_index]
+
+        if value is None:
+            continue
+
+        if str(value).strip():
+            return False
+
+    return True
+
+
 def process_ig(app, job_id, file_path, filename, temp_folder):
 
     with app.app_context():
@@ -155,6 +173,9 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                 }
 
                 for row_idx, row in enumerate(sheet.rows):
+                    if is_empty_row(row, cols_to_process):
+                        continue
+                    
                     cells = build_row_cells(row, cols_to_process)
 
                     # extraemos los valores de las columnas a revisar
@@ -314,7 +335,6 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                 else:
                     create_analysis_sheet(sheet_name, asdict(
                         sheet_report), i, job_id, area_producer.id)
-
 
                 for row_excel, col_excel, message in changes:
                     cell = book.cell(

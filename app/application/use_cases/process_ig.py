@@ -1,30 +1,32 @@
-import gc
+
 from app.domain.detectors.personal_data_detector import PersonalDataDetector
+from app.domain.exceptions.InvalidFormat import InvalidFormat
 from app.domain.ig_format import IGFormat, IGHeader
 from app.domain.models.File import ExcelFile
 from app.domain.models.ig_cell import IGCell
 from app.domain.models.ig_parsing import ParseResult
 from app.domain.models.validation_report import ReportItem, SheetReport
 from app.domain.parsing.Parser import Parser
-from app.domain.services.area_service import get_or_create_area, update_area_sent_info, get_or_create_area_producer
 from app.domain.services.analysis_sheet_service import create_analysis_sheet
+from app.domain.services.area_service import get_or_create_area, update_area_sent_info, get_or_create_area_producer
 from app.domain.services.observations_review import observations_review
 from app.domain.services.personal_data_review import PersonalDataReviewService
 from app.domain.services.review_location import ReviewLocation
+from app.domain.validators.location_validator import LocationValidator
+from app.domain.validators.observation_validator import ObservationValidator
 from app.extensions import db
 from app.infrastructure.excel.add_comment_to_excel import add_comment_to_excel
+from app.infrastructure.excel.ig_excel_analyzer import IGExcelAnalyzer
 from app.infrastructure.excel.ig_excel_reader import IGExcelReader
 from app.infrastructure.persistence.job_store import update_job
 from app.shared.excel_utils import build_cell_reference
+from app.application.services.apply_issues import apply_issues
 from dataclasses import asdict
 from openpyxl.styles import PatternFill
 from sqlalchemy.exc import SQLAlchemyError
 import os
 import traceback
-from app.domain.exceptions.InvalidFormat import InvalidFormat
-from app.infrastructure.excel.ig_excel_analyzer import IGExcelAnalyzer
-from app.domain.validators.location_validator import LocationValidator
-
+from openpyxl.cell.cell import MergedCell
 
 import logging
 logger = logging.getLogger(__name__)
@@ -97,6 +99,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
             # Detectamos violaciones (cualquier tipo)
             parser = Parser()
             location_review = ReviewLocation()
+            observation_validator = ObservationValidator()
 
             relleno_amarillo = PatternFill(start_color='FFFFFF00',
                                            end_color='FFFFFF00',
@@ -193,19 +196,13 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                         cols_to_process[IGHeader.UBICACION]
                     )
 
-                    for issue in issues:
-                        final_message = issue.message
-                        cell = cells[issue.column]
-                        cell.is_valid = False
-                        append_message(cell, final_message)
-                        cell_ref = build_cell_reference(
-                            issue.row, issue.column, data_row_start)
-                        sheet_report.add(issue.category, ReportItem(
-                            cell=cell_ref["cell"],
-                            row=cell_ref["row"],
-                            column=cell_ref["column"],
-                            message=final_message
-                        ))
+                    apply_issues(
+                        issues,
+                        cells,
+                        sheet_report,
+                        data_row_start,
+                        append_message
+                    )
 
                     # --------------------------------------------------------------------------------------
                     # ---  REVISION DE OBSERVACIONES PARA DETECTAR INCONSISTENCIAS ENTRE LOS SOPORTES    ---
@@ -218,39 +215,21 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     # y que esta informacion sea consistente entre la ubicacion y las observaciones
                     # 3. Revisar que si el expediente está cerrado (que tenga fecha de cierre), se indique el tamaño del expediente en las observaciones (en KB o MB para soporte digital, o la cantidad de fojas para soporte físico) y que esta informacion sea consistente con los soportes detectados en la ubicacion.
 
-                    # aqui tiene que hacer la revision de fecha
-                    observation_review = observations_review(
+                    issues = observation_validator.validate(
                         observation_value,
                         date_end_value,
-                        parse_result.supports
+                        parse_result.supports,
+                        row_idx,
+                        cols_to_process[IGHeader.OBSERVACIONES]
                     )
 
-                    if observation_review.errors:
-                        errors = observation_review.errors
-
-                        if len(errors) == 1:
-                            missing_list = errors[0]
-                        else:
-                            missing_list = "\n".join(f"- {e}" for e in errors)
-
-                        cells[cols_to_process[IGHeader.OBSERVACIONES]
-                              ].suggestion_message = missing_list
-
-                        cell_ref = build_cell_reference(
-                            row_idx, cols_to_process[IGHeader.OBSERVACIONES], data_row_start)
-
-                        sheet_report.add(
-                            "soporte_del_expediente",
-                            ReportItem(
-                                cell=cell_ref["cell"],
-                                row=cell_ref["row"],
-                                column=cell_ref["column"],
-                                message=missing_list
-                            )
-                        )
-
-                        cells[cols_to_process[IGHeader.OBSERVACIONES]
-                              ].is_valid = False
+                    apply_issues(
+                        issues,
+                        cells,
+                        sheet_report,
+                        data_row_start,
+                        append_message
+                    )
 
                     # -------------------------------------------------------------------------------
                     # ---  REVISION DE DATOS PERSONALES EN NOMBRE DEL EXPEDIENTE, DOCUMENTACION,  ---
@@ -336,12 +315,18 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     create_analysis_sheet(sheet_name, asdict(
                         sheet_report), i, job_id, area_producer.id)
 
-                # agregamos comentario y resaltado amarillo a las celdas con violaciones detectadas
+
                 for row_excel, col_excel, message in changes:
-                    cell = book.cell(row=row_excel, column=col_excel)
-                    cell.fill = relleno_amarillo
+                    cell = book.cell(
+                        row=row_excel,
+                        column=col_excel
+                    )
+
+                    if isinstance(cell, MergedCell):
+                        continue
 
                     if message:
+                        cell.fill = relleno_amarillo
                         add_comment_to_excel(cell, message)
 
             logger.info("Terminando revision para el job: %s", job_id)

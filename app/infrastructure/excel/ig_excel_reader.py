@@ -6,11 +6,6 @@ from app.shared.string_utils import normalize
 
 class IGExcelReader:
     def read_sheet(self, sheet, header_result):
-        if not header_result.is_valid:
-            raise InvalidFormat(
-                f"La hoja '{sheet.title}' no cumple con el formato IG"
-            )
-
         data_row_limit = find_data_limit(sheet)
 
         rows = self.iter_rows(
@@ -19,7 +14,7 @@ class IGExcelReader:
             row_end=data_row_limit
         )
 
-        return rows, header_result.headers_map, header_result.data_row_start
+        return rows
 
     def iter_rows(self, sheet, row_start, row_end):
         for row in sheet.iter_rows(
@@ -33,16 +28,20 @@ class IGExcelReader:
             ]
 
     def get_sheet_by_name(self, sheet_name: str, file: ExcelFile, header_result):
-
+        if not header_result.is_valid:
+            raise InvalidFormat(
+                f"La hoja '{sheet.title}' no cumple con el formato IG"
+            )
+        
         sheet = file.get_sheet_by_name(sheet_name)
 
-        rows, headers_map, data_row_start = self.read_sheet(sheet, header_result)
+        rows = self.read_sheet(sheet, header_result)
 
         sheet_data = SheetData(
             name=sheet_name,
             rows=rows,
-            headers_map=headers_map,
-            data_row_start=data_row_start
+            headers_map=header_result.headers_map,
+            data_row_start=header_result.data_row_start
         )
 
         return sheet_data

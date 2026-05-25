@@ -1,6 +1,6 @@
 import gc
 from app.domain.detectors.personal_data_detector import PersonalDataDetector
-from app.domain.ig_format import IGFormat
+from app.domain.ig_format import IGFormat, IGHeader
 from app.domain.models.File import ExcelFile
 from app.domain.models.ig_cell import IGCell
 from app.domain.models.ig_parsing import ParseResult
@@ -10,7 +10,7 @@ from app.domain.services.area_service import get_or_create_area, update_area_sen
 from app.domain.services.analysis_sheet_service import create_analysis_sheet
 from app.domain.services.observations_review import observations_review
 from app.domain.services.personal_data_review import PersonalDataReviewService
-from app.domain.services.review_location import ReviewLocation, LocationResult
+from app.domain.services.review_location import ReviewLocation
 from app.extensions import db
 from app.infrastructure.excel.add_comment_to_excel import add_comment_to_excel
 from app.infrastructure.excel.ig_excel_reader import IGExcelReader
@@ -22,7 +22,6 @@ from sqlalchemy.exc import SQLAlchemyError
 import os
 import traceback
 from app.domain.exceptions.InvalidFormat import InvalidFormat
-# from app.shared.memory import log_mem
 from app.infrastructure.excel.ig_excel_analyzer import IGExcelAnalyzer
 from app.domain.validators.location_validator import LocationValidator
 
@@ -33,8 +32,8 @@ logger = logging.getLogger(__name__)
 
 def build_row_cells(row, cols_to_process):
     return {
-        col: IGCell()
-        for col in cols_to_process
+        col_index: IGCell()
+        for _, col_index in cols_to_process.items()
     }
 
 
@@ -119,7 +118,6 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                         "Verifique que el campo 'ÁREA PRODUCTORA' esté presente y correctamente llenado."
                     )
 
-                print(f"CLAVE RAW: {repr(area_info.clave)}")
                 if area_info.clave == "":
                     sheet_report.add_format_error(
                         f"No se encontró la clave del área productora en la hoja '{sheet_name}'. "
@@ -143,25 +141,25 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
 
                 data_row_start = sheet.data_row_start
                 headers_map = sheet.headers_map
-                ubicacion_col = headers_map["UBICACION"] - 1
 
                 changes = []
-                cols_to_process = [
-                    headers_map['NOMBRE DEL EXPEDIENTE'] - 1,
-                    headers_map['DOCUMENTACION'] - 1,
-                    headers_map['UBICACION'] - 1,
-                    headers_map['OBSERVACIONES'] - 1
-                ]
+                cols_to_process = {
+                    IGHeader.EXPEDIENTE: headers_map[IGHeader.EXPEDIENTE] - 1,
+                    IGHeader.DOCUMENTACION: headers_map[IGHeader.DOCUMENTACION] - 1,
+                    IGHeader.UBICACION: headers_map[IGHeader.UBICACION] - 1,
+                    IGHeader.OBSERVACIONES: headers_map[IGHeader.OBSERVACIONES] - 1,
+                    IGHeader.CIERRE: headers_map[IGHeader.CIERRE] - 1
+                }
 
                 for row_idx, row in enumerate(sheet.rows):
                     cells = build_row_cells(row, cols_to_process)
 
-                    ubication_value = row[ubicacion_col]
-
-                    if not ubication_value:
-                        continue
-
-                    messages = []
+                    # extraemos los valores de las columnas a revisar
+                    name_value = row[cols_to_process[IGHeader.EXPEDIENTE]]
+                    documentation_value = row[cols_to_process[IGHeader.DOCUMENTACION]]
+                    ubication_value = row[cols_to_process[IGHeader.UBICACION]]
+                    observation_value = row[cols_to_process[IGHeader.OBSERVACIONES]]
+                    date_end_value = row[cols_to_process[IGHeader.CIERRE]]
 
                     # --------------------------------------------------------------------------------------
                     # ---  PARSEO DE UBICACION PARA OBTENER LOS SOPORTES Y LA OFICINA DONDE SE RESGUARDA ---
@@ -172,35 +170,6 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     # 3. Detectar violaciones de formato (orden, uso de comas, etc)
                     # 4. Detectar fragmentos de texto que puedan indicar violaciones de contenido, se les considerara fragmentos
                     # si no se encuentra un soporte (como numeros de serie de muebles, nombres de sistemas institucionales, correos electronicos, indicadores espaciales, descripcion de muebles)
-
-                    location_validator = LocationValidator(
-                        parser, location_review)
-
-                    issues, parse_result = location_validator.validate(
-                        ubication_value,
-                        workbook_data.catalog_areas.get_area_names(),
-                        row_idx,
-                        ubicacion_col
-                    )
-
-                    for issue in issues:
-                        final_message = issue.message
-                        cell = cells[issue.column]
-                        cell.is_valid = False
-                        append_message(cell, final_message)
-                        cell_ref = build_cell_reference(issue.row, issue.column, data_row_start)
-                        sheet_report.add(issue.category, ReportItem(
-                            cell=cell_ref["cell"],
-                            row=cell_ref["row"],
-                            column=cell_ref["column"],
-                            message=final_message
-                        ))
-
-                    # parse_result: ParseResult = parser.parse(
-                    #     ubication_value, workbook_data.catalog_areas.get_area_names())
-
-                    # if parse_result.errors:
-                    #     messages.extend(parse_result.errors)
 
                     # --------------------------------------------------------------------
                     # ---  REVISION DE UBICACION PARA DETECTAR VIOLACIONES DE FORMATO  ---
@@ -213,32 +182,30 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     # 3. Si se detectaron violaciones en el texto (como numeros de series de mueble, nombres de sistemas
                     # institucionales, correos electronicos, indicadores espaciales, descripcion de muebles) es una violación
                     # 4. Si existen fragmentos, es una violacion
-                    # result: LocationResult = location_review.review(
-                    #     parse_result)
 
-                    # if result.has_violation:
-                    #     messages.append(result.suggestion_message)
+                    location_validator = LocationValidator(
+                        parser, location_review)
 
-                    # # agregamos las violaciones detectadas al reporte
-                    # if messages:
-                    #     final_message = "\n".join(f"- {m}" for m in messages)
+                    issues, parse_result = location_validator.validate(
+                        ubication_value,
+                        workbook_data.catalog_areas.get_area_names(),
+                        row_idx,
+                        cols_to_process[IGHeader.UBICACION]
+                    )
 
-                    #     cell = cells[ubicacion_col]
-                    #     cell.is_valid = False
-                    #     cell.suggestion_message = final_message
-
-                    #     cell_ref = build_cell_reference(
-                    #         row_idx, ubicacion_col, data_row_start)
-
-                    #     sheet_report.add(
-                    #         "ubicacion_especifica",
-                    #         ReportItem(
-                    #             cell=cell_ref["cell"],
-                    #             row=cell_ref["row"],
-                    #             column=cell_ref["column"],
-                    #             message=final_message
-                    #         )
-                    #     )
+                    for issue in issues:
+                        final_message = issue.message
+                        cell = cells[issue.column]
+                        cell.is_valid = False
+                        append_message(cell, final_message)
+                        cell_ref = build_cell_reference(
+                            issue.row, issue.column, data_row_start)
+                        sheet_report.add(issue.category, ReportItem(
+                            cell=cell_ref["cell"],
+                            row=cell_ref["row"],
+                            column=cell_ref["column"],
+                            message=final_message
+                        ))
 
                     # --------------------------------------------------------------------------------------
                     # ---  REVISION DE OBSERVACIONES PARA DETECTAR INCONSISTENCIAS ENTRE LOS SOPORTES    ---
@@ -251,15 +218,9 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     # y que esta informacion sea consistente entre la ubicacion y las observaciones
                     # 3. Revisar que si el expediente está cerrado (que tenga fecha de cierre), se indique el tamaño del expediente en las observaciones (en KB o MB para soporte digital, o la cantidad de fojas para soporte físico) y que esta informacion sea consistente con los soportes detectados en la ubicacion.
 
-                    observation_col = headers_map['OBSERVACIONES'] - 1
-
-                    # obtenemos los valores
-                    observations_value = row[observation_col]
-                    date_end_value = row[headers_map["CIERRE"] - 1]
-
                     # aqui tiene que hacer la revision de fecha
                     observation_review = observations_review(
-                        observations_value,
+                        observation_value,
                         date_end_value,
                         parse_result.supports
                     )
@@ -272,10 +233,11 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                         else:
                             missing_list = "\n".join(f"- {e}" for e in errors)
 
-                        cells[observation_col].suggestion_message = missing_list
+                        cells[cols_to_process[IGHeader.OBSERVACIONES]
+                              ].suggestion_message = missing_list
 
                         cell_ref = build_cell_reference(
-                            row_idx, observation_col, data_row_start)
+                            row_idx, cols_to_process[IGHeader.OBSERVACIONES], data_row_start)
 
                         sheet_report.add(
                             "soporte_del_expediente",
@@ -287,7 +249,8 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                             )
                         )
 
-                        cells[observation_col].is_valid = False
+                        cells[cols_to_process[IGHeader.OBSERVACIONES]
+                              ].is_valid = False
 
                     # -------------------------------------------------------------------------------
                     # ---  REVISION DE DATOS PERSONALES EN NOMBRE DEL EXPEDIENTE, DOCUMENTACION,  ---
@@ -303,53 +266,54 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     # 7. NSS
                     # 8. Nombres de sistemas institucionales
                     # 9. Rutas o enlaces a plataformas en la nube
-                    name_value = row[headers_map['NOMBRE DEL EXPEDIENTE'] - 1]
-                    documentation_value = row[headers_map['DOCUMENTACION'] - 1]
-                    ubication_value = row[headers_map['UBICACION'] - 1]
-                    observation_value = row[observation_col]
+                    name_value = row[cols_to_process[IGHeader.EXPEDIENTE]]
+                    documentation_value = row[cols_to_process[IGHeader.DOCUMENTACION]]
+                    ubication_value = row[cols_to_process[IGHeader.UBICACION]]
+                    observation_value = row[cols_to_process[IGHeader.OBSERVACIONES]]
+                    date_end_value = row[cols_to_process[IGHeader.CIERRE]]
 
                     cell_ref = build_cell_reference(
-                        row_idx, headers_map['NOMBRE DEL EXPEDIENTE'] - 1, data_row_start)
+                        row_idx, cols_to_process[IGHeader.EXPEDIENTE], data_row_start)
                     review_personal_data(
                         name_value,
-                        cells[headers_map['NOMBRE DEL EXPEDIENTE'] - 1],
+                        cells[cols_to_process[IGHeader.EXPEDIENTE]],
                         sheet_report,
                         personal_data_review,
                         cell_ref
                     )
 
                     cell_ref = build_cell_reference(
-                        row_idx, headers_map['DOCUMENTACION'] - 1, data_row_start)
+                        row_idx, cols_to_process[IGHeader.DOCUMENTACION], data_row_start)
                     review_personal_data(
                         documentation_value,
-                        cells[headers_map['DOCUMENTACION'] - 1],
+                        cells[cols_to_process[IGHeader.DOCUMENTACION]],
                         sheet_report,
                         personal_data_review,
                         cell_ref
                     )
 
                     cell_ref = build_cell_reference(
-                        row_idx, headers_map['UBICACION'] - 1, data_row_start)
+                        row_idx, cols_to_process[IGHeader.UBICACION], data_row_start)
                     review_personal_data(
                         ubication_value,
-                        cells[headers_map['UBICACION'] - 1],
+                        cells[cols_to_process[IGHeader.UBICACION]],
                         sheet_report,
                         personal_data_review,
                         cell_ref
                     )
 
                     cell_ref = build_cell_reference(
-                        row_idx, headers_map['OBSERVACIONES'] - 1, data_row_start)
+                        row_idx, cols_to_process[IGHeader.OBSERVACIONES], data_row_start)
                     review_personal_data(
                         observation_value,
-                        cells[headers_map['OBSERVACIONES'] - 1],
+                        cells[cols_to_process[IGHeader.OBSERVACIONES]],
                         sheet_report,
                         personal_data_review,
                         cell_ref
                     )
 
                     # agregamos los comentarios inmediatamente
-                    for col_index in cols_to_process:
+                    for _, col_index in cols_to_process.items():
                         if not cells[col_index].is_valid:
                             changes.append(
                                 (

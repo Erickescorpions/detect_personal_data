@@ -9,7 +9,7 @@ from app.domain.parsing.Parser import Parser
 from app.domain.services.analysis_sheet_service import create_analysis_sheet
 from app.domain.services.area_service import get_or_create_area, update_area_sent_info, get_or_create_area_producer
 from app.domain.services.personal_data_review import PersonalDataReviewService
-from app.domain.services.review_location import ReviewLocation
+from app.domain.services.location_review_service import LocationReviewService
 from app.domain.validators.location_validator import LocationValidator
 from app.domain.validators.observation_validator import ObservationValidator
 from app.domain.validators.personal_data_validator import PersonalDataValidator
@@ -82,7 +82,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
             parser = Parser()
             location_validator = LocationValidator(
                 parser,
-                ReviewLocation()
+                LocationReviewService()
             )
             # personal_data_validator = PersonalDataValidator(
             #     PersonalDataReviewService(PersonalDataDetector()))

@@ -12,7 +12,7 @@ class LocationResult:
     suggestion_message: str | None = None
 
 
-class ReviewLocation:
+class LocationReviewService:
 
     def __init__(self):
         self.detector = SpecificLocationDetector()

@@ -1,26 +1,13 @@
 from app.domain.models.validation_issue import ValidationIssue
 from app.domain.ig_format import IGHeader
 from app.domain.models.row_context import RowContext
-
-# -------------------------------------------------------------------------------
-# ---  REVISION DE DATOS PERSONALES EN NOMBRE DEL EXPEDIENTE, DOCUMENTACION,  ---
-# ---                          UBICACION Y OBSERVACIONES                      ---
-# -------------------------------------------------------------------------------
-# Los datos personales que se revisan son:
-# 1. Nombres de personas
-# 2. Correos electrónicos
-# 3. CURP
-# 4. RFC
-# 5. Números telefónicos
-# 6. Números de cuenta bancaria o CLABE
-# 7. NSS
-# 8. Nombres de sistemas institucionales
-# 9. Rutas o enlaces a plataformas en la nube
+from app.domain.models.detection_payload import DetectionPayload
 
 
 class PersonalDataValidator:
 
     def __init__(self, review_service):
+
         self.review_service = review_service
 
     def validate(
@@ -43,7 +30,7 @@ class PersonalDataValidator:
 
             value = context.get(header)
 
-            if value is None:
+            if not value:
                 continue
 
             result = self.review_service.review(value)
@@ -51,14 +38,30 @@ class PersonalDataValidator:
             if not result["has_personal_data"]:
                 continue
 
+            detections = result["detections"]
+
+            formatted_detections = []
+
+            for detection in detections:
+                formatted_detections.append(
+                    DetectionPayload(
+                        type=detection["type"],
+                        severity=detection["severity"],
+                        message=detection["message"],
+                        matches=detection["matches"]
+                    )
+                )
+
             suggestion_message = "\n".join(
-                result["comments"]
+                f"{d.message}: {', '.join(d.matches)}"
+                for d in formatted_detections
             )
 
             issues.append(
                 ValidationIssue(
                     category="datos_personales",
                     message=suggestion_message,
+                    detections=formatted_detections,
                     row=context.row_idx,
                     column=column_idx
                 )

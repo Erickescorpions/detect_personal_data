@@ -8,7 +8,7 @@ from app.domain.models.validation_report import SheetReport
 from app.domain.parsing.Parser import Parser
 from app.domain.services.analysis_sheet_service import create_analysis_sheet
 from app.domain.services.area_service import get_or_create_area, update_area_sent_info, get_or_create_area_producer
-from app.domain.services.personal_data_review import PersonalDataReviewService
+from app.domain.services.personal_data_review_service import PersonalDataReviewService
 from app.domain.services.location_review_service import LocationReviewService
 from app.domain.validators.location_validator import LocationValidator
 from app.domain.validators.observation_validator import ObservationValidator

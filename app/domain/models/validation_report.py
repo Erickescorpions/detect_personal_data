@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from typing import Dict, List
+from app.domain.models.detection_payload import DetectionPayload
 
 
 @dataclass
@@ -8,10 +9,23 @@ class ReportItem:
     row: int
     column: str
     message: str
+    detections: List[DetectionPayload] = field(default_factory=list)
 
     @staticmethod
     def from_dict(data):
-        return ReportItem(**data)
+
+        detections = [
+            DetectionPayload(**d)
+            for d in data.get("detections", [])
+        ]
+
+        return ReportItem(
+            cell=data["cell"],
+            row=data["row"],
+            column=data["column"],
+            message=data["message"],
+            detections=detections
+        )
 
 
 @dataclass

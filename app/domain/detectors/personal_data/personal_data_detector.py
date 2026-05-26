@@ -1,12 +1,15 @@
 import re
-from app.domain.detectors.shared.email_detector import EmailDetector
-from app.domain.detectors.shared.curp_detector import CurpDetector
-from app.domain.detectors.shared.rfc_detector import RFCDetector
-from app.domain.detectors.shared.phone_detector import PhoneDetector
 from app.domain.detectors.shared.clabe_detector import ClabeDetector
+from app.domain.detectors.shared.curp_detector import CurpDetector
+from app.domain.detectors.shared.email_detector import EmailDetector
+from app.domain.detectors.shared.institutional_system_detector import InstitutionalSystemDetector
 from app.domain.detectors.shared.nss_detector import NSSDetector
 from app.domain.detectors.shared.path_detector import PathDetector
-from app.domain.detectors.shared.institutional_system_detector import InstitutionalSystemDetector
+from app.domain.detectors.shared.phone_detector import PhoneDetector
+from app.domain.detectors.shared.rfc_detector import RFCDetector
+from app.domain.models.detection_result import DetectionResult
+from app.domain.models.severity import Severity
+
 
 class PersonalDataDetector:
     def __init__(self):
@@ -19,7 +22,7 @@ class PersonalDataDetector:
         self.nss_detector = NSSDetector()
         self.path_detector = PathDetector()
         self.system_detector = InstitutionalSystemDetector()
-    
+
     def detect_names(self, text: str):
         # Patrón que requiere título profesional al inicio
         pattern = r'''
@@ -56,15 +59,42 @@ class PersonalDataDetector:
     def detect_cloud_or_paths(self, text: str) -> list[str]:
         return self.path_detector.detect(text)
 
-    def detect_all(self, text: str):
-        return {
-            "names": self.detect_names(text),
-            "emails": self.detect_emails(text),
-            "curp": self.detect_curp(text),
-            "rfc": self.detect_rfc(text),
-            # "phones": self.detect_phone_numbers(text), # desactivados temporalmente
-            # "clabe": self.detect_clabe(text), # desactivados temporalmente
-            # "nss": self.detect_nss(text), # desactivados temporalmente
-            "systems": self.detect_institutional_systems(text),
-            "cloud": self.detect_cloud_or_paths(text)
-        }
+    def detect_all(self, text: str) -> list[DetectionResult]:
+
+        return [
+            DetectionResult(
+                type="names",
+                matches=self.detect_names(text),
+                severity=Severity.LOW
+            ),
+
+            DetectionResult(
+                type="emails",
+                matches=self.detect_emails(text),
+                severity=Severity.HIGH
+            ),
+
+            DetectionResult(
+                type="curp",
+                matches=self.detect_curp(text),
+                severity=Severity.HIGH
+            ),
+
+            DetectionResult(
+                type="rfc",
+                matches=self.detect_rfc(text),
+                severity=Severity.MEDIUM
+            ),
+
+            DetectionResult(
+                type="systems",
+                matches=self.detect_institutional_systems(text),
+                severity=Severity.LOW
+            ),
+
+            DetectionResult(
+                type="cloud",
+                matches=self.detect_cloud_or_paths(text),
+                severity=Severity.MEDIUM
+            )
+        ]

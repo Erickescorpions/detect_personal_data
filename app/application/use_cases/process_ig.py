@@ -1,32 +1,31 @@
-
+from app.application.services.apply_issues import apply_issues
 from app.domain.detectors.personal_data_detector import PersonalDataDetector
 from app.domain.exceptions.InvalidFormat import InvalidFormat
 from app.domain.ig_format import IGFormat, IGHeader
 from app.domain.models.File import ExcelFile
 from app.domain.models.ig_cell import IGCell
-from app.domain.models.ig_parsing import ParseResult
-from app.domain.models.validation_report import ReportItem, SheetReport
+from app.domain.models.row_context import RowContext
+from app.domain.models.validation_report import SheetReport
 from app.domain.parsing.Parser import Parser
 from app.domain.services.analysis_sheet_service import create_analysis_sheet
 from app.domain.services.area_service import get_or_create_area, update_area_sent_info, get_or_create_area_producer
-from app.domain.services.observations_review import observations_review
 from app.domain.services.personal_data_review import PersonalDataReviewService
 from app.domain.services.review_location import ReviewLocation
 from app.domain.validators.location_validator import LocationValidator
 from app.domain.validators.observation_validator import ObservationValidator
+from app.domain.validators.personal_data_validator import PersonalDataValidator
 from app.extensions import db
 from app.infrastructure.excel.add_comment_to_excel import add_comment_to_excel
 from app.infrastructure.excel.ig_excel_analyzer import IGExcelAnalyzer
 from app.infrastructure.excel.ig_excel_reader import IGExcelReader
 from app.infrastructure.persistence.job_store import update_job
-from app.shared.excel_utils import build_cell_reference
-from app.application.services.apply_issues import apply_issues
+from app.shared.excel_utils import append_message
 from dataclasses import asdict
+from openpyxl.cell.cell import MergedCell
 from openpyxl.styles import PatternFill
 from sqlalchemy.exc import SQLAlchemyError
 import os
 import traceback
-from openpyxl.cell.cell import MergedCell
 
 import logging
 logger = logging.getLogger(__name__)
@@ -37,39 +36,6 @@ def build_row_cells(row, cols_to_process):
         col_index: IGCell()
         for _, col_index in cols_to_process.items()
     }
-
-
-def append_message(cell, message):
-    if not message:
-        return
-
-    if cell.suggestion_message:
-        cell.suggestion_message += "\n- " + message
-    else:
-        cell.suggestion_message = f"- {message}"
-
-
-def review_personal_data(value, cell, sheet_report, review_service, cell_ref):
-
-    result = review_service.review(value)
-
-    if not result["has_personal_data"]:
-        return
-
-    suggestion_message = "\n".join(result["comments"])
-
-    append_message(cell, suggestion_message)
-    cell.is_valid = False
-
-    sheet_report.add(
-        "datos_personales",
-        ReportItem(
-            cell=cell_ref["cell"],
-            row=cell_ref["row"],
-            column=cell_ref["column"],
-            message=suggestion_message
-        )
-    )
 
 
 def is_empty_row(
@@ -110,15 +76,16 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
             excel_instance_w.load_workbook()
 
             ig_reader = IGExcelReader()
-            personal_data_detector = PersonalDataDetector()
-            personal_data_review = PersonalDataReviewService(
-                personal_data_detector)
 
             # Detectamos violaciones (cualquier tipo)
             parser = Parser()
-            location_review = ReviewLocation()
+            location_validator = LocationValidator(
+                parser,
+                ReviewLocation()
+            )
+            personal_data_validator = PersonalDataValidator(
+                PersonalDataReviewService(PersonalDataDetector()))
             observation_validator = ObservationValidator()
-
             relleno_amarillo = PatternFill(start_color='FFFFFF00',
                                            end_color='FFFFFF00',
                                            fill_type='solid')
@@ -175,46 +142,20 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                 for row_idx, row in enumerate(sheet.rows):
                     if is_empty_row(row, cols_to_process):
                         continue
-                    
+
                     cells = build_row_cells(row, cols_to_process)
 
                     # extraemos los valores de las columnas a revisar
-                    name_value = row[cols_to_process[IGHeader.EXPEDIENTE]]
-                    documentation_value = row[cols_to_process[IGHeader.DOCUMENTACION]]
-                    ubication_value = row[cols_to_process[IGHeader.UBICACION]]
-                    observation_value = row[cols_to_process[IGHeader.OBSERVACIONES]]
-                    date_end_value = row[cols_to_process[IGHeader.CIERRE]]
-
-                    # --------------------------------------------------------------------------------------
-                    # ---  PARSEO DE UBICACION PARA OBTENER LOS SOPORTES Y LA OFICINA DONDE SE RESGUARDA ---
-                    # --------------------------------------------------------------------------------------
-                    # el parseo consiste en
-                    # 1. Detectar el area donde se resguarda el expediente (si no se detecta, es una violacion)
-                    # 2. Detectar los soportes reportados en la ubicacion (si no se detecta ninguno, es una violacion)
-                    # 3. Detectar violaciones de formato (orden, uso de comas, etc)
-                    # 4. Detectar fragmentos de texto que puedan indicar violaciones de contenido, se les considerara fragmentos
-                    # si no se encuentra un soporte (como numeros de serie de muebles, nombres de sistemas institucionales, correos electronicos, indicadores espaciales, descripcion de muebles)
-
-                    # --------------------------------------------------------------------
-                    # ---  REVISION DE UBICACION PARA DETECTAR VIOLACIONES DE FORMATO  ---
-                    # ---                 Y DE CONTENIDO (OFICINA Y SOPORTES)          ---
-                    # --------------------------------------------------------------------
-
-                    # se revisa:
-                    # 1. Si no se detectó un área, es una violación
-                    # 2. Si no se detectaron soportes, es una violación
-                    # 3. Si se detectaron violaciones en el texto (como numeros de series de mueble, nombres de sistemas
-                    # institucionales, correos electronicos, indicadores espaciales, descripcion de muebles) es una violación
-                    # 4. Si existen fragmentos, es una violacion
-
-                    location_validator = LocationValidator(
-                        parser, location_review)
+                    context = RowContext(
+                        row=row,
+                        row_idx=row_idx,
+                        cols_to_process=cols_to_process,
+                        cells=cells
+                    )
 
                     issues, parse_result = location_validator.validate(
-                        ubication_value,
+                        context,
                         workbook_data.catalog_areas.get_area_names(),
-                        row_idx,
-                        cols_to_process[IGHeader.UBICACION]
                     )
 
                     apply_issues(
@@ -224,24 +165,10 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                         data_row_start,
                         append_message
                     )
-
-                    # --------------------------------------------------------------------------------------
-                    # ---  REVISION DE OBSERVACIONES PARA DETECTAR INCONSISTENCIAS ENTRE LOS SOPORTES    ---
-                    # ---                  REPORTADOS Y LOS DETECTADOS EN LA UBICACION                   ---
-                    # --------------------------------------------------------------------------------------
-
-                    # La revision de observaciones consiste:
-                    # 1. Revisar que no cuente con ubicion especifica (que no tenga algun nombre de sistema institucional, numero de serie, descripcion de muebles, indicadores espaciales, etc). Si cuenta con ubicacion especifica, no se hace la revision de observaciones porque se asume que el responsable ya tiene toda la informacion necesaria para completar los datos del expediente. Si no cuenta con ubicacion especifica, se asume que el responsable no tiene toda la informacion y se le revisan las observaciones para detectar si hay alguna inconsistencia entre los soportes detectados en la ubicacion y lo que se indica en las observaciones (por ejemplo, si se detecta un soporte digital en la ubicacion pero en las observaciones no se indica el tamaño del expediente en KB o MB, es una inconsistencia y se le sugiere al responsable que indique el tamaño del expediente en las observaciones).
-                    # 2. Revisar que se coloque los tipos de soporte en donde se resguardan los expedientes (SOPORTE FISICO, SOPORTE DIGITAL, SOPORTE HIBRIDO)
-                    # y que esta informacion sea consistente entre la ubicacion y las observaciones
-                    # 3. Revisar que si el expediente está cerrado (que tenga fecha de cierre), se indique el tamaño del expediente en las observaciones (en KB o MB para soporte digital, o la cantidad de fojas para soporte físico) y que esta informacion sea consistente con los soportes detectados en la ubicacion.
 
                     issues = observation_validator.validate(
-                        observation_value,
-                        date_end_value,
-                        parse_result.supports,
-                        row_idx,
-                        cols_to_process[IGHeader.OBSERVACIONES]
+                        context,
+                        parse_result.supports
                     )
 
                     apply_issues(
@@ -252,64 +179,14 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                         append_message
                     )
 
-                    # -------------------------------------------------------------------------------
-                    # ---  REVISION DE DATOS PERSONALES EN NOMBRE DEL EXPEDIENTE, DOCUMENTACION,  ---
-                    # ---                          UBICACION Y OBSERVACIONES                      ---
-                    # -------------------------------------------------------------------------------
-                    # Los datos personales que se revisan son:
-                    # 1. Nombres de personas
-                    # 2. Correos electrónicos
-                    # 3. CURP
-                    # 4. RFC
-                    # 5. Números telefónicos
-                    # 6. Números de cuenta bancaria o CLABE
-                    # 7. NSS
-                    # 8. Nombres de sistemas institucionales
-                    # 9. Rutas o enlaces a plataformas en la nube
-                    name_value = row[cols_to_process[IGHeader.EXPEDIENTE]]
-                    documentation_value = row[cols_to_process[IGHeader.DOCUMENTACION]]
-                    ubication_value = row[cols_to_process[IGHeader.UBICACION]]
-                    observation_value = row[cols_to_process[IGHeader.OBSERVACIONES]]
-                    date_end_value = row[cols_to_process[IGHeader.CIERRE]]
+                    issues = personal_data_validator.validate(context)
 
-                    cell_ref = build_cell_reference(
-                        row_idx, cols_to_process[IGHeader.EXPEDIENTE], data_row_start)
-                    review_personal_data(
-                        name_value,
-                        cells[cols_to_process[IGHeader.EXPEDIENTE]],
+                    apply_issues(
+                        issues,
+                        cells,
                         sheet_report,
-                        personal_data_review,
-                        cell_ref
-                    )
-
-                    cell_ref = build_cell_reference(
-                        row_idx, cols_to_process[IGHeader.DOCUMENTACION], data_row_start)
-                    review_personal_data(
-                        documentation_value,
-                        cells[cols_to_process[IGHeader.DOCUMENTACION]],
-                        sheet_report,
-                        personal_data_review,
-                        cell_ref
-                    )
-
-                    cell_ref = build_cell_reference(
-                        row_idx, cols_to_process[IGHeader.UBICACION], data_row_start)
-                    review_personal_data(
-                        ubication_value,
-                        cells[cols_to_process[IGHeader.UBICACION]],
-                        sheet_report,
-                        personal_data_review,
-                        cell_ref
-                    )
-
-                    cell_ref = build_cell_reference(
-                        row_idx, cols_to_process[IGHeader.OBSERVACIONES], data_row_start)
-                    review_personal_data(
-                        observation_value,
-                        cells[cols_to_process[IGHeader.OBSERVACIONES]],
-                        sheet_report,
-                        personal_data_review,
-                        cell_ref
+                        data_row_start,
+                        append_message
                     )
 
                     # agregamos los comentarios inmediatamente

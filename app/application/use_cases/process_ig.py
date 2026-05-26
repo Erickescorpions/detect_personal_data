@@ -1,5 +1,4 @@
 from app.application.services.apply_issues import apply_issues
-from app.domain.detectors.personal_data_detector import PersonalDataDetector
 from app.domain.exceptions.InvalidFormat import InvalidFormat
 from app.domain.ig_format import IGFormat, IGHeader
 from app.domain.models.File import ExcelFile
@@ -26,6 +25,8 @@ from openpyxl.styles import PatternFill
 from sqlalchemy.exc import SQLAlchemyError
 import os
 import traceback
+
+from app.domain.detectors.personal_data.personal_data_detector import PersonalDataDetector as PDD2
 
 import logging
 logger = logging.getLogger(__name__)
@@ -83,8 +84,11 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                 parser,
                 ReviewLocation()
             )
+            # personal_data_validator = PersonalDataValidator(
+            #     PersonalDataReviewService(PersonalDataDetector()))
             personal_data_validator = PersonalDataValidator(
-                PersonalDataReviewService(PersonalDataDetector()))
+                PersonalDataReviewService(PDD2())
+            )
             observation_validator = ObservationValidator()
             relleno_amarillo = PatternFill(start_color='FFFFFF00',
                                            end_color='FFFFFF00',

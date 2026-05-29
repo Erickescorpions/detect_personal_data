@@ -6,4 +6,4 @@ class DetectionPayload:
     type: str
     severity: str
     message: str
-    matches: list[str]
+    matches: list[str] 

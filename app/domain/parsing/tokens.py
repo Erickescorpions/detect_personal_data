@@ -1,53 +1,221 @@
+SEPARATORS = [",", "/", "\\", ".", ";"]
 
-SEPARATORS = [',', '/', '\\', '.', ';']
+# MARCAS / EQUIPOS
 PC_BRANDS = [
-    "DELL", "HP", "HEWLETT PACKARD", "LENOVO", "ACER", "ASUS",
-    "TOSHIBA", "APPLE", "SAMSUNG", "MSI", "IBM", "COMPAQ",
-    "HUAWEI", "SONY", "FUJITSU", "PANASONIC", "LG",
-    "GATEWAY", "ALIENWARE", "RAZER", "VAIO", "MICROSOFT"
+    "DELL",
+    "HP",
+    "HEWLETT PACKARD",
+    "LENOVO",
+    "ACER",
+    "ASUS",
+    "TOSHIBA",
+    "APPLE",
+    "SAMSUNG",
+    "MSI",
+    "IBM",
+    "COMPAQ",
+    "HUAWEI",
+    "SONY",
+    "FUJITSU",
+    "PANASONIC",
+    "LG",
+    "GATEWAY",
+    "ALIENWARE",
+    "RAZER",
+    "VAIO",
+    "MICROSOFT",
+    "EPSON",
+    "XEROX",
+    "CANON",
+    "BROTHER",
+    "KYOCERA",
+    "INTEL",
+    "AMD",
+    "NVIDIA",
+    "CISCO",
+    "UBIQUITI",
+    "TP-LINK",
+    "NETGEAR",
+    "ASROCK",
+    "ZEBRA",
+    "LEXMARK",
 ]
 
+# SERVICIOS EN LA NUBE
 CLOUD_KEYWORDS = [
-    "DRIVE", "GOOGLE DRIVE", "ONEDRIVE", "DROPBOX", "OWN CLOUD", "NEXTCLOUD"
+    "DRIVE",
+    "GOOGLE DRIVE",
+    "ONEDRIVE",
+    "DROPBOX",
+    "OWN CLOUD",
+    "NEXTCLOUD",
+    "GOOGLE CLOUD",
+    "ICLOUD",
+    "MEGA",
+    "BOX",
+    "SHAREPOINT",
+    "AZURE",
+    "AWS",
+    "S3",
 ]
 
+
+# PATRONES DE RUTAS
 PATH_PATTERNS = [
     r"[A-Z]:\\[^\s]*",
     r"https?://[^\s]+",
     r"www\.[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
+    
+    r"\\\\[A-Za-z0-9._-]+\\[^\s]*",  # rutas de red \\servidor\carpeta
+    r"/[A-Za-z0-9/_-]+",  # rutas unix/linux
+    r"[A-Za-z0-9._-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
 ]
 
+# MOBILIARIO
 FURNITURE = [
-    "ANAQUEL", "ARCHIVERO", "ARMARIO", "CAJA", "CAJON", "CREDENZA", "CUBICULO",
-    "ESCRITORIO", "ESTANTE", "GAVETA", "LIBRERO", "LOCKER", "REPISA", "MUEBLE",
-    "REVISTERO", "MESA", "GABINETE"
+    "ANAQUEL",
+    "ARCHIVERO",
+    "ARMARIO",
+    "CAJA",
+    "CAJON",
+    "CREDENZA",
+    "CUBICULO",
+    "ESCRITORIO",
+    "ESTANTE",
+    "GAVETA",
+    "LIBRERO",
+    "LOCKER",
+    "REPISA",
+    "MUEBLE",
+    "REVISTERO",
+    "MESA",
+    "GABINETE",
+
+    "ESTANTERIA",
+    "ENTREPAÑO",
+    "MODULO",
+    "ARCHIVADOR",
+    "RACK",
+    "GAVETERO",
 ]
 
+# DESCRIPTORES
 FURNITURE_DESCRIPTORS = [
     # materiales
-    "METALICO", "MADERA", "PLASTICO",
+    "METALICO",
+    "MADERA",
+    "PLASTICO",
+    "ALUMINIO",
+    "ACRILICO",
+    "VIDRIO",
+
     # colores
-    "GRIS", "NEGRO", "BLANCO", "ROJO", "AZUL", "VERDE", "AMARILLO",
-    "ANARANJADO", "CAFE", "COLORIDO", "CLARO", "OSCURO"
-    # tamaños y pesos
-    "PESADO", "GRANDE", "MEDIANO", "CHICO", "PEQUEÑO", "LIGERO",
+    "GRIS",
+    "NEGRO",
+    "BLANCO",
+    "ROJO",
+    "AZUL",
+    "VERDE",
+    "AMARILLO",
+    "ANARANJADO",
+    "CAFE",
+    "COLORIDO",
+    "CLARO",
+    "OSCURO",
+    "BEIGE",
+    "PLATEADO",
+
+    # tamaños/pesos
+    "PESADO",
+    "GRANDE",
+    "MEDIANO",
+    "CHICO",
+    "PEQUEÑO",
+    "LIGERO",
+    "ALTO",
+    "BAJO",
+    "ANGOSTO",
+    "ANCHO",
+
+    # posiciones
+    "IZQUIERDO",
+    "DERECHO",
+    "SUPERIOR",
+    "INFERIOR",
+    "CENTRAL",
 ]
 
+# UBICACIONES ESPACIALES
 SPATIAL_INDICATORS = [
-    # lugares comunes
-    "SALA", "CUARTO", "BODEGA", "ARCHIVO", "PISO", "PLANTA",
-    "EDIFICIO", "ALA", "OFICINA", "NIVEL", "PASILLO",
+    "SALA",
+    "CUARTO",
+    "BODEGA",
+    "PISO",
+    "PLANTA",
+    "EDIFICIO",
+    "ALA",
+    "NIVEL",
+    "PASILLO",
+    # nuevas
+    "CUBICULO",
+    "RECEPCION",
+    "SITE",
+    "SOTANO",
+    "AZOTEA",
+    "TORRE",
+    "MODULO",
+    "SECCION",
+    "VENTANILLA",
 
-    # preposiciones y adverbios de lugar
-    "DENTRO", "FUERA", "ARRIBA", "ABAJO", "SOBRE", "BAJO",
-    "AL LADO", "CERCANO", "LEJOS", "DELANTE", "DETRAS", "ENTRE"
+    # referencias espaciales
+    "DENTRO",
+    "FUERA",
+    "ARRIBA",
+    "ABAJO",
+    "SOBRE",
+    "BAJO",
+    "AL LADO",
+    "CERCANO",
+    "LEJOS",
+    "DELANTE",
+    "DETRAS",
+    "ENTRE",
+    "FRENTE",
+    "JUNTO",
+    "CERCA",
 ]
 
+# SISTEMAS INSTITUCIONALES
 INSTITUTIONAL_SYSTEMS = [
-    "SICOP", "SISTEMA INTEGRAL DE CONTROL PATRIMONIAL",
-    "SIC", "SISTEMA INSTITUCIONAL DE COMPRAS"
+    "SICOP",
+    "SISTEMA INTEGRAL DE CONTROL PATRIMONIAL",
+    "SIC",
+    "SISTEMA INSTITUCIONAL DE COMPRAS",
 ]
 
+# CONTROL DE INVENTARIO COMO NO SERIE
+INVENTORY_KEYWORDS = [
+    "NO INVENTARIO",
+    "NUM INVENTARIO",
+    "NUMERO DE INVENTARIO",
+    "SERIE",
+    "NO SERIE",
+    "ACTIVO FIJO",
+
+    "NO. INVENTARIO",
+    "NUM. INVENTARIO",
+    "N° INVENTARIO",
+    "FOLIO",
+    "CODIGO",
+    "CÓDIGO",
+    "IDENTIFICADOR",
+    "ETIQUETA",
+    "ID",
+    "ACTIVO",
+    "PATRIMONIO",
+    "NUMERO DE SERIE",
+    "NO. SERIE",
+]
 
 class SupportCatalog:
     CANONICAL = {
@@ -126,6 +294,3 @@ class SupportCatalog:
     def type(cls, support: str) -> str:
         canonical = cls.normalize(support)
         return cls.CANONICAL.get(canonical, "DESCONOCIDO")
-
-
-VALID_SUPPORTS_KEYWORDS = list(SupportCatalog.CANONICAL.keys())

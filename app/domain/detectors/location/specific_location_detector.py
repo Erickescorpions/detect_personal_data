@@ -79,7 +79,7 @@ class SpecificLocationDetector:
                 self.build_detection(
                     Violation.UBICACION_ESPECIFICA,
                     Severity.MEDIUM,
-                    ("Se encontraron posibles " "marcas de equipo o " "computadora."),
+                    ("Se encontraron posibles marcas de equipo o computadora."),
                     computer_names,
                 )
             )
@@ -94,7 +94,7 @@ class SpecificLocationDetector:
                 self.build_detection(
                     Violation.UBICACION_ESPECIFICA,
                     Severity.HIGH,
-                    ("Se encontraron posibles " "rutas o servicios " "en la nube."),
+                    ("Se encontraron posibles rutas o servicios en la nube."),
                     cloud_or_paths,
                 )
             )
@@ -109,7 +109,7 @@ class SpecificLocationDetector:
                 self.build_detection(
                     Violation.UBICACION_ESPECIFICA,
                     Severity.MEDIUM,
-                    ("Se encontraron posibles " "sistemas institucionales."),
+                    ("Se encontraron posibles sistemas institucionales."),
                     institutional_systems,
                 )
             )
@@ -132,7 +132,7 @@ class SpecificLocationDetector:
                 self.build_detection(
                     Violation.UBICACION_ESPECIFICA,
                     Severity.LOW,
-                    ("Se encontraron posibles " "descripciones de muebles."),
+                    ("Se encontraron posibles descripciones de muebles."),
                     forniture_matches,
                 )
             )
@@ -147,7 +147,7 @@ class SpecificLocationDetector:
                 self.build_detection(
                     Violation.UBICACION_ESPECIFICA,
                     Severity.LOW,
-                    ("Se encontraron posibles " "descripciones del espacio."),
+                    ("Se encontraron posibles descripciones del espacio."),
                     spatial_matches,
                 )
             )
@@ -182,7 +182,7 @@ class SpecificLocationDetector:
             self.build_detection(
                 Violation.UBICACION_ESPECIFICA,
                 Severity.HIGH,
-                ("Se encontraron posibles " "referencias de inventario " "o serie."),
+                ("Se encontraron posibles referencias de inventario o serie."),
                 matches,
             )
         )

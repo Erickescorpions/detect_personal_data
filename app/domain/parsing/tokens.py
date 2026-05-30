@@ -52,7 +52,6 @@ CLOUD_KEYWORDS = [
     "GOOGLE CLOUD",
     "ICLOUD",
     "MEGA",
-    "BOX",
     "SHAREPOINT",
     "AZURE",
     "AWS",
@@ -65,10 +64,8 @@ PATH_PATTERNS = [
     r"[A-Z]:\\[^\s]*",
     r"https?://[^\s]+",
     r"www\.[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
-    
     r"\\\\[A-Za-z0-9._-]+\\[^\s]*",  # rutas de red \\servidor\carpeta
-    r"/[A-Za-z0-9/_-]+",  # rutas unix/linux
-    r"[A-Za-z0-9._-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
+    r"[A-Za-z0-9._-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
 ]
 
 # MOBILIARIO
@@ -90,7 +87,6 @@ FURNITURE = [
     "REVISTERO",
     "MESA",
     "GABINETE",
-
     "ESTANTERIA",
     "ENTREPAÑO",
     "MODULO",
@@ -108,7 +104,6 @@ FURNITURE_DESCRIPTORS = [
     "ALUMINIO",
     "ACRILICO",
     "VIDRIO",
-
     # colores
     "GRIS",
     "NEGRO",
@@ -124,7 +119,6 @@ FURNITURE_DESCRIPTORS = [
     "OSCURO",
     "BEIGE",
     "PLATEADO",
-
     # tamaños/pesos
     "PESADO",
     "GRANDE",
@@ -136,7 +130,6 @@ FURNITURE_DESCRIPTORS = [
     "BAJO",
     "ANGOSTO",
     "ANCHO",
-
     # posiciones
     "IZQUIERDO",
     "DERECHO",
@@ -166,7 +159,6 @@ SPATIAL_INDICATORS = [
     "MODULO",
     "SECCION",
     "VENTANILLA",
-
     # referencias espaciales
     "DENTRO",
     "FUERA",
@@ -201,7 +193,6 @@ INVENTORY_KEYWORDS = [
     "SERIE",
     "NO SERIE",
     "ACTIVO FIJO",
-
     "NO. INVENTARIO",
     "NUM. INVENTARIO",
     "N° INVENTARIO",
@@ -216,6 +207,7 @@ INVENTORY_KEYWORDS = [
     "NUMERO DE SERIE",
     "NO. SERIE",
 ]
+
 
 class SupportCatalog:
     CANONICAL = {
@@ -239,16 +231,17 @@ class SupportCatalog:
         "ENTREPAÑO": "FISICO",
 
         "COMPUTADORA": "DIGITAL",
-        "DISCO DURO": "DIGITAL",
-        "DISCO SOLIDO": "DIGITAL",
         "EQUIPO DE COMPUTO": "DIGITAL",
         "LAPTOP": "DIGITAL",
+
+        "DISCO DURO": "DIGITAL",
+        "DISCO SOLIDO": "DIGITAL",
+
         "MEMORIA USB": "DIGITAL",
         "PC": "DIGITAL",
         "SERVIDOR": "DIGITAL",
         "SSD": "DIGITAL",
         "USB": "DIGITAL",
-
         "SISTEMA": "DIGITAL",
         "CORREO ELECTRONICO": "DIGITAL",
         "CORREO": "DIGITAL",
@@ -294,3 +287,6 @@ class SupportCatalog:
     def type(cls, support: str) -> str:
         canonical = cls.normalize(support)
         return cls.CANONICAL.get(canonical, "DESCONOCIDO")
+
+
+VALID_SUPPORTS_KEYWORDS = list(SupportCatalog.CANONICAL.keys())

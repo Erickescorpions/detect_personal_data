@@ -5,6 +5,9 @@ import re
 import difflib
 from app.domain.models.ig_parsing import ParseResult, SupportMatch
 
+import logging
+logger = logging.getLogger(__name__)
+
 class Parser:
 
     def parse(self, text: str, catalog_areas=None) -> ParseResult:
@@ -44,6 +47,8 @@ class Parser:
             support_positions = [p for p in support_positions if p != -1]
 
             if support_positions:
+                logger.debug(f"Posiciones de soportes encontrados: {support_positions}")
+                logger.debug(f"Posición del área encontrada: {area_pos}")
                 first_support_pos = min(support_positions)
 
                 if first_support_pos < area_pos:
@@ -162,21 +167,26 @@ class Parser:
         occupied_ranges = []
 
         for keyword in ordered_keywords:
-            idx = token.find(keyword)
 
-            if idx == -1:
-                continue
+            pattern = rf'(?<![A-ZÁÉÍÓÚÑ0-9]){re.escape(keyword)}(?![A-ZÁÉÍÓÚÑ0-9])'
 
-            start = idx
-            end = idx + len(keyword)
+            for match in re.finditer(pattern, token):
+                start = match.start()
+                end = match.end()
 
-            overlap = any(
-                not (end <= r_start or start >= r_end)
-                for r_start, r_end in occupied_ranges
-            )
-            
-            if not overlap:
-                found.append({"keyword": keyword, "start": start})
+                overlap = any(
+                    not (end <= r_start or start >= r_end)
+                    for r_start, r_end in occupied_ranges
+                )
+
+                if overlap:
+                    continue
+
+                found.append({
+                    "keyword": keyword,
+                    "start": start
+                })
+
                 occupied_ranges.append((start, end))
 
         return sorted(found, key=lambda x: x["start"])

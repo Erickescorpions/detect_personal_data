@@ -51,7 +51,7 @@ CLOUD_KEYWORDS = [
     "NEXTCLOUD",
     "GOOGLE CLOUD",
     "ICLOUD",
-    "MEGA",
+    # "MEGA",
     "SHAREPOINT",
     "AZURE",
     "AWS",

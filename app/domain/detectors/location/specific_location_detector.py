@@ -77,7 +77,7 @@ class SpecificLocationDetector:
 
             detections.append(
                 self.build_detection(
-                    Violation.UBICACION_ESPECIFICA,
+                    "computer_names",
                     Severity.MEDIUM,
                     ("Se encontraron posibles marcas de equipo o computadora."),
                     computer_names,
@@ -92,7 +92,7 @@ class SpecificLocationDetector:
 
             detections.append(
                 self.build_detection(
-                    Violation.UBICACION_ESPECIFICA,
+                    "cloud_paths",
                     Severity.HIGH,
                     ("Se encontraron posibles rutas o servicios en la nube."),
                     cloud_or_paths,
@@ -107,7 +107,7 @@ class SpecificLocationDetector:
 
             detections.append(
                 self.build_detection(
-                    Violation.UBICACION_ESPECIFICA,
+                    "institutional_systems",
                     Severity.MEDIUM,
                     ("Se encontraron posibles sistemas institucionales."),
                     institutional_systems,
@@ -130,7 +130,7 @@ class SpecificLocationDetector:
 
             detections.append(
                 self.build_detection(
-                    Violation.UBICACION_ESPECIFICA,
+                    "furniture",
                     Severity.LOW,
                     ("Se encontraron posibles descripciones de muebles."),
                     forniture_matches,
@@ -145,7 +145,7 @@ class SpecificLocationDetector:
 
             detections.append(
                 self.build_detection(
-                    Violation.UBICACION_ESPECIFICA,
+                    "spatial",
                     Severity.LOW,
                     ("Se encontraron posibles descripciones del espacio."),
                     spatial_matches,
@@ -189,8 +189,6 @@ class SpecificLocationDetector:
 
         return detections
 
-    # MAIN
-
     def check(self, text: str) -> list[DetectionResult]:
 
         if not text:
@@ -199,15 +197,12 @@ class SpecificLocationDetector:
         detections = []
 
         # Inventarios / series
-
         detections.extend(self._check_inventory_context(text))
 
         # Validaciones digitales
-
         detections.extend(self._check_digital_support(text))
 
         # Validaciones físicas
-
         detections.extend(self._check_physical_support(text))
 
         return detections

@@ -65,7 +65,6 @@ PATH_PATTERNS = [
     r"https?://[^\s]+",
     r"www\.[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
     r"\\\\[A-Za-z0-9._-]+\\[^\s]*",  # rutas de red \\servidor\carpeta
-    r"[A-Za-z0-9._-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
 ]
 
 # MOBILIARIO

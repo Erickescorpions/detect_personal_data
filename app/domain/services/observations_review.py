@@ -6,6 +6,65 @@ from app.domain.detectors.specific_location_detector import SpecificLocationDete
 import re
 from datetime import datetime
 
+FOJAS_TERMS = [
+    "FOJA",
+    "FOJAS",
+    "HOJA",
+    "HOJAS",
+    "FJS",
+]
+
+DIGITAL_SIZE_TERMS = [
+    "KB",
+    "MB",
+    "GB",
+]
+
+
+def build_alternatives_pattern(values: list[str]) -> str:
+    return "|".join(re.escape(v) for v in values)
+
+
+fojas_pattern = build_alternatives_pattern(FOJAS_TERMS)
+
+digital_pattern = build_alternatives_pattern(DIGITAL_SIZE_TERMS)
+
+FISICO_PATTERN = re.compile(
+    rf"\b("
+    rf"\d+\s*({fojas_pattern})(\s+UTILES)?"
+    rf"|"
+    rf"({fojas_pattern})(\s+UTILES)?\s*\d+"
+    rf")\b",
+    re.IGNORECASE,
+)
+
+DIGITAL_PATTERN = re.compile(rf"\b\d+(\.\d+)?\s*({digital_pattern})\b", re.IGNORECASE)
+
+SUPPORT_PATTERN = re.compile(
+    r"SOPORTE\s+"
+    r"(HIBRIDO|FISICO|DIGITAL|ELECTRONICO)"
+    r"(\s*(Y|/|&)\s*(FISICO|DIGITAL|ELECTRONICO))*"
+)
+
+PHYSICAL_SUPPORT_TERMS = [
+    "SOPORTE FISICO",
+    "DOCUMENTO FISICO",
+    "DOCUMENTACION FISICA",
+    "EXPEDIENTE FISICO",
+]
+
+DIGITAL_SUPPORT_TERMS = [
+    "SOPORTE DIGITAL",
+    "SOPORTE ELECTRONICO",
+    "DOCUMENTO DIGITAL",
+]
+
+
+def contains_any(text, values):
+
+    return any(term in text for term in values)
+
+
 def unique_supports_by_category(supports: list[SupportMatch]) -> list[SupportMatch]:
     seen = set()
     unique = []
@@ -17,46 +76,60 @@ def unique_supports_by_category(supports: list[SupportMatch]) -> list[SupportMat
 
     return unique
 
+
 def indicate_type_support(value: str, supports: list[SupportMatch]) -> list[str]:
     """
     Devuelve lista de soportes faltantes.
     Si la lista está vacía, todo está correcto.
     """
+    value = normalize(value)
+
     missing = []
     value_upper = value.upper()
-    SUPPORT_PATTERN = re.compile(
-        r'SOPORTE\s+'
-        r'(HIBRIDO|FISICO|DIGITAL|ELECTRONICO)'
-        r'(\s*(Y|/)\s*(FISICO|DIGITAL|ELECTRONICO))*'
-    )
 
     match = SUPPORT_PATTERN.search(value_upper)
 
     found_supports = set()
 
     if match:
-        parts = re.findall(r'HIBRIDO|FISICO|DIGITAL|ELECTRONICO', match.group())
+        parts = re.findall(r"HIBRIDO|FISICO|DIGITAL|ELECTRONICO", match.group())
         found_supports = set(parts)
 
-    has_hibrido = "HIBRIDO" in found_supports
-    has_digital = bool(found_supports & {"DIGITAL", "ELECTRONICO"}) or has_hibrido
-    has_fisico = "FISICO" in found_supports or has_hibrido
+    regex_has_hibrido = "HIBRIDO" in found_supports
+
+    regex_has_digital = (
+        bool(found_supports & {"DIGITAL", "ELECTRONICO"}) or regex_has_hibrido
+    )
+
+    regex_has_fisico = "FISICO" in found_supports or regex_has_hibrido
+
+    catalog_has_fisico = contains_any(value_upper, PHYSICAL_SUPPORT_TERMS)
+
+    catalog_has_digital = contains_any(value_upper, DIGITAL_SUPPORT_TERMS)
+
+    has_hibrido = regex_has_hibrido
+
+    has_fisico = regex_has_fisico or catalog_has_fisico
+
+    has_digital = regex_has_digital or catalog_has_digital
 
     if not supports:
         if not has_digital and not has_fisico and not has_hibrido:
-            missing.append("No se identificó el tipo de soporte. Debe indicarse el tipo soporte en el que se resguarda el expediente (por ejemplo: SOPORTE FÍSICO, SOPORTE DIGITAL o SOPORTE HÍBRIDO).")
-    
+            missing.append(
+                "No se identificó el tipo de soporte. Debe indicarse el tipo soporte en el que se resguarda el expediente (por ejemplo: SOPORTE FÍSICO, SOPORTE DIGITAL o SOPORTE HÍBRIDO)."
+            )
+
     unique_supports = unique_supports_by_category(supports)
 
     for support in unique_supports:
 
-        if support.category == 'DIGITAL':
+        if support.category == "DIGITAL":
             if not (has_digital or has_hibrido):
                 missing.append(
                     f"De acuerdo con el tipo de soporte especificado en la columna 'UBICACIÓN' ({support.canonical}), es necesario indicar: SOPORTE DIGITAL."
                 )
 
-        elif support.category == 'FISICO':
+        elif support.category == "FISICO":
             if not (has_fisico or has_hibrido):
                 missing.append(
                     f"De acuerdo con el tipo de soporte especificado en la columna 'UBICACIÓN' ({support.canonical}), es necesario indicar: SOPORTE FISICO."
@@ -64,7 +137,7 @@ def indicate_type_support(value: str, supports: list[SupportMatch]) -> list[str]
 
         else:
             missing.append(
-                "No se identificó un tipo de soporte válido. Debe indicarse en la columna \"UBICACIÓN\" el soporte en el que se resguarda el expediente (por ejemplo: SOPORTE FÍSICO, SOPORTE DIGITAL o SOPORTE HÍBRIDO)."
+                'No se identificó un tipo de soporte válido. Debe indicarse en la columna "UBICACIÓN" el soporte en el que se resguarda el expediente (por ejemplo: SOPORTE FÍSICO, SOPORTE DIGITAL o SOPORTE HÍBRIDO).'
             )
 
     return missing
@@ -74,11 +147,8 @@ def review_size_record(value: str, supports: list[SupportMatch]) -> list[str]:
     """
     Devuelve lista de especificaciones de tamaño faltantes.
     """
+    value = normalize(value)
     missing = []
-    DIGITAL_PATTERN = re.compile(r'\b\d+\s*(KB|MB)\b')
-    FISICO_PATTERN = re.compile(
-        r'\b(\d+\s*(FOJAS?|HOJAS?)|(FOJAS?|HOJAS?)\s*\d+)\b'
-    )
 
     if not supports:
         if not DIGITAL_PATTERN.search(value) and not FISICO_PATTERN.search(value):
@@ -86,17 +156,17 @@ def review_size_record(value: str, supports: list[SupportMatch]) -> list[str]:
                 "Debe especificarse el tamaño del expediente (en KB o MB para soporte digital, "
                 "o la cantidad de fojas para soporte físico) porque el expediente está concluido."
             )
-    
+
     unique_supports = unique_supports_by_category(supports)
 
     for support in unique_supports:
-        if support.category == 'DIGITAL':
+        if support.category == "DIGITAL":
             if not DIGITAL_PATTERN.search(value):
                 missing.append(
                     "Debe especificarse el tamaño del expediente digital en KB o MB porque el expediente está concluido."
                 )
 
-        elif support.category == 'FISICO':
+        elif support.category == "FISICO":
             if not FISICO_PATTERN.search(value):
                 missing.append(
                     "Debe especificarse la cantidad de fojas del expediente físico porque el expediente está concluido."
@@ -112,17 +182,25 @@ def review_size_record(value: str, supports: list[SupportMatch]) -> list[str]:
 
 
 def protect_size_specification(value: str) -> str:
-    """
-    Protege el tamaño especificado en las observaciones,
-    evitando que se considere una violación.
-    """
-    pattern = r'\b\d+\s*(KB|MB|FOJA(S)?|HOJA(S)?)\b'
-    protected_value = re.sub(pattern, '_TAM_EXPEDIENTE_',
-                             value, flags=re.IGNORECASE)
-    return protected_value
+
+    value = normalize(value)
+
+    pattern = (
+        rf"\b("
+        rf"\d+(\.\d+)?\s*({digital_pattern})"
+        rf"|"
+        rf"\d+\s*({fojas_pattern})(\s+UTILES)?"
+        rf"|"
+        rf"({fojas_pattern})(\s+UTILES)?\s*\d+"
+        rf")\b"
+    )
+
+    return re.sub(pattern, "_TAM_EXPEDIENTE_", value, flags=re.IGNORECASE)
 
 
-def observations_review(observation_text: str, date_end: datetime | None, supports: list[SupportMatch]):
+def observations_review(
+    observation_text: str, date_end: datetime | None, supports: list[SupportMatch]
+):
     missing_supports = indicate_type_support(observation_text, supports)
 
     if has_valid_date(date_end):
@@ -132,13 +210,16 @@ def observations_review(observation_text: str, date_end: datetime | None, suppor
 
     observation_protected = protect_size_specification(observation_text)
     sld = SpecificLocationDetector()
-    violation = sld.check(observation_protected)
-    has_specific_location = violation is not None
+    violations = sld.check(observation_protected)
+    if violations:
+        has_specific_location = len(violations) > 0
+    else:
+        has_specific_location = False
 
     return ObservationResult(
         has_support_type=len(missing_supports) == 0,
         has_size_specification=len(missing_sizes) == 0,
         has_specific_location=has_specific_location,
         missing_supports=missing_supports,
-        missing_sizes=missing_sizes
+        missing_sizes=missing_sizes,
     )

@@ -3,6 +3,7 @@ from app.domain.models.Violations import Violation
 from app.domain.models.detection_result import DetectionResult
 from app.domain.models.severity import Severity
 from app.domain.parsing.tokens import SPATIAL_INDICATORS
+
 from app.domain.detectors.shared.keyword_detector import KeywordDetector
 from app.domain.detectors.shared.path_detector import PathDetector
 from app.domain.detectors.shared.computer_name_detector import ComputerNameDetector
@@ -52,6 +53,30 @@ class SpecificLocationDetector:
     def detect_spatial_location(self, text: str) -> list[str]:
 
         return self.spatial_detector.detect(text)
+
+
+    def detect_location_fragments(self, text: str) -> list[str]:
+
+        indicators = (
+            SPATIAL_INDICATORS
+        )
+
+        matches = []
+
+        for indicator in indicators:
+
+            pattern = re.compile(
+                rf"\b{re.escape(indicator)}"
+                rf"(?:\s+[A-Z0-9\/\-]+){{1,3}}",
+                re.IGNORECASE
+            )
+
+            matches.extend(
+                match.group(0)
+                for match in pattern.finditer(text)
+            )
+
+        return matches
 
     # HELPERS
 
@@ -139,7 +164,7 @@ class SpecificLocationDetector:
 
         # Indicadores espaciales
 
-        spatial_matches = self.detect_spatial_location(raw)
+        spatial_matches = self.detect_location_fragments(raw)
 
         if spatial_matches:
 

@@ -2,13 +2,22 @@ import re
 from app.domain.detectors.shared.clabe_detector import ClabeDetector
 from app.domain.detectors.shared.curp_detector import CurpDetector
 from app.domain.detectors.shared.email_detector import EmailDetector
-from app.domain.detectors.shared.institutional_system_detector import InstitutionalSystemDetector
+from app.domain.detectors.shared.institutional_system_detector import (
+    InstitutionalSystemDetector,
+)
 from app.domain.detectors.shared.nss_detector import NSSDetector
 from app.domain.detectors.shared.path_detector import PathDetector
 from app.domain.detectors.shared.phone_detector import PhoneDetector
 from app.domain.detectors.shared.rfc_detector import RFCDetector
 from app.domain.models.detection_result import DetectionResult
 from app.domain.models.severity import Severity
+
+from app.domain.catalogs.persons import (
+    COMMON_NAMES,
+    COMMON_SURNAMES,
+    ACADEMIC_TITLES,
+    NAME_CONNECTORS,
+)
 
 
 class PersonalDataDetector:
@@ -23,17 +32,44 @@ class PersonalDataDetector:
         self.path_detector = PathDetector()
         self.system_detector = InstitutionalSystemDetector()
 
-    def detect_names(self, text: str):
-        # Patrón que requiere título profesional al inicio
-        pattern = r'''
-            \b
-            (?:DR|DRA|MTRO|MTRA|ING|LIC|PROF|SR|SRA|SRTA|ARQ|PSIC)\.?
-            \s+
-            [A-ZÁÉÍÓÚÑ]{2,}
-            (?:\s+[A-ZÁÉÍÓÚÑ]{2,}){0,3}
-            '''
+    def is_person_name(self, candidate: str) -> bool:
+        tokens = candidate.split()
 
-        return re.findall(pattern, text, re.VERBOSE)
+        # quitamos títulos
+        if tokens and tokens[0] in ACADEMIC_TITLES:
+            tokens = tokens[1:]
+
+        # ignoramos conectores
+        filtered_tokens = [token for token in tokens if token not in NAME_CONNECTORS]
+
+        nombre_count = sum(1 for token in filtered_tokens if token in COMMON_NAMES)
+
+        apellido_count = sum(1 for token in filtered_tokens if token in COMMON_SURNAMES)
+
+        return nombre_count >= 1 and apellido_count >= 1
+
+    def detect_names(self, text: str) -> list[str]:
+        title_pattern = "|".join(
+            re.escape(x) for x in sorted(ACADEMIC_TITLES, key=len, reverse=True)
+        )
+
+        name_pattern = "|".join(
+            re.escape(x) for x in sorted(COMMON_NAMES, key=len, reverse=True)
+        )
+
+        # los candidatos deben empezar por un titulo opcional, seguido de un nombre
+        pattern = rf"""
+            (?:{name_pattern})
+            (?:\s+[A-ZÁÉÍÓÚÑ]+){{1,5}}
+            """
+
+        matches = [m.group(0) for m in re.finditer(pattern, text, re.VERBOSE)]
+        results = []
+        for match in matches:
+            candidate = " ".join(match.split())
+            if self.is_person_name(candidate):
+                results.append(candidate)
+        return list(dict.fromkeys(results))
 
     def detect_emails(self, text: str):
         return self.email_detector.detect(text)
@@ -63,38 +99,25 @@ class PersonalDataDetector:
 
         return [
             DetectionResult(
-                type="names",
-                matches=self.detect_names(text),
-                severity=Severity.LOW
+                type="names", matches=self.detect_names(text), severity=Severity.LOW
             ),
-
             DetectionResult(
-                type="emails",
-                matches=self.detect_emails(text),
-                severity=Severity.HIGH
+                type="emails", matches=self.detect_emails(text), severity=Severity.HIGH
             ),
-
             DetectionResult(
-                type="curp",
-                matches=self.detect_curp(text),
-                severity=Severity.HIGH
+                type="curp", matches=self.detect_curp(text), severity=Severity.HIGH
             ),
-
             DetectionResult(
-                type="rfc",
-                matches=self.detect_rfc(text),
-                severity=Severity.MEDIUM
+                type="rfc", matches=self.detect_rfc(text), severity=Severity.MEDIUM
             ),
-
             DetectionResult(
                 type="systems",
                 matches=self.detect_institutional_systems(text),
-                severity=Severity.LOW
+                severity=Severity.LOW,
             ),
-
             DetectionResult(
                 type="cloud",
                 matches=self.detect_cloud_or_paths(text),
-                severity=Severity.MEDIUM
-            )
+                severity=Severity.MEDIUM,
+            ),
         ]

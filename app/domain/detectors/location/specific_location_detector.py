@@ -2,7 +2,7 @@ import re
 from app.domain.models.Violations import Violation
 from app.domain.models.detection_result import DetectionResult
 from app.domain.models.severity import Severity
-from app.domain.parsing.tokens import SPATIAL_INDICATORS
+from app.domain.parsing.tokens import FURNITURE_PHYSICAL_SPACES
 
 from app.domain.detectors.shared.keyword_detector import KeywordDetector
 from app.domain.detectors.shared.path_detector import PathDetector
@@ -21,12 +21,13 @@ from app.domain.detectors.shared.inventory_keyword_detectors import (
 class SpecificLocationDetector:
 
     def __init__(self):
-        self.computer_name_detector = ComputerNameDetector()
-        self.path_detector = PathDetector()
-        self.institutional_system_detector = InstitutionalSystemDetector()
+        self.computer_name_detector = ComputerNameDetector() # siempre 
+        self.path_detector = PathDetector() # siempre
+        self.institutional_system_detector = InstitutionalSystemDetector() # siempre
+
         self.forniture_description_detector = FornitureDescriptionDetector()
         self.inventory_detector = InventoryKeywordDetector()
-        self.spatial_detector = KeywordDetector(SPATIAL_INDICATORS)
+        self.spatial_detector = KeywordDetector(FURNITURE_PHYSICAL_SPACES)
 
     # DETECCIONES
 
@@ -55,31 +56,7 @@ class SpecificLocationDetector:
         return self.spatial_detector.detect(text)
 
 
-    def detect_location_fragments(self, text: str) -> list[str]:
-
-        indicators = (
-            SPATIAL_INDICATORS
-        )
-
-        matches = []
-
-        for indicator in indicators:
-
-            pattern = re.compile(
-                rf"\b{re.escape(indicator)}"
-                rf"(?:\s+[A-Z0-9\/\-]+){{1,3}}",
-                re.IGNORECASE
-            )
-
-            matches.extend(
-                match.group(0)
-                for match in pattern.finditer(text)
-            )
-
-        return matches
-
     # HELPERS
-
     def build_detection(
         self, dtype: str, severity: Severity, message: str, matches: list[str]
     ) -> DetectionResult:
@@ -164,7 +141,7 @@ class SpecificLocationDetector:
 
         # Indicadores espaciales
 
-        spatial_matches = self.detect_location_fragments(raw)
+        spatial_matches = self.detect_spatial_location(raw)
 
         if spatial_matches:
 

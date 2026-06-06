@@ -21,7 +21,7 @@ class LocationReviewService:
         "institutional_systems": {
             "message": ("Se detectaron posibles sistemas institucionales.")
         },
-        "furniture": {"message": ("Se detectaron posibles referencias a mobiliario.")},
+        "furniture": {"message": ("Se detectó una posible referencia específica de ubicación física:")},
         "spatial": {"message": ("Se detectaron posibles referencias espaciales.")},
         "inventory": {
             "message": ("Se detectaron posibles números de inventario o serie.")
@@ -39,7 +39,9 @@ class LocationReviewService:
         detections = []
 
         if not missing_support:
-            detections = self.detector.check(parse_result.text_without_area)
+            for token in parse_result.tokens:
+                token_detections = self.detector.check(token)
+                detections.extend(token_detections)
 
         formatted_detections = []
 

@@ -13,4 +13,5 @@ class ParseResult:
     supports: List[SupportMatch]
     analysis_fragments: List[str]
     text_without_area: str
+    tokens: List[str]
     errors: List[str]

@@ -2,7 +2,7 @@ from app.domain.exceptions.InvalidFormat import InvalidFormat
 from app.domain.ig_detect_range_result import find_data_limit
 from app.domain.models.File import ExcelFile
 from app.domain.models.ig_excel_structure import SheetData
-from app.shared.string_utils import normalize
+from app.shared.string_utils import normalize_row
 from app.domain.ig_format import IGHeader
 
 
@@ -26,7 +26,7 @@ class IGExcelReader:
             values_only=True
         ):
             yield [
-                normalize("" if cell is None else str(cell))
+                normalize_row("" if cell is None else str(cell))
                 for cell in row
             ]
 

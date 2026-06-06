@@ -1,4 +1,3 @@
-
 SEPARATORS = [",", ".", "-", "_"]
 SPECIAL_CHARACTERS = [",", "/", "\\", ".", ";", "-"]
 
@@ -89,8 +88,7 @@ FURNITURE = [
     "MESA",
     "GABINETE",
     "ESTANTERIA",
-    "ENTREPAÑO",
-    "ENTREPANO" "MODULO",
+    "ENTREPANO",
     "ARCHIVADOR",
     "RACK",
     "GAVETERO",
@@ -139,28 +137,7 @@ FURNITURE_DESCRIPTORS = [
     "CENTRAL",
 ]
 
-# UBICACIONES ESPACIALES
-SPATIAL_INDICATORS = [
-    "SALA",
-    "CUARTO",
-    "BODEGA",
-    "PISO",
-    "PLANTA",
-    "EDIFICIO",
-    "ALA",
-    "NIVEL",
-    "PASILLO",
-    # nuevas
-    "CUBICULO",
-    "RECEPCION",
-    "SITE",
-    "SOTANO",
-    "AZOTEA",
-    "TORRE",
-    "MODULO",
-    "SECCION",
-    "VENTANILLA",
-    # referencias espaciales
+FURNITURE_SPACIAL_INDICATORS = [
     "DENTRO",
     "FUERA",
     "ARRIBA",
@@ -176,6 +153,27 @@ SPATIAL_INDICATORS = [
     "FRENTE",
     "JUNTO",
     "CERCA",
+]
+
+# UBICACIONES ESPACIALES
+FURNITURE_PHYSICAL_SPACES = [
+    "SALA",
+    "CUARTO",
+    "BODEGA",
+    "PISO",
+    "PLANTA",
+    "EDIFICIO",
+    "ALA",
+    "NIVEL",
+    "PASILLO",
+    "RECEPCION",
+    "SITE",
+    "SOTANO",
+    "AZOTEA",
+    "TORRE",
+    "MODULO",
+    "SECCION",
+    "VENTANILLA",
 ]
 
 # SISTEMAS INSTITUCIONALES
@@ -209,7 +207,7 @@ INVENTORY_KEYWORDS = [
     "NO SERIE",
     "SN",
     "S N",
-    "INVENTARIO"
+    "INVENTARIO",
 ]
 
 

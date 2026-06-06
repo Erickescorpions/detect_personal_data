@@ -67,6 +67,7 @@ class Parser:
             supports=supports,
             analysis_fragments=fragments,
             text_without_area=full_text,
+            tokens=tokens,
             errors=errors
         )
 

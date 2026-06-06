@@ -1,4 +1,6 @@
-SEPARATORS = [",", "/", "\\", ".", ";"]
+
+SEPARATORS = [",", ".", "-", "_"]
+SPECIAL_CHARACTERS = [",", "/", "\\", ".", ";", "-"]
 
 # MARCAS / EQUIPOS
 PC_BRANDS = [
@@ -88,7 +90,7 @@ FURNITURE = [
     "GABINETE",
     "ESTANTERIA",
     "ENTREPAÑO",
-    "MODULO",
+    "ENTREPANO" "MODULO",
     "ARCHIVADOR",
     "RACK",
     "GAVETERO",
@@ -192,8 +194,8 @@ INVENTORY_KEYWORDS = [
     "SERIE",
     "NO SERIE",
     "ACTIVO FIJO",
-    "NO. INVENTARIO",
-    "NUM. INVENTARIO",
+    "NO INVENTARIO",
+    "NUM INVENTARIO",
     "N° INVENTARIO",
     "FOLIO",
     "CODIGO",
@@ -204,7 +206,10 @@ INVENTORY_KEYWORDS = [
     "ACTIVO",
     "PATRIMONIO",
     "NUMERO DE SERIE",
-    "NO. SERIE",
+    "NO SERIE",
+    "SN",
+    "S N",
+    "INVENTARIO"
 ]
 
 
@@ -228,14 +233,11 @@ class SupportCatalog:
         "MESA": "FISICO",
         "GABINETE": "FISICO",
         "ENTREPAÑO": "FISICO",
-
         "COMPUTADORA": "DIGITAL",
         "EQUIPO DE COMPUTO": "DIGITAL",
         "LAPTOP": "DIGITAL",
-
         "DISCO DURO": "DIGITAL",
         "DISCO SOLIDO": "DIGITAL",
-
         "MEMORIA USB": "DIGITAL",
         "PC": "DIGITAL",
         "SERVIDOR": "DIGITAL",

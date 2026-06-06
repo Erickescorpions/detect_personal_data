@@ -113,7 +113,6 @@ class Parser:
             if area.upper() in text_upper:
                 return area
 
-        # fallback con fuzzy
         best_match = None
 
         for area in catalog_areas:

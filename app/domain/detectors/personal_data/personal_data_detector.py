@@ -48,16 +48,42 @@ class PersonalDataDetector:
 
         return nombre_count >= 1 and apellido_count >= 1
 
-    def detect_names(self, text: str) -> list[str]:
-        title_pattern = "|".join(
-            re.escape(x) for x in sorted(ACADEMIC_TITLES, key=len, reverse=True)
-        )
+    def normalize_person_name(self, candidate: str) -> str | None:
+        tokens = candidate.split()
 
+        filtered = [token for token in tokens if token not in NAME_CONNECTORS]
+
+        if len(filtered) < 2:
+            return None
+
+        if filtered[0] not in COMMON_NAMES:
+            return None
+
+        valid_tokens = [filtered[0]]
+        found_surname = False
+
+        for token in filtered[1:]:
+
+            if token in COMMON_NAMES:
+                valid_tokens.append(token)
+
+            elif token in COMMON_SURNAMES:
+                valid_tokens.append(token)
+                found_surname = True
+
+            else:
+                break
+
+        if not found_surname and len(valid_tokens) == 1:
+            return None
+
+        return " ".join(valid_tokens)
+
+    def detect_names(self, text: str) -> list[str]:
         name_pattern = "|".join(
             re.escape(x) for x in sorted(COMMON_NAMES, key=len, reverse=True)
         )
 
-        # los candidatos deben empezar por un titulo opcional, seguido de un nombre
         pattern = rf"""
             (?:{name_pattern})
             (?:\s+[A-ZÁÉÍÓÚÑ]+){{1,5}}
@@ -67,8 +93,10 @@ class PersonalDataDetector:
         results = []
         for match in matches:
             candidate = " ".join(match.split())
-            if self.is_person_name(candidate):
-                results.append(candidate)
+            normalized = self.normalize_person_name(candidate)
+            if normalized:
+                results.append(normalized)
+
         return list(dict.fromkeys(results))
 
     def detect_emails(self, text: str):

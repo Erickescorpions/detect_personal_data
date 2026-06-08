@@ -2,16 +2,13 @@ import re
 from app.domain.models.Violations import Violation
 from app.domain.models.detection_result import DetectionResult
 from app.domain.models.severity import Severity
-from app.domain.parsing.tokens import FURNITURE_PHYSICAL_SPACES
-
-from app.domain.detectors.shared.keyword_detector import KeywordDetector
 from app.domain.detectors.shared.path_detector import PathDetector
 from app.domain.detectors.shared.computer_name_detector import ComputerNameDetector
 from app.domain.detectors.shared.institutional_system_detector import (
     InstitutionalSystemDetector,
 )
-from app.domain.detectors.shared.forniture_description_detector import (
-    FornitureDescriptionDetector,
+from app.domain.detectors.shared.physicalLocationReferenceDetector import (
+    PhysicalLocationReferenceDetector,
 )
 from app.domain.detectors.shared.inventory_keyword_detectors import (
     InventoryKeywordDetector,
@@ -21,42 +18,31 @@ from app.domain.detectors.shared.inventory_keyword_detectors import (
 class SpecificLocationDetector:
 
     def __init__(self):
-        self.computer_name_detector = ComputerNameDetector() # siempre 
-        self.path_detector = PathDetector() # siempre
-        self.institutional_system_detector = InstitutionalSystemDetector() # siempre
-
-        self.forniture_description_detector = FornitureDescriptionDetector()
+        self.computer_name_detector = ComputerNameDetector()  # siempre
+        self.path_detector = PathDetector()  # siempre
+        self.institutional_system_detector = InstitutionalSystemDetector()  # siempre
         self.inventory_detector = InventoryKeywordDetector()
-        self.spatial_detector = KeywordDetector(FURNITURE_PHYSICAL_SPACES)
+        self.physical_location_reference_detector = PhysicalLocationReferenceDetector()
 
     # DETECCIONES
 
     def detect_inventory_context(self, text: str) -> list[str]:
-
         return self.inventory_detector.detect(text)
 
     def detect_computer_names(self, text: str) -> list[str]:
-
         return self.computer_name_detector.detect(text)
 
     def detect_cloud_or_paths(self, text: str) -> list[str]:
-
         return self.path_detector.detect(text)
 
     def detect_institutional_systems(self, text: str) -> list[str]:
-
         return self.institutional_system_detector.detect(text)
 
-    def detect_furniture_description(self, text: str) -> list[str]:
-
-        return self.forniture_description_detector.detect(text)
-
-    def detect_spatial_location(self, text: str) -> list[str]:
-
-        return self.spatial_detector.detect(text)
-
+    def detect_physical_locations(self, text: str) -> list[str]:
+        return self.physical_location_reference_detector.detect(text)
 
     # HELPERS
+
     def build_detection(
         self, dtype: str, severity: Severity, message: str, matches: list[str]
     ) -> DetectionResult:
@@ -121,36 +107,20 @@ class SpecificLocationDetector:
     # VALIDACIONES FISICAS
 
     def _check_physical_support(self, raw: str) -> list[DetectionResult]:
-
         detections = []
+        physical_matches = self.detect_physical_locations(raw)
 
-        # Descripciones de muebles físicos
-
-        forniture_matches = self.detect_furniture_description(raw)
-
-        if forniture_matches:
+        if physical_matches:
 
             detections.append(
                 self.build_detection(
-                    "furniture",
-                    Severity.LOW,
-                    ("Se encontraron posibles descripciones de muebles."),
-                    forniture_matches,
-                )
-            )
-
-        # Indicadores espaciales
-
-        spatial_matches = self.detect_spatial_location(raw)
-
-        if spatial_matches:
-
-            detections.append(
-                self.build_detection(
-                    "spatial",
-                    Severity.LOW,
-                    ("Se encontraron posibles descripciones del espacio."),
-                    spatial_matches,
+                    Violation.UBICACION_ESPECIFICA,
+                    Severity.HIGH,
+                    (
+                        "Se encontraron posibles referencias físicas "
+                        "específicas de localización."
+                    ),
+                    physical_matches,
                 )
             )
 
@@ -193,18 +163,13 @@ class SpecificLocationDetector:
 
     def check(self, text: str) -> list[DetectionResult]:
 
-        if not text:
+        if not text or not text.strip():
             return []
 
         detections = []
 
-        # Inventarios / series
         detections.extend(self._check_inventory_context(text))
-
-        # Validaciones digitales
         detections.extend(self._check_digital_support(text))
-
-        # Validaciones físicas
         detections.extend(self._check_physical_support(text))
 
         return detections

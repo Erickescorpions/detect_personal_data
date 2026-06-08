@@ -21,7 +21,11 @@ class LocationReviewService:
         "institutional_systems": {
             "message": ("Se detectaron posibles sistemas institucionales.")
         },
-        "furniture": {"message": ("Se detectó una posible referencia específica de ubicación física:")},
+        "furniture": {
+            "message": (
+                "Se detectó una posible referencia específica de ubicación física:"
+            )
+        },
         "spatial": {"message": ("Se detectaron posibles referencias espaciales.")},
         "inventory": {
             "message": ("Se detectaron posibles números de inventario o serie.")

@@ -2,7 +2,9 @@ from app.domain.models.ig_observation import ObservationResult
 from app.domain.models.ig_parsing import SupportMatch
 from app.domain.validators.date_validator import has_valid_date
 from app.shared.string_utils import normalize
-from app.domain.detectors.location.specific_location_detector import SpecificLocationDetector
+from app.domain.detectors.location.specific_location_detector import (
+    SpecificLocationDetector,
+)
 import re
 from datetime import datetime
 

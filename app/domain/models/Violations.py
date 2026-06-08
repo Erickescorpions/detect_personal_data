@@ -1,13 +1,6 @@
-from dataclasses import dataclass
+from enum import StrEnum
 
 
-class Violation:
+class Violation(StrEnum):
     UBICACION_ESPECIFICA = "UBICACION_ESPECIFICA"
     DATOS_PERSONALES = "DATOS_PERSONALES"
-
-
-@dataclass
-class ViolationDetail:
-    type: str
-    message: str
-    matches: list[str]

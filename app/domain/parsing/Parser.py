@@ -5,6 +5,11 @@ import re
 import difflib
 from app.domain.models.ig_parsing import ParseResult, SupportMatch
 
+import logging
+
+logger = logging.getLogger(__name__)
+
+
 class Parser:
 
     def parse(self, text: str, catalog_areas=None) -> ParseResult:
@@ -17,14 +22,13 @@ class Parser:
         tokens = self._restore_tokens(tokens, replacements)
 
         full_text = " ".join(tokens)
-        area = self._detect_area_in_text(full_text, catalog_areas)
+
+        # area = self._detect_area_in_text(full_text, catalog_areas)
+        area = self._detect_area_in_tokens(tokens, catalog_areas)
 
         if area:
-            pattern = re.compile(rf'\b{re.escape(area)}\b', re.IGNORECASE)
-            tokens = [
-                pattern.sub("", token).strip()
-                for token in tokens
-            ]
+            pattern = re.compile(rf"\b{re.escape(area)}\b", re.IGNORECASE)
+            tokens = [pattern.sub("", token).strip() for token in tokens]
             full_text = pattern.sub("", full_text)
 
         supports, fragments = self._extract_supports(tokens)
@@ -35,15 +39,13 @@ class Parser:
             area_pos = text.find(area.upper())
 
             # buscar primer soporte encontrado en texto
-            support_positions = [
-                text.find(s.raw.upper())
-                for s in supports
-                if s.raw
-            ]
+            support_positions = [text.find(s.raw.upper()) for s in supports if s.raw]
 
             support_positions = [p for p in support_positions if p != -1]
 
             if support_positions:
+                logger.debug(f"Posiciones de soportes encontrados: {support_positions}")
+                logger.debug(f"Posición del área encontrada: {area_pos}")
                 first_support_pos = min(support_positions)
 
                 if first_support_pos < area_pos:
@@ -62,18 +64,18 @@ class Parser:
             supports=supports,
             analysis_fragments=fragments,
             text_without_area=full_text,
-            errors=errors
+            tokens=tokens,
+            errors=errors,
         )
 
-    
     def _tokenize(self, text: str) -> list[str]:
-        tokens = re.split('|'.join(map(re.escape, SEPARATORS)), text)
+        tokens = re.split("|".join(map(re.escape, SEPARATORS)), text)
         return [token.strip() for token in tokens if token.strip()]
 
     def _protect_patterns(self, text):
         patterns = [
-            r'https?://\S+',
-            r'(?!\.)[A-Za-z0-9._%+-]{1,64}(?<!\.)@(?:[A-Za-z0-9-]{1,63}\.)+[A-Za-z]{2,63}',
+            r"https?://\S+",
+            r"(?!\.)[A-Za-z0-9._%+-]{1,64}(?<!\.)@(?:[A-Za-z0-9-]{1,63}\.)+[A-Za-z]{2,63}",
         ]
 
         protected = text
@@ -89,18 +91,14 @@ class Parser:
 
         return protected, replacements
 
-
     def _restore_tokens(self, tokens, replacements):
-        return [
-            self._restore_patterns(token, replacements)
-            for token in tokens
-        ]
-    
+        return [self._restore_patterns(token, replacements) for token in tokens]
+
     def _restore_patterns(self, token, replacements):
         for placeholder, original in replacements.items():
             token = token.replace(placeholder, original)
         return token
-    
+
     def _detect_area_in_text(self, text, catalog_areas):
         text_upper = text.upper()
 
@@ -108,15 +106,10 @@ class Parser:
             if area.upper() in text_upper:
                 return area
 
-        # fallback con fuzzy
         best_match = None
 
         for area in catalog_areas:
-            ratio = difflib.SequenceMatcher(
-                None,
-                text_upper,
-                area.upper()
-            ).ratio()
+            ratio = difflib.SequenceMatcher(None, text_upper, area.upper()).ratio()
 
             if best_match is None or ratio > best_match[0]:
                 best_match = (ratio, area)
@@ -125,16 +118,40 @@ class Parser:
             return best_match[1]
 
         return None
-    
+
+    def _detect_area_in_tokens(self, tokens, catalog_areas):
+        for token in tokens:
+            for area in catalog_areas:
+                if area == token:
+                    return area
+
+        best_match = None
+
+        for token in tokens:
+
+            token = " ".join(token.split())
+
+            for area in catalog_areas:
+
+                ratio = difflib.SequenceMatcher(None, token, area).ratio()
+
+                if best_match is None or ratio > best_match[0]:
+                    best_match = (ratio, area)
+
+        if best_match and best_match[0] >= 0.9:
+            return best_match[1]
+
+        return None
+
     def _extract_supports(self, tokens):
         supports = []
         seen = set()
         fragments = []
 
         for token in tokens:
-            if token == '':
+            if token == "":
                 continue
-            
+
             found = self._find_support_keywords(token)
 
             if not found:
@@ -149,34 +166,32 @@ class Parser:
                     seen.add(match.canonical)
 
         return supports, fragments
-    
+
     def _find_support_keywords(self, token):
         found = []
 
-        ordered_keywords = sorted(
-            VALID_SUPPORTS_KEYWORDS,
-            key=len,
-            reverse=True
-        )
+        ordered_keywords = sorted(VALID_SUPPORTS_KEYWORDS, key=len, reverse=True)
 
         occupied_ranges = []
 
         for keyword in ordered_keywords:
-            idx = token.find(keyword)
 
-            if idx == -1:
-                continue
+            pattern = rf"(?<![A-ZÁÉÍÓÚÑ0-9]){re.escape(keyword)}(?![A-ZÁÉÍÓÚÑ0-9])"
 
-            start = idx
-            end = idx + len(keyword)
+            for match in re.finditer(pattern, token):
+                start = match.start()
+                end = match.end()
 
-            overlap = any(
-                not (end <= r_start or start >= r_end)
-                for r_start, r_end in occupied_ranges
-            )
-            
-            if not overlap:
+                overlap = any(
+                    not (end <= r_start or start >= r_end)
+                    for r_start, r_end in occupied_ranges
+                )
+
+                if overlap:
+                    continue
+
                 found.append({"keyword": keyword, "start": start})
+
                 occupied_ranges.append((start, end))
 
         return sorted(found, key=lambda x: x["start"])
@@ -198,12 +213,7 @@ class Parser:
             raw = token[start:end].strip()
 
             matches.append(
-                SupportMatch(
-                    canonical=canonical,
-                    category=category,
-                    raw=raw
-                )
+                SupportMatch(canonical=canonical, category=category, raw=raw)
             )
 
         return matches
-    

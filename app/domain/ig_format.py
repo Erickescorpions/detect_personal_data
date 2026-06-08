@@ -1,4 +1,19 @@
 from dataclasses import dataclass
+from enum import StrEnum
+
+
+class IGHeader(StrEnum):
+    REGISTRO = 'NUMERO DE REGISTRO'
+    CLASIFICACION = 'CODIGO DE CLASIFICACION'
+    EXPEDIENTE = 'NOMBRE DEL EXPEDIENTE'
+    DOCUMENTACION = 'DOCUMENTACION'
+    APERTURA = 'APERTURA'
+    CIERRE = 'CIERRE'
+    AT = 'AT'
+    AC = 'AC'
+    UBICACION = 'UBICACION'
+    OBSERVACIONES = 'OBSERVACIONES'
+
 
 @dataclass(frozen=True)
 class IGFormat:
@@ -18,21 +33,21 @@ class IGFormat:
 
 
     required_headers: tuple[str, ...] = (
-        'NUMERO DE REGISTRO',
-        'CODIGO DE CLASIFICACION',
-        'NOMBRE DEL EXPEDIENTE',
-        'DOCUMENTACION',
-        'APERTURA',
-        'CIERRE',
-        'AT',
-        'AC',
-        'UBICACION',
-        'OBSERVACIONES'
+        IGHeader.REGISTRO,
+        IGHeader.CLASIFICACION,
+        IGHeader.EXPEDIENTE,
+        IGHeader.DOCUMENTACION,
+        IGHeader.APERTURA,
+        IGHeader.CIERRE,
+        IGHeader.AT,
+        IGHeader.AC,
+        IGHeader.UBICACION,
+        IGHeader.OBSERVACIONES
     )
 
     subheaders: tuple[str, ...] = (
-        'APERTURA',
-        'CIERRE',
-        'AT',
-        'AC'
+        IGHeader.APERTURA,
+        IGHeader.CIERRE,
+        IGHeader.AT,
+        IGHeader.AC
     )

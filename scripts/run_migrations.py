@@ -1,5 +1,8 @@
 import os
 import pymysql
+from dotenv import load_dotenv
+
+load_dotenv()
 
 MIGRATIONS_PATH = "database/migrations"
 
@@ -11,7 +14,7 @@ def get_connection():
         password=os.environ.get("DATABASE_PASSWORD"),
         database=os.environ.get("DATABASE_NAME"),
         port=int(os.environ.get("DATABASE_PORT", 3306)),
-        autocommit=True
+        autocommit=True,
     )
 
 

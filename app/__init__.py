@@ -4,7 +4,9 @@ from .router import main_bp
 from .infrastructure.logging.logger import setup_logger
 from .extensions import db
 from werkzeug.middleware.proxy_fix import ProxyFix
+from flask_wtf.csrf import CSRFProtect
 
+csrf = CSRFProtect()
 
 def create_app(config_class="config.DevelopmentConfig"):
     app = Flask(__name__, instance_relative_config=True)
@@ -37,5 +39,6 @@ def create_app(config_class="config.DevelopmentConfig"):
     )
 
     db.init_app(app)
+    csrf.init_app(app)
 
     return app

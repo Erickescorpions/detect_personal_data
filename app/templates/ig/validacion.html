@@ -42,6 +42,7 @@
     <!-- FORMULARIO -->
     <form enctype="multipart/form-data" class="form upload-form" method="post">
 
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <!-- INPUT FILE -->
       <div class="form-group">
         <label for="file" class="form-label">

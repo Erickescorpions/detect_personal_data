@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 from typing import Dict, List
-from app.domain.models.detection_payload import DetectionPayload
+from .detection_result import DetectionResult
 
 
 @dataclass
@@ -9,22 +9,19 @@ class ReportItem:
     row: int
     column: str
     message: str
-    detections: List[DetectionPayload] = field(default_factory=list)
+    detections: List[DetectionResult] = field(default_factory=list)
 
     @staticmethod
     def from_dict(data):
 
-        detections = [
-            DetectionPayload(**d)
-            for d in data.get("detections", [])
-        ]
+        detections = [DetectionResult(**d) for d in data.get("detections", [])]
 
         return ReportItem(
             cell=data["cell"],
             row=data["row"],
             column=data["column"],
             message=data["message"],
-            detections=detections
+            detections=detections,
         )
 
 
@@ -46,7 +43,4 @@ class SheetReport:
             for k, v in data.get("categorias", {}).items()
         }
 
-        return SheetReport(
-            categorias=categorias,
-            formato=data.get("formato", [])
-        )
+        return SheetReport(categorias=categorias, formato=data.get("formato", []))

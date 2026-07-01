@@ -1,35 +1,59 @@
-from dataclasses import dataclass
 from app.domain.detectors.location.specific_location_detector import (
     SpecificLocationDetector,
 )
-
-
-import logging
-
-logger = logging.getLogger(__name__)
+from app.domain.models.detection_result import Detections, DetectionResult
 
 
 class LocationReviewService:
 
     DETECTION_CONFIG = {
-        "computer_names": {
-            "message": ("Se detectaron posibles marcas o nombres de equipos.")
+        Detections.COMPUTER_NAME: {
+            "message": ("Se detectaron posibles nombres o marcas de equipos de cómputo")
         },
-        "cloud_paths": {
-            "message": ("Se detectaron posibles rutas locales o servicios en la nube.")
+        Detections.CLOUD_PATH: {
+            "message": (
+                "Se detectaron posibles rutas de acceso o servicios de almacenamiento"
+            )
         },
-        "institutional_systems": {
-            "message": ("Se detectaron posibles sistemas institucionales.")
+        Detections.INSTITUTIONAL_SYSTEM: {
+            "message": ("Se detectaron posibles nombres de sistemas institucionales")
         },
-        "furniture": {"message": ("Se detectó una posible referencia específica de ubicación física:")},
-        "spatial": {"message": ("Se detectaron posibles referencias espaciales.")},
-        "inventory": {
-            "message": ("Se detectaron posibles números de inventario o serie.")
+        Detections.PHYSICAL_LOCATION_REFERENCE: {
+            "message": (
+                "Se detectó una posible descripción que indica el lugar exacto donde se resguarda la documentación"
+            )
+        },
+        Detections.INVENTORY_REFERENCE: {
+            "message": (
+                "Se detectaron posibles números de inventario, serie o identificación"
+            )
         },
     }
 
     def __init__(self):
         self.detector = SpecificLocationDetector()
+
+    def _format_detections(self, detections) -> list[DetectionResult]:
+
+        formatted = []
+
+        for detection in detections:
+
+            if not detection.matches:
+                continue
+
+            config = self.DETECTION_CONFIG.get(detection.type, {})
+
+            formatted.append(
+                DetectionResult(
+                    type=detection.type,
+                    severity=detection.severity,
+                    matches=sorted(set(detection.matches)),
+                    message=config.get("message", str(detection.type)),
+                )
+            )
+
+        return formatted
 
     def review(self, parse_result):
 
@@ -39,36 +63,19 @@ class LocationReviewService:
         detections = []
 
         if not missing_support:
+
             for token in parse_result.tokens:
-                token_detections = self.detector.check(token)
-                detections.extend(token_detections)
 
-        formatted_detections = []
+                detections.extend(self.detector.check(token))
 
-        for detection in detections:
-
-            if not detection.matches:
-                continue
-
-            config = self.DETECTION_CONFIG.get(detection.type, {})
-
-            unique_values = sorted(set(detection.matches))
-
-            formatted_detections.append(
-                {
-                    "type": detection.type,
-                    "severity": detection.severity.value,
-                    "message": config.get("message", detection.type),
-                    "matches": unique_values,
-                }
-            )
+        formatted_detections = self._format_detections(detections)
 
         return {
             "has_location_issues": (
                 missing_area
                 or missing_support
-                or len(formatted_detections) > 0
-                or len(parse_result.analysis_fragments) > 0
+                or bool(formatted_detections)
+                or bool(parse_result.analysis_fragments)
             ),
             "missing_area": missing_area,
             "missing_support": missing_support,

@@ -111,18 +111,14 @@
     <h1 class="download-title">Archivo procesado correctamente</h1>
 
     <p class="download-text">
-      El archivo con los resultados del análisis está listo para descargarse.
-      Este archivo incluye observaciones mediante celdas resaltadas y comentarios para facilitar su revisión.
-    </p>
-
-    <p class="download-text">
-      ⚠️ El archivo descargado es únicamente un <strong>reporte de revisión</strong>.
-      Las correcciones deben realizarse sobre el <strong>archivo original</strong> que fue cargado en el sistema.
+      El archivo con los resultados del análisis está listo para descargarse. Este archivo incluye
+      observaciones mediante celdas resaltadas y comentarios para facilitar su revisión.
     </p>
 
     <p class="download-micro">
-      El archivo generado no conserva elementos gráficos, por lo que no debe utilizarse como documento de
-      trabajo final.
+      ⚠️ El archivo generado es únicamente un apoyo para la revisión. Los cuadros de texto, firmas y
+      otros elementos gráficos del documento original pueden no conservarse, por lo que las
+      correcciones deben realizarse siempre sobre el archivo original.
     </p>
 
     <div class="download-buttons">
@@ -130,8 +126,6 @@
         <button type="submit" class="btn btn-primary">Descargar archivo Excel</button>
       </form>
     </div>
-
-    <p class="download-micro">Si la descarga no inició automáticamente, haz clic en el botón.</p>
   </section>
 
   {% if report %}
@@ -196,10 +190,12 @@
 {% endblock %} {% block js %}
 <script>
   document.addEventListener("DOMContentLoaded", function () {
+    /*
     const downloadLink = document.querySelector("button[type='submit']");
     if (downloadLink) {
       downloadLink.click();
     }
+    */
     const buttons = document.querySelectorAll("button[data-tab]");
     const sections = document.querySelectorAll("div[data-tab]");
 
@@ -210,7 +206,6 @@
     });
 
     const dataTabFunction = (event) => {
-      console.log("click");
       buttons.forEach((button) => button.setAttribute("data-active", "false"));
       sections.forEach((section) => section.setAttribute("data-active", "false"));
 

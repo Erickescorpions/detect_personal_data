@@ -2,7 +2,9 @@ from app.domain.models.ig_observation import ObservationResult
 from app.domain.models.ig_parsing import SupportMatch
 from app.domain.validators.date_validator import has_valid_date
 from app.shared.string_utils import normalize
-from app.domain.detectors.location.specific_location_detector import SpecificLocationDetector
+from app.domain.detectors.location.specific_location_detector import (
+    SpecificLocationDetector,
+)
 import re
 from datetime import datetime
 
@@ -82,18 +84,19 @@ def indicate_type_support(value: str, supports: list[SupportMatch]) -> list[str]
     Devuelve lista de soportes faltantes.
     Si la lista está vacía, todo está correcto.
     """
+
     value = normalize(value)
 
     missing = []
+
     value_upper = value.upper()
 
-    match = SUPPORT_PATTERN.search(value_upper)
-
-    found_supports = set()
-
-    if match:
-        parts = re.findall(r"HIBRIDO|FISICO|DIGITAL|ELECTRONICO", match.group())
-        found_supports = set(parts)
+    found_supports = set(
+        re.findall(
+            r"\b(HIBRIDO|FISICO|DIGITAL|ELECTRONICO)\b",
+            value_upper,
+        )
+    )
 
     regex_has_hibrido = "HIBRIDO" in found_supports
 
@@ -103,15 +106,9 @@ def indicate_type_support(value: str, supports: list[SupportMatch]) -> list[str]
 
     regex_has_fisico = "FISICO" in found_supports or regex_has_hibrido
 
-    catalog_has_fisico = contains_any(value_upper, PHYSICAL_SUPPORT_TERMS)
-
-    catalog_has_digital = contains_any(value_upper, DIGITAL_SUPPORT_TERMS)
-
     has_hibrido = regex_has_hibrido
-
-    has_fisico = regex_has_fisico or catalog_has_fisico
-
-    has_digital = regex_has_digital or catalog_has_digital
+    has_fisico = regex_has_fisico
+    has_digital = regex_has_digital
 
     if not supports:
         if not has_digital and not has_fisico and not has_hibrido:

@@ -1,4 +1,4 @@
-CREATE TABLE areas (
+CREATE TABLE IF NOT EXISTS areas (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(128) UNIQUE NOT NULL,
     last_sent TIMESTAMP NULL DEFAULT NULL,
@@ -6,7 +6,7 @@ CREATE TABLE areas (
 );
 
 
-CREATE TABLE areas_producers (
+CREATE TABLE IF NOT EXISTS areas_producers (
     id INT AUTO_INCREMENT PRIMARY KEY,
     area_id INT,
     name VARCHAR(128),
@@ -16,7 +16,7 @@ CREATE TABLE areas_producers (
     UNIQUE(area_id, name)
 );
 
-CREATE TABLE analysis_ig (
+CREATE TABLE IF NOT EXISTS analysis_ig (
     id CHAR(36) PRIMARY KEY,
     area_id INT,
     file VARCHAR(128),
@@ -33,7 +33,7 @@ CREATE TABLE analysis_ig (
 );
 
 
-CREATE TABLE analysis_sheets_ig (
+CREATE TABLE IF NOT EXISTS analysis_sheets_ig (
     id INT AUTO_INCREMENT PRIMARY KEY,
     analysis_id CHAR(36),
     area_producer_id INT,

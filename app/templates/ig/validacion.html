@@ -8,105 +8,106 @@
 
 {% block content %}
 <div class="container upload-page">
-    <section class="upload-card">
+  <section class="upload-card">
 
-        <!-- HEADER -->
-        <header class="upload-header">
-            <h1>Revisión de Inventario General</h1>
+    <!-- HEADER -->
+    <header class="upload-header">
+      <h1>Revisión de Inventario General</h1>
 
-            {% if not maintenance_mode %}
-            <p class="upload-intro">
-                Carga el archivo Excel de tu Inventario General para realizar
-                una revisión preliminar e identificar posibles observaciones.
-            </p>
-            {% endif %}
-        </header>
+      {% if not maintenance_mode %}
+      <p class="upload-intro">
+        Carga el archivo Excel de tu Inventario General para realizar
+        una revisión preliminar e identificar posibles observaciones.
+      </p>
+      {% endif %}
+    </header>
 
-        {% if maintenance_mode %}
+    {% if maintenance_mode %}
 
-        <!-- MANTENIMIENTO -->
-        <div class="maintenance-message">
-            <p>
-                ⚠️ La herramienta de revisión de instrumentos archivísticos se encuentra temporalmente en mantenimiento.
-                Actualmente se están realizando mejoras para optimizar su rendimiento, precisión y funcionalidad.
-            </p>
+    <!-- MANTENIMIENTO -->
+    <div class="maintenance-message">
+      <p>
+        ⚠️ El sistema de revisión de Inventario General
+        se encuentra temporalmente fuera de servicio
+        debido a tareas de mantenimiento.
+      </p>
 
-            <p>
-                Se estima que el servicio estará disponible nuevamente el 8 de junio de 2026.
-                Agradecemos su comprensión y paciencia.
-            </p>
-        </div>
+      <p>
+        Por favor, intenta nuevamente más tarde.
+      </p>
+    </div>
 
-        {% else %}
+    {% else %}
 
-        <!-- FORMULARIO -->
-        <form enctype="multipart/form-data" class="form upload-form" method="post">
+    <!-- FORMULARIO -->
+    <form enctype="multipart/form-data" class="form upload-form" method="post">
 
-            <!-- INPUT FILE -->
-            <div class="form-group">
-                <label for="file" class="form-label">
-                    Archivo de Inventario General
-                </label>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <!-- INPUT FILE -->
+      <div class="form-group">
+        <label for="file" class="form-label">
+          Archivo de Inventario General
+        </label>
 
-                <input type="file" name="file" id="file" class="form-file" accept=".xls,.xlsx,.xlsm" required />
+        <input type="file" name="file" id="file" class="form-file" accept=".xls,.xlsx,.xlsm" required />
 
-                <p class="file-hint">
-                    Formatos permitidos: .xls, .xlsx y .xlsm
-                </p>
+        <p class="file-hint">
+          Formatos permitidos: .xls, .xlsx y .xlsm
+        </p>
 
-                <p id="fileName" class="file-selected hidden"></p>
-            </div>
+        <p id="fileName" class="file-selected hidden"></p>
+      </div>
 
-            <!-- ERROR -->
-            <div id="errorBox" class="hidden error-box"></div>
+      <!-- ERROR -->
+      <div id="errorBox" class="hidden error-box"></div>
 
-            <!-- BOTÓN -->
-            <button type="submit" id="submitBtn" class="btn btn-primary" disabled>
-                Iniciar revisión
-            </button>
+      <!-- BOTÓN -->
+      <button type="submit" id="submitBtn" class="btn btn-primary" disabled>
+        Iniciar revisión
+      </button>
 
-            <!-- PROCESANDO -->
-            <div id="processingMessage" class="processing hidden">
-                <div class="spinner"></div>
+      <!-- PROCESANDO -->
+      <div id="processingMessage" class="processing hidden">
+        <div class="spinner"></div>
 
-                <p>
-                    Procesando archivo...<br />
-                    Este proceso puede tardar algunos minutos.
-                </p>
-            </div>
-        </form>
+        <p>
+          Procesando archivo...<br />
+          Este proceso puede tardar algunos minutos.
+        </p>
+      </div>
+    </form>
 
-        <!-- INFORMACIÓN -->
-        <div class="upload-info">
+    <!-- INFORMACIÓN -->
+    <div class="upload-info">
 
-            <p>
-                Esta herramienta <strong>no modifica el archivo original</strong>.
-            </p>
+      <p>
+        Esta herramienta <strong>no modifica el archivo original</strong>.
+      </p>
 
-            <p>
-                El sistema genera un archivo Excel con observaciones,
-                donde se señalan posibles áreas de mejora mediante
-                celdas resaltadas y comentarios.
-            </p>
+      <p>
+        El sistema genera un archivo Excel con observaciones,
+        donde se señalan posibles áreas de mejora mediante
+        celdas resaltadas y comentarios.
+      </p>
 
-            <p>
-                ⚠️ El archivo generado funciona únicamente como un
-                <strong>reporte de revisión</strong>.
-                Las correcciones deben realizarse sobre el
-                <strong>archivo de trabajo original</strong>.
-            </p>
+      <p>
+        ⚠️ El archivo generado funciona únicamente como un
+        <strong>reporte de revisión</strong>.
+        Las correcciones deben realizarse sobre el
+        <strong>archivo de trabajo original</strong>.
+      </p>
 
-            <p>
-                La herramienta identifica posibles incidencias de forma automática;
-                por ello, se recomienda realizar una
-                <strong>revisión manual posterior</strong>.
-            </p>
+      <p>
+        La herramienta identifica posibles incidencias de forma automática;
+        por ello, se recomienda realizar una
+        <strong>revisión manual posterior</strong>.
+      </p>
 
-        </div>
+    </div>
 
-        {% endif %}
+    {% endif %}
 
-    </section>
+  </section>
 </div>
 {% endblock %}
 

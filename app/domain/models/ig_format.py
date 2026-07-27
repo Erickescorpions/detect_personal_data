@@ -20,17 +20,18 @@ class IGFormat:
     expected_columns: int = 10
     data_end_offset: int = 12
 
-    metadata_required = [
-        "INVENTARIO GENERAL",
-        "FONDO:",
-        "AREA UNIVERSITARIA:",
-        "CODIGO DEL AREA UNIVERSITARIA:",
-        "TIPO DE ARCHIVO:",
-        "AREA PRODUCTORA:",
-        "CLAVE DEL AREA PRODUCTORA:",
-        "FECHA DE ENTREGA:"
-    ]
+    metadata_fields = {
+        "FONDO:": "fondo",
+        "AREA UNIVERSITARIA:": "university_area",
+        "CODIGO DEL AREA UNIVERSITARIA:": "university_area_code",
+        "TIPO DE ARCHIVO:": "file_type",
+        "AREA PRODUCTORA:": "producer_area",
+        "CLAVE DEL AREA PRODUCTORA:": "producer_key",
+        "FECHA DE ENTREGA:": "delivery_date",
+    }
 
+    metadata_scan_rows = 12
+    metadata_scan_columns = 8
 
     required_headers: tuple[str, ...] = (
         IGHeader.REGISTRO,

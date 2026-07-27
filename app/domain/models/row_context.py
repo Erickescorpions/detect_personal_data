@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from app.domain.ig_format import IGHeader
+from app.domain.models.ig_format import IGHeader
 
 
 @dataclass

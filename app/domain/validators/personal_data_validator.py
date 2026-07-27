@@ -1,5 +1,5 @@
 from app.domain.models.validation_issue import ValidationIssue
-from app.domain.ig_format import IGHeader
+from app.domain.models.ig_format import IGHeader
 from app.domain.models.row_context import RowContext
 
 

@@ -1,6 +1,6 @@
 from app.domain.models.validation_issue import ValidationIssue
 from app.domain.services.observations_review import observations_review
-from app.domain.ig_format import IGHeader
+from app.domain.models.ig_format import IGHeader
 
 # --------------------------------------------------------------------------------------
 # ---  REVISION DE OBSERVACIONES PARA DETECTAR INCONSISTENCIAS ENTRE LOS SOPORTES    ---

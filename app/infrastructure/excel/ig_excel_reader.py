@@ -3,7 +3,7 @@ from app.domain.ig_detect_range_result import find_data_limit
 from app.domain.models.File import ExcelFile
 from app.domain.models.ig_excel_structure import SheetData
 from app.shared.string_utils import normalize_row
-from app.domain.ig_format import IGHeader
+from app.domain.models.ig_format import IGHeader
 
 
 class IGExcelReader:
@@ -33,7 +33,7 @@ class IGExcelReader:
     def get_sheet_by_name(self, sheet_name: str, file: ExcelFile, header_result):
         if not header_result.is_valid:
             raise InvalidFormat(
-                f"La hoja '{sheet.title}' no cumple con el formato IG"
+                f"La hoja '{sheet_name}' no cumple con el formato IG"
             )
 
         sheet = file.get_sheet_by_name(sheet_name)

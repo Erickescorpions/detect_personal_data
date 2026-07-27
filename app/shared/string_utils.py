@@ -2,6 +2,7 @@ import re
 import unicodedata
 import pandas as pd
 
+
 def normalize(text: str | None) -> str:
     if text is None or pd.isna(text):
         return ""
@@ -14,6 +15,7 @@ def normalize(text: str | None) -> str:
 
     return text
 
+
 def normalize_row(text: str | None) -> str:
     if text is None or pd.isna(text):
         return ""
@@ -25,3 +27,9 @@ def normalize_row(text: str | None) -> str:
     text = re.sub(r"\s+", " ", text)
 
     return text
+
+
+def get_most_common(items: list[str]):
+    if not items:
+        return None
+    return max(set(items), key=items.count)

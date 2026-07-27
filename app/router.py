@@ -1,4 +1,6 @@
 from app.application.use_cases.process_ig import process_ig
+from app.domain.models.validation_report import SheetReport
+from app.domain.services.analysis_sheet_service import get_all
 from app.extensions import executor
 from app.infrastructure.persistence.job_store import create_job, get_job
 from flask import render_template, Blueprint
@@ -6,17 +8,12 @@ from flask import request, jsonify, current_app, send_file
 from werkzeug.utils import secure_filename
 import os
 import uuid
-from app.domain.services.analysis_sheet_service import get_all
-from app.domain.models.validation_report import SheetReport
-
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-EXCEL_PATH = os.path.join(BASE_DIR, "file", "CUAED_482_IG_2025_4o_trim.xlsm")
-
-main_bp = Blueprint("main", __name__)
 
 import logging
 
 logger = logging.getLogger(__name__)
+
+main_bp = Blueprint("main", __name__)
 
 
 @main_bp.route("/ig/validacion")

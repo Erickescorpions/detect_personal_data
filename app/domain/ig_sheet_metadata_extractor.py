@@ -6,20 +6,11 @@ class IGSheetMetadataExtractor:
 
     def __init__(self, format):
         self.format = format
-        self.sheet = None
 
-    def set_sheet(self, sheet):
-        self.sheet = sheet
-
-    def extract_metadata(self) -> SheetMetadata:
-        if self.sheet is None:
-            raise ValueError(
-                "No se ha establecido ninguna hoja para extraer la metadata."
-            )
-
+    def extract_metadata(self, sheet) -> SheetMetadata:
         values = {}
 
-        for row in self.sheet.iter_rows(
+        for row in sheet.iter_rows(
             min_row=1,
             max_row=self.format.metadata_scan_rows,
             min_col=1,
@@ -42,12 +33,28 @@ class IGSheetMetadataExtractor:
                     if next_cell.value not in (None, ""):
 
                         field = self.format.metadata_fields[label]
-
                         values[field] = normalize(str(next_cell.value))
-
                         break
 
+        errors = []
+
+        if values.get("fondo") is None:
+            errors.append('No se encontró el valor para "Fondo".')
+        if values.get("university_area") is None:
+            errors.append('No se encontró el valor para "Área universitaria".')
+        if values.get("university_area_code") is None:
+            errors.append('No se encontró el valor para "Clave de área universitaria".')
+        if values.get("file_type") is None:
+            errors.append('No se encontró el valor para "Tipo de archivo".')
+        if values.get("producer_area") is None:
+            errors.append('No se encontró el valor para "Área productora".')
+        if values.get("producer_key") is None:
+            errors.append('No se encontró el valor para "Clave de área productora".')
+        if values.get("delivery_date") is None:
+            errors.append('No se encontró el valor para "Fecha de entrega".')
+
         return SheetMetadata(
+            errors=errors,
             fondo=values.get("fondo", ""),
             university_area=values.get("university_area", ""),
             university_area_code=values.get("university_area_code", ""),

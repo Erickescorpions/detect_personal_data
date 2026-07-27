@@ -1,224 +1,243 @@
 {% extends "base.html" %} {% block title %}Descargar IG{% endblock %} {% block css %}
 <style>
-  .report-section {
-    margin-top: 40px;
-  }
+    .report-section {
+        margin-top: 40px;
+    }
 
-  .sheet-report {
-    margin-bottom: 30px;
-  }
+    .sheet-report {
+        margin-bottom: 30px;
+    }
 
-  .report-table {
-    border-collapse: collapse;
-    width: 100%;
-    margin-bottom: 20px;
-  }
+    .report-table {
+        border-collapse: collapse;
+        width: 100%;
+        margin-bottom: 20px;
+    }
 
-  .report-table th,
-  .report-table td {
-    border: 1px solid #ddd;
-    padding: 8px;
-  }
+    .report-table th,
+    .report-table td {
+        border: 1px solid #ddd;
+        padding: 8px;
+    }
 
-  .report-table th {
-    background-color: #f4f4f4;
-    text-align: left;
-  }
+    .report-table th {
+        background-color: #f4f4f4;
+        text-align: left;
+    }
 
-  .tabs {
-    overflow-x: auto;
-  }
+    .tabs {
+        overflow-x: auto;
+    }
 
-  .tabs ul {
-    display: flex;
-    flex-wrap: nowrap;
-    gap: 10px;
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
+    .tabs ul {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 10px;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
 
-  .tabs ul li {
-    flex: 0 0 auto;
-  }
+    .tabs ul li {
+        flex: 0 0 auto;
+    }
 
-  .tabs ul li button {
-    border: none;
-    padding: 12px 20px;
-    border-radius: 8px 8px 0 0;
-    background-color: #f9c6d0;
-    cursor: pointer;
-  }
+    .tabs ul li button {
+        border: none;
+        padding: 12px 20px;
+        border-radius: 8px 8px 0 0;
+        background-color: #f9c6d0;
+        cursor: pointer;
+    }
 
-  .tabs ul li button:hover {
-    cursor: pointer;
-  }
+    .tabs ul li button:hover {
+        cursor: pointer;
+    }
 
-  .tabs ul li button:hover {
-    cursor: pointer;
-  }
+    .tabs ul li button:hover {
+        cursor: pointer;
+    }
 
-  .tabs ul li button[data-active="false"]:hover {
-    text-decoration: underline;
-  }
+    .tabs ul li button[data-active="false"]:hover {
+        text-decoration: underline;
+    }
 
-  .tabs ul li button[data-active="true"] {
-    background-color: #ff4d73;
-  }
+    .tabs ul li button[data-active="true"] {
+        background-color: #ff4d73;
+        font-weight: bold;
+    }
 
-  .tab-content[data-active="false"] {
-    display: none;
-  }
+    .tab-content[data-active="false"] {
+        display: none;
+    }
 
-  .tab-content[data-active="true"] {
-    display: block;
-  }
+    .tab-content[data-active="true"] {
+        display: block;
+    }
 
-  .download-action {
-    background: var(--primary-soft);
-    border: 1px solid var(--border-soft);
-    padding: 24px;
-    border-radius: 8px;
-    margin-bottom: 30px;
-  }
+    .download-action {
+        background: var(--primary-soft);
+        border: 1px solid var(--border-soft);
+        padding: 24px;
+        border-radius: 8px;
+        margin-bottom: 30px;
+    }
 
-  .download-title {
-    margin-top: 0;
-    color: var(--text-main);
-  }
+    .download-title {
+        margin-top: 0;
+        color: var(--text-main);
+    }
 
-  .download-text {
-    margin-bottom: 16px;
-    color: var(--text-muted);
-  }
+    .download-text {
+        margin-bottom: 16px;
+        color: var(--text-muted);
+    }
 
-  .download-buttons {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
+    .download-buttons {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
 
-  .download-micro {
-    font-size: 0.85rem;
-    color: var(--text-muted);
-    margin-top: 10px;
-  }
+    .download-micro {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        margin-top: 10px;
+    }
+
+    .warning-box {
+        background: #fff8e1;
+        border: 1px solid #f0c36d;
+        border-left: 5px solid #f5a623;
+        color: #5c4400;
+        padding: 16px;
+        border-radius: 6px;
+        margin-bottom: 20px;
+    }
 </style>
 {% endblock %} {% block content %}
 
 <div class="container">
-  <section class="download-action">
-    <h1 class="download-title">Archivo procesado correctamente</h1>
+    <section class="download-action">
+        <h1 class="download-title">Archivo procesado correctamente</h1>
 
-    <p class="download-text">
-      El archivo con los resultados del análisis está listo para descargarse. Este archivo incluye
-      observaciones mediante celdas resaltadas y comentarios para facilitar su revisión.
-    </p>
+        <p class="download-text">
+            El archivo con los resultados del análisis está listo para descargarse. Este archivo incluye
+            observaciones mediante celdas resaltadas y comentarios para facilitar su revisión.
+        </p>
 
-    <p class="download-micro">
-      ⚠️ El archivo generado es únicamente un apoyo para la revisión. Los cuadros de texto, firmas y
-      otros elementos gráficos del documento original pueden no conservarse, por lo que las
-      correcciones deben realizarse siempre sobre el archivo original.
-    </p>
+        <p class="download-micro">
+            ⚠️ El archivo generado es únicamente un apoyo para la revisión. Los cuadros de texto, firmas y
+            otros elementos gráficos del documento original pueden no conservarse, por lo que las
+            correcciones deben realizarse siempre sobre el archivo original.
+        </p>
 
-    <div class="download-buttons">
-      <form action="{{ url_for('main.download', job_id=job_id) }}" method="get">
-        <button type="submit" class="btn btn-primary">Descargar archivo Excel</button>
-      </form>
-    </div>
-  </section>
+        <div class="download-buttons">
+            <form action="{{ url_for('main.download', job_id=job_id) }}" method="get">
+                <button type="submit" class="btn btn-primary">Descargar archivo Excel</button>
+            </form>
+        </div>
+    </section>
 
-  {% if report %}
-  <div class="report-section">
-    <h2>Reporte</h2>
+    {% if report %}
+    <div class="report-section">
+        <h2>Reporte</h2>
 
-    <div class="tabs-container">
-      <div class="tabs">
-        <ul>
-          {% for sheet_name, _ in report.items() %}
-          <li>
-            <button data-tab="{{ sheet_name }}-data" data-active="false">
-              Hoja {{ sheet_name }}
-            </button>
-          </li>
-          {% endfor %}
-        </ul>
-      </div>
+        <div class="tabs-container">
+            <div class="tabs">
+                <ul>
+                    {% for sheet_name, _ in report.items() %}
+                    <li>
+                        <button data-tab="{{ sheet_name }}-data" data-active="false">
+                            Hoja: {{ sheet_name }}
+                        </button>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
 
-      {% for sheet_name, sheet in report.items() %}
-      <div class="sheet-report tab-content" data-tab="{{ sheet_name }}-data" data-active="false">
-        <h3>Hoja: {{ sheet_name }}</h3>
+            {% for sheet_name, sheet in report.items() %}
+            <div class="sheet-report tab-content" data-tab="{{ sheet_name }}-data" data-active="false">
+                <h3>Hoja: {{ sheet_name }}</h3>
 
-        {% if sheet.formato %}
-        <h4>Errores de formato</h4>
-        <ul>
-          {% for error in sheet.formato %}
-          <li>{{ error }}</li>
-          {% endfor %}
-        </ul>
-        {% endif %} {% if sheet.categorias %} {% for category, items in sheet.categorias.items() %}
+                {% if sheet.formato %}
+                <div class="warning-box">
+                    <strong>Importante:</strong>
+                    Si los errores de formato corresponden a los encabezados de las columnas, no se podrá realizar el analisis de la hoja,
+                    Utilice el formato correcto del Inventario General y vuelva a subir el archivo.
+                </div>
 
-        <h4>{{ category.replace("_"," ").title() }}</h4>
+                <h4>Errores de formato</h4>
+                <ul>
+                    {% for error in sheet.formato %}
+                    <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
 
-        <table class="report-table">
-          <thead>
-            <tr>
-              <th>Celda</th>
-              <th>Mensaje</th>
-            </tr>
-          </thead>
+                {% if sheet.categorias %} {% for category, items in sheet.categorias.items() %}
 
-          <tbody>
-            {% for item in items %}
-            <tr>
-              <td>{{ item.cell }}</td>
-              <td style="white-space: pre-line">{{ item.message }}</td>
-            </tr>
+                <h4>{{ category.replace("_"," ").title() }}</h4>
+
+                <table class="report-table">
+                    <thead>
+                        <tr>
+                            <th>Celda</th>
+                            <th>Mensaje</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for item in items %}
+                        <tr>
+                            <td>{{ item.cell }}</td>
+                            <td style="white-space: pre-line">{{ item.message }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                {% endfor %} {% endif %}
+            </div>
             {% endfor %}
-          </tbody>
-        </table>
-
-        {% endfor %} {% endif %}
-      </div>
-      {% endfor %}
+        </div>
     </div>
-  </div>
-  {% else %}
-  <h3>No se detectaron observaciones en el archivo analizado.</h3>
-  {% endif %}
+    {% else %}
+    <h3>No se detectaron observaciones en el archivo analizado.</h3>
+    {% endif %}
 </div>
 {% endblock %} {% block js %}
 <script>
-  document.addEventListener("DOMContentLoaded", function () {
-    /*
-    const downloadLink = document.querySelector("button[type='submit']");
-    if (downloadLink) {
-      downloadLink.click();
-    }
-    */
-    const buttons = document.querySelectorAll("button[data-tab]");
-    const sections = document.querySelectorAll("div[data-tab]");
+    document.addEventListener("DOMContentLoaded", function () {
+        /*
+        const downloadLink = document.querySelector("button[type='submit']");
+        if (downloadLink) {
+          downloadLink.click();
+        }
+        */
+        const buttons = document.querySelectorAll("button[data-tab]");
+        const sections = document.querySelectorAll("div[data-tab]");
 
-    document.addEventListener("click", (event) => {
-      if (event.target.matches("button[data-tab]")) {
-        dataTabFunction(event);
-      }
+        document.addEventListener("click", (event) => {
+            if (event.target.matches("button[data-tab]")) {
+                dataTabFunction(event);
+            }
+        });
+
+        const dataTabFunction = (event) => {
+            buttons.forEach((button) => button.setAttribute("data-active", "false"));
+            sections.forEach((section) => section.setAttribute("data-active", "false"));
+
+            event.target.setAttribute("data-active", "true");
+            const similarAttribute = event.target.getAttribute("data-tab");
+            const sectionToActivate = document.querySelector(`div[data-tab="${similarAttribute}"]`);
+            sectionToActivate.setAttribute("data-active", "true");
+        };
+
+        // mostramos la primer hoja
+        if (buttons.length > 0) {
+            buttons[0].click();
+        }
     });
-
-    const dataTabFunction = (event) => {
-      buttons.forEach((button) => button.setAttribute("data-active", "false"));
-      sections.forEach((section) => section.setAttribute("data-active", "false"));
-
-      event.target.setAttribute("data-active", "true");
-      const similarAttribute = event.target.getAttribute("data-tab");
-      const sectionToActivate = document.querySelector(`div[data-tab="${similarAttribute}"]`);
-      sectionToActivate.setAttribute("data-active", "true");
-    };
-
-    // mostramos la primer hoja
-    if (buttons.length > 0) {
-      buttons[0].click();
-    }
-  });
 </script>
 {% endblock %}

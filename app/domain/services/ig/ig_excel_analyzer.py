@@ -67,8 +67,7 @@ class IGExcelAnalyzer:
                 continue
 
             sheet = workbook[name]
-            self.metadata_extractor.set_sheet(sheet)
-            metadata = self.metadata_extractor.extract_metadata()
+            metadata = self.metadata_extractor.extract_metadata(sheet)
             header_result = self.header_analyzer.validate(sheet)
 
             sheets_analysis[name] = SheetAnalysisResult(

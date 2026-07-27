@@ -121,105 +121,95 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
 
             for i, sheet_name in enumerate(workbook_data.sheet_names):
                 # reporte por hoja
+
+                analysis = excel_analysis.sheets_analysis[sheet_name]
                 sheet_report = SheetReport()
 
-                # -------------------------------------------------------------------
-                # -------------    VALIDACION DE METADATOS       --------------------
-                # -------------------------------------------------------------------
-                # nombre del area actual
+                if not analysis.metadata.is_valid:
+                    for error in analysis.metadata.errors:
+                        sheet_report.add_format_error(error)
+
+                if not analysis.headers.is_valid:
+                    for error in analysis.headers.errors:
+                        sheet_report.add_format_error(error)
+
+                    create_analysis_sheet(
+                        sheet_name,
+                        asdict(sheet_report),
+                        i,
+                        job_id,
+                        None,
+                    )
+
+                    continue
+
                 area_info = workbook_data.catalog_areas.find_area(sheet_name)
-
-                if area_info.name == "":
-                    sheet_report.add_format_error(
-                        f"No se encontró el nombre del área productora en la hoja '{sheet_name}'."
-                        "Verifique que el campo 'ÁREA PRODUCTORA' esté presente y correctamente llenado."
-                    )
-
-                if area_info.clave == "":
-                    sheet_report.add_format_error(
-                        f"No se encontró la clave del área productora en la hoja '{sheet_name}'. "
-                        "Verifique que el campo 'CLAVE DEL ÁREA PRODUCTORA' esté presente y correctamente llenado."
-                    )
-
                 # -------------------------------------------------------------------
                 # -------------  REGISTRO DE AREA PRODUCTORA EN BD ------------------
                 # -------------------------------------------------------------------
                 area_producer = get_or_create_area_producer(area_info, area.id)
                 changes = []
+                headers = analysis.headers
+                sheet = ig_reader.get_sheet_by_name(sheet_name, excel_instance, headers)
 
-                try:
-                    headers = excel_analysis.sheets_analysis[sheet_name].headers
-                    sheet = ig_reader.get_sheet_by_name(
-                        sheet_name, excel_instance, headers
+                data_row_start = sheet.data_row_start
+                headers_map = sheet.headers_map
+
+                cols_to_process = {
+                    IGHeader.EXPEDIENTE: headers_map[IGHeader.EXPEDIENTE] - 1,
+                    IGHeader.DOCUMENTACION: headers_map[IGHeader.DOCUMENTACION] - 1,
+                    IGHeader.UBICACION: headers_map[IGHeader.UBICACION] - 1,
+                    IGHeader.OBSERVACIONES: headers_map[IGHeader.OBSERVACIONES] - 1,
+                    IGHeader.CIERRE: headers_map[IGHeader.CIERRE] - 1,
+                }
+
+                for row_idx, row in enumerate(sheet.rows):
+                    if is_empty_row(row, cols_to_process) or is_year_separator(row):
+                        continue
+
+                    cells = build_row_cells(row, cols_to_process)
+
+                    # extraemos los valores de las columnas a revisar
+                    context = RowContext(
+                        row=row,
+                        row_idx=row_idx,
+                        cols_to_process=cols_to_process,
+                        cells=cells,
                     )
 
-                    data_row_start = sheet.data_row_start
-                    headers_map = sheet.headers_map
+                    issues, parse_result = location_validator.validate(
+                        context,
+                        workbook_data.catalog_areas.get_area_names(),
+                    )
 
-                    cols_to_process = {
-                        IGHeader.EXPEDIENTE: headers_map[IGHeader.EXPEDIENTE] - 1,
-                        IGHeader.DOCUMENTACION: headers_map[IGHeader.DOCUMENTACION] - 1,
-                        IGHeader.UBICACION: headers_map[IGHeader.UBICACION] - 1,
-                        IGHeader.OBSERVACIONES: headers_map[IGHeader.OBSERVACIONES] - 1,
-                        IGHeader.CIERRE: headers_map[IGHeader.CIERRE] - 1,
-                    }
+                    apply_issues(
+                        issues, cells, sheet_report, data_row_start, append_message
+                    )
 
-                    for row_idx, row in enumerate(sheet.rows):
-                        if is_empty_row(row, cols_to_process) or is_year_separator(row):
-                            continue
+                    issues = observation_validator.validate(
+                        context, parse_result.supports
+                    )
 
-                        cells = build_row_cells(row, cols_to_process)
+                    apply_issues(
+                        issues, cells, sheet_report, data_row_start, append_message
+                    )
 
-                        # extraemos los valores de las columnas a revisar
-                        context = RowContext(
-                            row=row,
-                            row_idx=row_idx,
-                            cols_to_process=cols_to_process,
-                            cells=cells,
-                        )
+                    issues = personal_data_validator.validate(context)
 
-                        issues, parse_result = location_validator.validate(
-                            context,
-                            workbook_data.catalog_areas.get_area_names(),
-                        )
+                    apply_issues(
+                        issues, cells, sheet_report, data_row_start, append_message
+                    )
 
-                        apply_issues(
-                            issues, cells, sheet_report, data_row_start, append_message
-                        )
-
-                        issues = observation_validator.validate(
-                            context, parse_result.supports
-                        )
-
-                        apply_issues(
-                            issues, cells, sheet_report, data_row_start, append_message
-                        )
-
-                        issues = personal_data_validator.validate(context)
-
-                        apply_issues(
-                            issues, cells, sheet_report, data_row_start, append_message
-                        )
-
-                        # agregamos los comentarios inmediatamente
-                        for _, col_index in cols_to_process.items():
-                            if not cells[col_index].is_valid:
-                                changes.append(
-                                    (
-                                        row_idx + data_row_start,
-                                        col_index + 1,
-                                        cells[col_index].suggestion_message,
-                                    )
+                    # agregamos los comentarios inmediatamente
+                    for _, col_index in cols_to_process.items():
+                        if not cells[col_index].is_valid:
+                            changes.append(
+                                (
+                                    row_idx + data_row_start,
+                                    col_index + 1,
+                                    cells[col_index].suggestion_message,
                                 )
-
-                except InvalidFormat as ife:
-                    sheet_report.add_format_error(ife.message)
-                    logger.error(
-                        "Error de formato en la hoja '%s' del job: %s\n%s",
-                        sheet_name,
-                        job_id,
-                        ife.message,
-                    )
+                            )
 
                 # -------------------------------------------------------------------
                 # -------------  GUARDADO DE REPORTE Y CAMBIOS EN EXCEL -------------

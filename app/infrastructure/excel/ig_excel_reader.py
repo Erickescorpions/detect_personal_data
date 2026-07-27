@@ -31,11 +31,6 @@ class IGExcelReader:
             ]
 
     def get_sheet_by_name(self, sheet_name: str, file: ExcelFile, header_result):
-        if not header_result.is_valid:
-            raise InvalidFormat(
-                f"La hoja '{sheet_name}' no cumple con el formato IG"
-            )
-
         sheet = file.get_sheet_by_name(sheet_name)
 
         rows = self.read_sheet(sheet, header_result)

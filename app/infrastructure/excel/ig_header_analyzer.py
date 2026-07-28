@@ -10,11 +10,15 @@ class IGHeaderAnalyzer:
         self.format = format
 
     def validate(self, sheet: Worksheet) -> HeaderAnalyzerResult:
-
+        print(f"Validando encabezados de la hoja: {sheet.title}")
         header_row_index = self._find_header_row(sheet)
 
         if header_row_index == -1:
-            return HeaderAnalyzerResult(False, {}, 0)
+            return HeaderAnalyzerResult(
+                headers_map={},
+                data_row_start=0,
+                errors=["No se encontró la fila de encabezados requeridos."],
+            )
 
         headers_map, errors = self._map_headers(sheet, header_row_index)
 

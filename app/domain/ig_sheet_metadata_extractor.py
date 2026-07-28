@@ -31,9 +31,14 @@ class IGSheetMetadataExtractor:
                 for next_cell in row[i + 1 :]:
 
                     if next_cell.value not in (None, ""):
+                        value = next_cell.value
+
+                        if isinstance(value, str|int|float):
+                            value = normalize(value)
 
                         field = self.format.metadata_fields[label]
-                        values[field] = normalize(str(next_cell.value))
+                        values[field] = value
+
                         break
 
         errors = []

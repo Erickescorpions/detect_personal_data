@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from datetime import datetime
 
 
 @dataclass
@@ -11,7 +12,7 @@ class SheetMetadata:
     file_type: str = ""
     producer_area: str = ""
     producer_key: str = ""
-    delivery_date: str = ""
+    delivery_date: datetime | None = None
 
     def is_valid(self) -> bool:
         return len(self.errors) == 0

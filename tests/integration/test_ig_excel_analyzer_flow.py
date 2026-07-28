@@ -1,4 +1,5 @@
-from app.domain.models.File import ExcelFile
+from datetime import datetime
+from app.domain.models.excel_file import ExcelFile
 from app.domain.models.area_producer_catalog import (
     AreaProducerCatalog,
     AreaProducerCatalogItem,
@@ -9,7 +10,7 @@ from app.domain.models.ig_format import IGHeader
 from app.domain.models.sheet_analysis_result import SheetAnalysisResult
 from app.domain.models.workbook_analysis_result import WorkbookAnalysisResult
 from app.domain.services.ig.ig_excel_analyzer import IGExcelAnalyzer
-from app.infrastructure.excel.ig_header_validation_result import HeaderAnalyzerResult
+from app.domain.models.ig.ig_header_validation_result import HeaderAnalyzerResult
 
 
 def test_valid_ig_excel_file():
@@ -36,7 +37,7 @@ def test_valid_ig_excel_file():
                     file_type="TRAMITE",
                     producer_area="DEPARTAMENTO DE PROCESOS ARCHIVISTICOS",
                     producer_key="2.2",
-                    delivery_date="2026-07-01 00:00:00",
+                    delivery_date=datetime(2026, 7, 1, 0, 0, 0),
                 ),
                 headers=HeaderAnalyzerResult(
                     headers_map={

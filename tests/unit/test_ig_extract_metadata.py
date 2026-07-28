@@ -1,6 +1,6 @@
 from datetime import datetime
-from app.domain.ig_sheet_metadata_extractor import IGSheetMetadataExtractor
-from app.domain.models.File import ExcelFile
+from app.domain.services.ig.ig_sheet_metadata_extractor import IGSheetMetadataExtractor
+from app.domain.models.excel_file import ExcelFile
 from app.domain.models.ig_format import IGFormat
 
 

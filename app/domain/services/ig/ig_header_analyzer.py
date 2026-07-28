@@ -1,6 +1,6 @@
 from openpyxl.worksheet.worksheet import Worksheet
-from .ig_header_validation_result import HeaderAnalyzerResult
-from ...domain.models.ig_format import IGFormat
+from ...models.ig.ig_header_validation_result import HeaderAnalyzerResult
+from ...models.ig_format import IGFormat
 from app.shared.string_utils import normalize
 
 
@@ -10,7 +10,6 @@ class IGHeaderAnalyzer:
         self.format = format
 
     def validate(self, sheet: Worksheet) -> HeaderAnalyzerResult:
-        print(f"Validando encabezados de la hoja: {sheet.title}")
         header_row_index = self._find_header_row(sheet)
 
         if header_row_index == -1:

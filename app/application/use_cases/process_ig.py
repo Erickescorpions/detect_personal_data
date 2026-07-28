@@ -1,7 +1,7 @@
 from app.application.services.apply_issues import apply_issues
 from app.domain.exceptions.InvalidFormat import InvalidFormat
 from app.domain.models.ig_format import IGHeader
-from app.domain.models.File import ExcelFile
+from app.domain.models.excel_file import ExcelFile
 from app.domain.models.ig_cell import IGCell
 from app.domain.models.row_context import RowContext
 from app.domain.models.validation_report import SheetReport
@@ -20,7 +20,7 @@ from app.domain.validators.personal_data_validator import PersonalDataValidator
 from app.extensions import db
 from app.infrastructure.excel.add_comment_to_excel import add_comment_to_excel
 from app.domain.services.ig.ig_excel_analyzer import IGExcelAnalyzer
-from app.infrastructure.excel.ig_excel_reader import IGExcelReader
+from app.domain.services.ig.ig_excel_reader import IGExcelReader
 from app.infrastructure.persistence.job_store import update_job
 from app.shared.excel_utils import append_message
 from dataclasses import asdict

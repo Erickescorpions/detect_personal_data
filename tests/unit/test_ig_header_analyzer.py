@@ -1,6 +1,6 @@
 from app.domain.models.ig_format import IGFormat, IGHeader
-from app.infrastructure.excel.ig_header_analyzer import IGHeaderAnalyzer
-from app.domain.models.File import ExcelFile
+from app.domain.services.ig.ig_header_analyzer import IGHeaderAnalyzer
+from app.domain.models.excel_file import ExcelFile
 
 
 def test_valid_headers_in_ig_excel_file():

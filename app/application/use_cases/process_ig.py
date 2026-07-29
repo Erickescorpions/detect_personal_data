@@ -2,8 +2,6 @@ from app.application.services.apply_issues import apply_issues
 from app.domain.exceptions.InvalidFormat import InvalidFormat
 from app.domain.ig.row_utils import build_row_cells, is_empty_row, is_year_separator
 from app.domain.models.ig_format import IGHeader
-from app.domain.models.excel_file import ExcelFile
-from app.domain.models.ig_cell import IGCell
 from app.domain.models.row_context import RowContext
 from app.domain.models.validation_report import SheetReport
 from app.domain.parsing.Parser import Parser
@@ -21,7 +19,7 @@ from app.domain.validators.personal_data_validator import PersonalDataValidator
 from app.extensions import db
 from app.infrastructure.excel.add_comment_to_excel import add_comment_to_excel
 from app.domain.services.ig.ig_excel_analyzer import IGExcelAnalyzer
-from app.domain.services.ig.ig_excel_reader import IGExcelReader
+from app.infrastructure.excel.excel_reader import ExcelReader
 from app.infrastructure.excel.excel_loader import load_workbooks
 from app.infrastructure.persistence.job_store import update_job
 from app.shared.excel_utils import append_message
@@ -29,16 +27,84 @@ from dataclasses import asdict
 from openpyxl.cell.cell import MergedCell
 from openpyxl.styles import PatternFill
 from sqlalchemy.exc import SQLAlchemyError
-import os
-import traceback
-
 from app.domain.detectors.personal_data.personal_data_detector import (
     PersonalDataDetector as PDD2,
 )
+import os
+import traceback
 
 import logging
 
 logger = logging.getLogger(__name__)
+
+
+def analyze_ig(excel_instance):
+    excel_analyzer = IGExcelAnalyzer()
+    excel_analysis = excel_analyzer.analyze(excel_instance)
+    return excel_analysis
+
+
+def resolve_university_area(university_area_name):
+    if not university_area_name:
+        raise InvalidFormat(
+            "No se pudo determinar el área universitaria a la que pertenece el IG"
+        )
+
+    return get_or_create_area(university_area_name)
+
+
+def find_data_limit(ws, registro_col):
+    target = "el presente inventario"
+
+    last_record_row = -1
+
+    for i, row in enumerate(ws.iter_rows(values_only=True), start=1):
+        footer_values = row[:5]
+
+        for value in footer_values:
+
+            if not isinstance(value, str):
+                continue
+
+            normalized = value.strip().lower()
+
+            if target in normalized:
+                return last_record_row
+
+        registro_value = row[registro_col]
+
+        if registro_value is None:
+            continue
+
+        if str(registro_value).strip():
+            last_record_row = i
+
+    return -1
+
+
+def build_validators():
+    parser = Parser()
+    location_validator = LocationValidator(parser, LocationReviewService())
+    personal_data_validator = PersonalDataValidator(PersonalDataReviewService(PDD2()))
+    observation_validator = ObservationValidator()
+
+    return (
+        location_validator,
+        personal_data_validator,
+        observation_validator,
+    )
+
+
+def build_columns_map(headers):
+    columns_map = {
+        IGHeader.EXPEDIENTE: headers.headers_map[IGHeader.EXPEDIENTE] - 1,
+        IGHeader.DOCUMENTACION: headers.headers_map[IGHeader.DOCUMENTACION] - 1,
+        IGHeader.UBICACION: headers.headers_map[IGHeader.UBICACION] - 1,
+        IGHeader.OBSERVACIONES: headers.headers_map[IGHeader.OBSERVACIONES] - 1,
+        IGHeader.CIERRE: headers.headers_map[IGHeader.CIERRE] - 1,
+    }
+
+    return columns_map
 
 
 def process_ig(app, job_id, file_path, filename, temp_folder):
@@ -48,34 +114,20 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
             logger.info("Iniciando proceso para el job: %s", job_id)
 
             excel_instance, excel_instance_w = load_workbooks(file_path)
-
-            # obtenemos el analisis del excel y la data de la misma por cada hoja
-            excel_analyzer = IGExcelAnalyzer()
-            excel_analysis = excel_analyzer.analyze(excel_instance)
-            workbook_data = excel_analysis.data
-
-            # creamos el area universitaria a la que pertenece el ig
-            if not workbook_data.university_area:
-                raise InvalidFormat(
-                    "No se pudo determinar el área universitaria a la que pertenece el IG"
-                )
-            else:
-                area = get_or_create_area(workbook_data.university_area)
-
-            ig_reader = IGExcelReader()
-
-            parser = Parser()
-            location_validator = LocationValidator(parser, LocationReviewService())
-            personal_data_validator = PersonalDataValidator(
-                PersonalDataReviewService(PDD2())
-            )
-            observation_validator = ObservationValidator()
+            excel_analysis = analyze_ig(excel_instance)
+            area = resolve_university_area(excel_analysis.data.university_area)
+            (
+                location_validator,
+                personal_data_validator,
+                observation_validator,
+            ) = build_validators()
 
             relleno_amarillo = PatternFill(
                 start_color="FFFFFF00", end_color="FFFFFF00", fill_type="solid"
             )
 
-            for i, sheet_name in enumerate(workbook_data.sheet_names):
+            ig_reader = ExcelReader()
+            for i, sheet_name in enumerate(excel_analysis.data.sheet_names):
                 # reporte por hoja
 
                 analysis = excel_analysis.sheets_analysis[sheet_name]
@@ -98,25 +150,26 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
 
                     continue
 
-                area_info = workbook_data.catalog_areas.find_area(sheet_name)
+                area_info = excel_analysis.data.catalog_areas.find_area(sheet_name)
                 # -------------------------------------------------------------------
                 # -------------  REGISTRO DE AREA PRODUCTORA EN BD ------------------
                 # -------------------------------------------------------------------
                 area_producer = get_or_create_area_producer(area_info, area.id)
                 changes = []
                 headers = analysis.headers
-                sheet = ig_reader.get_sheet_by_name(sheet_name, excel_instance, headers)
+
+                sheet = excel_instance.get_sheet_by_name(sheet_name)
 
                 data_row_start = sheet.data_row_start
-                headers_map = sheet.headers_map
+                data_row_end = find_data_limit(
+                    sheet,
+                    headers.headers_map[IGHeader.REGISTRO],
+                    find_data_limit(sheet, headers.headers_map[IGHeader.REGISTRO]),
+                )
 
-                cols_to_process = {
-                    IGHeader.EXPEDIENTE: headers_map[IGHeader.EXPEDIENTE] - 1,
-                    IGHeader.DOCUMENTACION: headers_map[IGHeader.DOCUMENTACION] - 1,
-                    IGHeader.UBICACION: headers_map[IGHeader.UBICACION] - 1,
-                    IGHeader.OBSERVACIONES: headers_map[IGHeader.OBSERVACIONES] - 1,
-                    IGHeader.CIERRE: headers_map[IGHeader.CIERRE] - 1,
-                }
+                sheet = ig_reader.read_sheet(sheet, data_row_start, data_row_end)
+
+                cols_to_process = build_columns_map(headers.headers_map)
 
                 for row_idx, row in enumerate(sheet.rows):
                     if is_empty_row(row, cols_to_process) or is_year_separator(row):
@@ -134,8 +187,14 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
 
                     issues, parse_result = location_validator.validate(
                         context,
-                        workbook_data.catalog_areas.get_area_names(),
+                        excel_analysis.data.catalog_areas.get_area_names(),
                     )
+
+                    apply_issues(
+                        issues, cells, sheet_report, data_row_start, append_message
+                    )
+
+                    issues = personal_data_validator.validate(context)
 
                     apply_issues(
                         issues, cells, sheet_report, data_row_start, append_message
@@ -144,12 +203,6 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
                     issues = observation_validator.validate(
                         context, parse_result.supports
                     )
-
-                    apply_issues(
-                        issues, cells, sheet_report, data_row_start, append_message
-                    )
-
-                    issues = personal_data_validator.validate(context)
 
                     apply_issues(
                         issues, cells, sheet_report, data_row_start, append_message

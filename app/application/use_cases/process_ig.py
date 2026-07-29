@@ -1,5 +1,6 @@
 from app.application.services.apply_issues import apply_issues
 from app.domain.exceptions.InvalidFormat import InvalidFormat
+from app.domain.ig.row_utils import build_row_cells, is_empty_row, is_year_separator
 from app.domain.models.ig_format import IGHeader
 from app.domain.models.excel_file import ExcelFile
 from app.domain.models.ig_cell import IGCell
@@ -21,6 +22,7 @@ from app.extensions import db
 from app.infrastructure.excel.add_comment_to_excel import add_comment_to_excel
 from app.domain.services.ig.ig_excel_analyzer import IGExcelAnalyzer
 from app.domain.services.ig.ig_excel_reader import IGExcelReader
+from app.infrastructure.excel.excel_loader import load_workbooks
 from app.infrastructure.persistence.job_store import update_job
 from app.shared.excel_utils import append_message
 from dataclasses import asdict
@@ -39,80 +41,36 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-def build_row_cells(row, cols_to_process):
-    return {col_index: IGCell() for _, col_index in cols_to_process.items()}
-
-
-def is_empty_row(row, cols_to_process):
-
-    for _, col_index in cols_to_process.items():
-
-        value = row[col_index]
-
-        if value is None:
-            continue
-
-        if str(value).strip():
-            return False
-
-    return True
-
-
-import re
-
-
-def is_year_separator(row):
-
-    values = []
-
-    for col_index in range(10):
-        value = row[col_index]
-        if value is None:
-            continue
-
-        value = str(value).strip()
-
-        if value:
-            values.append(value)
-
-    # Debe existir un único valor no vacío
-    if len(values) != 1:
-        return False
-
-    # 2024, 2025, 2026, etc.
-    return bool(re.fullmatch(r"(19|20)\d{2}", values[0]))
-
-
 def process_ig(app, job_id, file_path, filename, temp_folder):
 
     with app.app_context():
         try:
             logger.info("Iniciando proceso para el job: %s", job_id)
 
-            excel_instance = ExcelFile(file_path)
-            excel_instance.load_workbook(read_only=True)
+            excel_instance, excel_instance_w = load_workbooks(file_path)
+
+            # obtenemos el analisis del excel y la data de la misma por cada hoja
             excel_analyzer = IGExcelAnalyzer()
             excel_analysis = excel_analyzer.analyze(excel_instance)
             workbook_data = excel_analysis.data
 
-            # creamos el area
-            area = get_or_create_area(workbook_data.university_area)
-
-            # instancia para escribir
-            excel_instance_w = ExcelFile(file_path)
-            excel_instance_w.load_workbook()
+            # creamos el area universitaria a la que pertenece el ig
+            if not workbook_data.university_area:
+                raise InvalidFormat(
+                    "No se pudo determinar el área universitaria a la que pertenece el IG"
+                )
+            else:
+                area = get_or_create_area(workbook_data.university_area)
 
             ig_reader = IGExcelReader()
 
-            # Detectamos violaciones (cualquier tipo)
             parser = Parser()
             location_validator = LocationValidator(parser, LocationReviewService())
-            # personal_data_validator = PersonalDataValidator(
-            #     PersonalDataReviewService(PersonalDataDetector()))
             personal_data_validator = PersonalDataValidator(
                 PersonalDataReviewService(PDD2())
             )
             observation_validator = ObservationValidator()
+
             relleno_amarillo = PatternFill(
                 start_color="FFFFFF00", end_color="FFFFFF00", fill_type="solid"
             )

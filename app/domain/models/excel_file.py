@@ -1,5 +1,6 @@
 import openpyxl
 
+
 class ExcelFile:
 
     def __init__(self, file_path):
@@ -13,7 +14,7 @@ class ExcelFile:
                 data_only=True,
                 read_only=read_only,
                 keep_vba=True,
-                keep_links=False
+                keep_links=False,
             )
 
     def get_workbook(self):

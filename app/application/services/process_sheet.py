@@ -1,0 +1,177 @@
+from app.application.services.apply_issues import apply_issues
+from app.domain.ig.row_utils import build_row_cells, is_empty_row, is_year_separator
+from app.domain.models.area_producer_catalog import AreaProducerCatalog
+from app.domain.models.excel_file import ExcelFile
+from app.domain.models.ig.sheet_metadata import SheetMetadata
+from app.domain.models.ig_excel_structure import WorkbookData
+from app.domain.models.ig_format import IGHeader
+from app.domain.models.row_context import RowContext
+from app.domain.models.validation_report import SheetReport
+from app.domain.services.analysis_sheet_service import save_analysis_sheet
+from app.domain.services.area_service import get_or_create_area_producer
+from app.domain.validators.location_validator import LocationValidator
+from app.domain.validators.observation_validator import ObservationValidator
+from app.domain.validators.personal_data_validator import PersonalDataValidator
+from app.infrastructure.excel.add_comment_to_excel import add_comment_to_excel
+from app.infrastructure.excel.excel_reader import ExcelReader
+from app.infrastructure.persistence.models.area_model import AreaModel
+from app.shared.excel_utils import append_message
+from dataclasses import asdict
+from openpyxl.cell.cell import MergedCell
+from openpyxl.styles import PatternFill
+
+
+def check_sheet_format(sheet_analysis):
+    sheet_report = SheetReport()
+    if not sheet_analysis.metadata.is_valid:
+        for error in sheet_analysis.metadata.errors:
+            sheet_report.add_format_error(error)
+
+    if not sheet_analysis.headers.is_valid:
+        for error in sheet_analysis.headers.errors:
+            sheet_report.add_format_error(error)
+
+    return sheet_report
+
+
+def build_columns_map(headers_map):
+    columns_map = {
+        IGHeader.EXPEDIENTE: headers_map[IGHeader.EXPEDIENTE] - 1,
+        IGHeader.DOCUMENTACION: headers_map[IGHeader.DOCUMENTACION] - 1,
+        IGHeader.UBICACION: headers_map[IGHeader.UBICACION] - 1,
+        IGHeader.OBSERVACIONES: headers_map[IGHeader.OBSERVACIONES] - 1,
+        IGHeader.CIERRE: headers_map[IGHeader.CIERRE] - 1,
+    }
+
+    return columns_map
+
+
+def find_data_limit(ws, registro_col):
+    target = "el presente inventario"
+
+    last_record_row = -1
+
+    for i, row in enumerate(ws.iter_rows(values_only=True), start=1):
+        footer_values = row[:5]
+
+        for value in footer_values:
+
+            if not isinstance(value, str):
+                continue
+
+            normalized = value.strip().lower()
+
+            if target in normalized:
+                return last_record_row
+
+        registro_value = row[registro_col]
+
+        if registro_value is None:
+            continue
+
+        if str(registro_value).strip():
+            last_record_row = i
+
+    return -1
+
+
+def process_sheet(
+    sheet_analysis: SheetMetadata,
+    catalog_areas: AreaProducerCatalog,
+    sheet_name: str,
+    sheet_index: int,
+    validators: tuple[LocationValidator, PersonalDataValidator, ObservationValidator],
+    job_id: str,
+    excel_instance: ExcelFile,
+    excel_instance_w: ExcelFile,
+    excel_reader: ExcelReader,
+    area: AreaModel,
+    relleno_amarillo: PatternFill,
+):
+    # reporte por hoja
+    sheet_report = SheetReport()
+    location_validator, personal_data_validator, observation_validator = validators
+
+    sheet_report = check_sheet_format(sheet_analysis)
+
+    if not sheet_analysis.headers.is_valid:
+        save_analysis_sheet(sheet_name, asdict(sheet_report), sheet_index, job_id, None)
+        return
+
+    area_info = catalog_areas.find_area(sheet_name)
+
+    area_producer = get_or_create_area_producer(area_info, area.id)
+
+    sheet = excel_instance.get_sheet_by_name(sheet_name)
+
+    changes = []
+    headers = sheet_analysis.headers
+    data_row_start = headers.data_row_start
+    data_row_end = find_data_limit(sheet, headers.headers_map[IGHeader.REGISTRO])
+
+    rows = excel_reader.read_sheet(sheet, data_row_start, data_row_end)
+
+    cols_to_process = build_columns_map(headers.headers_map)
+
+    for row_idx, row in enumerate(rows):
+        if is_empty_row(row, cols_to_process) or is_year_separator(row):
+            continue
+
+        cells = build_row_cells(row, cols_to_process)
+
+        # extraemos los valores de las columnas a revisar
+        context = RowContext(
+            row=row,
+            row_idx=row_idx,
+            cols_to_process=cols_to_process,
+            cells=cells,
+        )
+
+        issues, parse_result = location_validator.validate(
+            context,
+            catalog_areas.get_area_names(),
+        )
+
+        apply_issues(issues, cells, sheet_report, data_row_start, append_message)
+
+        issues = personal_data_validator.validate(context)
+
+        apply_issues(issues, cells, sheet_report, data_row_start, append_message)
+
+        issues = observation_validator.validate(context, parse_result.supports)
+
+        apply_issues(issues, cells, sheet_report, data_row_start, append_message)
+
+        # agregamos los comentarios inmediatamente
+        for _, col_index in cols_to_process.items():
+            if not cells[col_index].is_valid:
+                changes.append(
+                    (
+                        row_idx + data_row_start,
+                        col_index + 1,
+                        cells[col_index].suggestion_message,
+                    )
+                )
+
+    # -------------------------------------------------------------------
+    # -------------  GUARDADO DE REPORTE Y CAMBIOS EN EXCEL -------------
+    # -------------------------------------------------------------------
+    book = excel_instance_w.get_sheet_by_name(sheet_name)
+
+    # guardando el reporte por hoja en la bd para mostrarlo posteriormente en el front
+    if not sheet_report.categorias and not sheet_report.formato:
+        save_analysis_sheet(sheet_name, None, sheet_index, job_id, area_producer.id)
+    else:
+        save_analysis_sheet(
+            sheet_name, asdict(sheet_report), sheet_index, job_id, area_producer.id
+        )
+
+    for row_excel, col_excel, message in changes:
+        cell = book.cell(row=row_excel, column=col_excel)
+
+        if isinstance(cell, MergedCell):
+            continue
+
+        if message:
+            cell.fill = relleno_amarillo
+            add_comment_to_excel(cell, message)

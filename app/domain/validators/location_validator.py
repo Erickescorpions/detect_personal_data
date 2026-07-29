@@ -2,10 +2,8 @@ from app.domain.models.validation_issue import ValidationIssue
 from app.domain.models.ig_parsing import ParseResult
 from app.domain.models.row_context import RowContext
 from app.domain.models.ig_format import IGHeader
-
-from app.domain.suggestion_message import (
-    build_suggestion_message_no_support,
-    build_suggestion_message_specific_location,
+from app.domain.validators.builders.location_message_builder import (
+    LocationMessageBuilder,
 )
 
 # --------------------------------------------------------------------------------------
@@ -38,15 +36,13 @@ class LocationValidator:
         self.location_review = location_review
 
     def validate(self, context: RowContext, area_names):
-
         issues = []
+
         row_idx = context.row_idx
         column_idx = context.get_col(IGHeader.UBICACION)
         ubication_value = context.get(IGHeader.UBICACION)
 
-        parse_result: ParseResult = self.parser.parse(
-            context.get(IGHeader.UBICACION), area_names
-        )
+        parse_result: ParseResult = self.parser.parse(ubication_value, area_names)
 
         # si esta vacia, se reporta como una violacion de formato (no se detecto un area ni soportes)
         if not ubication_value or ubication_value.strip() == "":
@@ -60,29 +56,16 @@ class LocationValidator:
             )
             return issues, parse_result
 
-        messages = []
-
-        if parse_result.errors:
-            messages.extend(parse_result.errors)
-
         result = self.location_review.review(parse_result)
+
+        messages = LocationMessageBuilder.build_location_message(
+            result, parse_result.errors
+        )
 
         if not result["has_location_issues"]:
             return issues, parse_result
 
         detections = result["detections"]
-
-        if result["missing_area"]:
-            messages.append("No se identificó un área responsable.")
-
-        if result["missing_support"]:
-            messages.append("No se identificó ningún soporte documental.")
-
-        if detections:
-
-            messages.append(
-                "\n".join(f"{d.message}: {', '.join(d.matches)}" for d in detections)
-            )
 
         if messages:
 

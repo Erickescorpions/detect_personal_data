@@ -24,8 +24,9 @@ def update_area_sent_info(area_id):
 
 
 def get_or_create_area_producer(area_info, area_id):
-    clave = area_info.clave
     name = area_info.name.title()
+    # del excel viene como float o int, por eso se hace el cast a str
+    clave = str(area_info.clave)
 
     # validaciones
     if len(clave) > 10:

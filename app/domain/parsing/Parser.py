@@ -44,8 +44,6 @@ class Parser:
             support_positions = [p for p in support_positions if p != -1]
 
             if support_positions:
-                logger.debug(f"Posiciones de soportes encontrados: {support_positions}")
-                logger.debug(f"Posición del área encontrada: {area_pos}")
                 first_support_pos = min(support_positions)
 
                 if first_support_pos < area_pos:

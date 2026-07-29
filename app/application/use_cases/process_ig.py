@@ -66,9 +66,7 @@ def is_year_separator(row):
     values = []
 
     for col_index in range(10):
-
         value = row[col_index]
-
         if value is None:
             continue
 
@@ -124,7 +122,6 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
 
                 analysis = excel_analysis.sheets_analysis[sheet_name]
                 sheet_report = SheetReport()
-
                 if not analysis.metadata.is_valid:
                     for error in analysis.metadata.errors:
                         sheet_report.add_format_error(error)

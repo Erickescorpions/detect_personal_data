@@ -14,5 +14,6 @@ class SheetMetadata:
     producer_key: str = ""
     delivery_date: datetime | None = None
 
+    @property
     def is_valid(self) -> bool:
         return len(self.errors) == 0

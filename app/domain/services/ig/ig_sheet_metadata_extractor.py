@@ -113,19 +113,17 @@ class IGSheetMetadataExtractor:
         # clave de area productora
         if values.get("producer_key") is None:
             errors.append('No se encontró el valor para "Clave de área productora".')
-        elif not isinstance(values.get("producer_key"), (int, float)):
+        elif not isinstance(values.get("producer_key"), (str, int, float)):
             errors.append(
-                'El valor para "Clave de área productora" debe ser un número.'
+                'El valor para "Clave de área productora" debe ser la correspondiente a la establecida en el organigrama, por ejemplo: "0", "0.1", "1.1.1", "4.3", etc.'
             )
-            valid_values["producer_key"] = 0
+            valid_values["producer_key"] = ""
 
         # fecha de entrega
         if values.get("delivery_date") is None:
             errors.append('No se encontró el valor para "Fecha de entrega".')
         elif not isinstance(values.get("delivery_date"), (datetime)):
-            errors.append(
-                'El valor para "Fecha de entrega" debe ser una fecha.'
-            )
+            errors.append('El valor para "Fecha de entrega" debe ser una fecha.')
             valid_values["delivery_date"] = ""
 
         return valid_values, errors

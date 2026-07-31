@@ -22,7 +22,10 @@ class LocationMessageBuilder:
             messages.append("No se identificó un área responsable.")
 
         if result["missing_support"]:
-            messages.append("No se identificó ningún soporte documental.")
+            messages.append(
+                # "No se identificó el tipo de resguardo de la documentación. Indique únicamente el tipo (p. ej., ARCHIVERO, REPISA, MUEBLE, SERVIDOR, CORREO ELECTRÓNICO o ALMACENAMIENTO EN LA NUBE), sin incluir información específica."
+                "Indique únicamente el tipo de resguardo de la documentación, sin proporcionar información específica."
+            )
 
         if detections:
 

@@ -58,27 +58,23 @@ class LocationReviewService:
     def review(self, parse_result):
 
         missing_area = parse_result.area is None
-        missing_support = not parse_result.supports
-
+        missing_supports = not parse_result.supports
         detections = []
 
-        if not missing_support:
-
-            for token in parse_result.tokens:
-
-                detections.extend(self.detector.check(token))
+        for token in parse_result.tokens:
+            detections.extend(self.detector.check(token))
 
         formatted_detections = self._format_detections(detections)
 
         return {
             "has_location_issues": (
                 missing_area
-                or missing_support
+                or missing_supports
                 or bool(formatted_detections)
-                or bool(parse_result.analysis_fragments)
+                # or bool(parse_result.analysis_fragments)
             ),
             "missing_area": missing_area,
-            "missing_support": missing_support,
-            "analysis_fragments": parse_result.analysis_fragments,
+            "missing_support": missing_supports,
+            # "analysis_fragments": parse_result.analysis_fragments,
             "detections": formatted_detections,
         }

@@ -1,5 +1,7 @@
 import re
 
+from numpy import full
+
 from .tokens import SEPARATORS, VALID_SUPPORTS_KEYWORDS, SupportCatalog
 import re
 import difflib
@@ -11,6 +13,17 @@ logger = logging.getLogger(__name__)
 
 
 class Parser:
+    """
+    Clase encargada de parsear la columna "UBICACION" del inventario general,
+    para extraer el área productora y los soportes donde se encuentran resguardados los documentos.
+
+    La estructura de la ubicacion establecida en los ICCA indica que:
+    [Área productora], [Soporte 1], [Soporte 2], ..., [Soporte N]
+
+    1. Área productora: Es el área que produce los documentos y es responsable de su resguardo.
+    2. Soportes: Son los lugares físicos o digitales donde se resguardan los documentos. Pueden ser muebles, servidores, cajas, etc.
+    3. Fragmentos de análisis: Son partes del texto que no se pudieron clasificar como área productora o soporte, y que pueden contener información adicional relevante.
+    """
 
     def parse(self, text: str, catalog_areas=None) -> ParseResult:
         if catalog_areas is None:
@@ -21,15 +34,17 @@ class Parser:
         tokens = self._tokenize(protected_text)
         tokens = self._restore_tokens(tokens, replacements)
 
-        full_text = " ".join(tokens)
+        idx_area_found, area = self._detect_area_in_tokens(tokens, catalog_areas)
 
-        # area = self._detect_area_in_text(full_text, catalog_areas)
-        area = self._detect_area_in_tokens(tokens, catalog_areas)
+        if idx_area_found != -1:
+            pattern = re.compile(
+                rf"(?<!\S){re.escape(area)}(?!\S)",
+                re.IGNORECASE,
+            )
+            tokens[idx_area_found] = pattern.sub("", tokens[idx_area_found])
 
-        if area:
-            pattern = re.compile(rf"\b{re.escape(area)}\b", re.IGNORECASE)
-            tokens = [pattern.sub("", token).strip() for token in tokens]
-            full_text = pattern.sub("", full_text)
+            if tokens[idx_area_found] == "":
+                tokens.pop(idx_area_found)
 
         supports, fragments = self._extract_supports(tokens)
 
@@ -57,13 +72,16 @@ class Parser:
                     "Debe existir una coma para separar el área productora de los soportes"
                 )
 
+        print(f"Tokens: {tokens}")
+        print(f"Area: {area}")
+        print(f"Supports: {supports}")
+
         return ParseResult(
             area=area,
             supports=supports,
-            analysis_fragments=fragments,
-            text_without_area=full_text,
-            tokens=tokens,
             errors=errors,
+            # analysis_fragments=fragments,
+            tokens=tokens,
         )
 
     def _tokenize(self, text: str) -> list[str]:
@@ -117,15 +135,17 @@ class Parser:
 
         return None
 
-    def _detect_area_in_tokens(self, tokens, catalog_areas):
-        for token in tokens:
+    def _detect_area_in_tokens(
+        self, tokens, catalog_areas
+    ) -> tuple[int, str] | tuple[int, None]:
+        for idx, token in enumerate(tokens):
             for area in catalog_areas:
                 if area == token:
-                    return area
+                    return idx, token
 
         best_match = None
 
-        for token in tokens:
+        for idx, token in enumerate(tokens):
 
             token = " ".join(token.split())
 
@@ -137,9 +157,9 @@ class Parser:
                     best_match = (ratio, area)
 
         if best_match and best_match[0] >= 0.9:
-            return best_match[1]
+            return idx, best_match[1]
 
-        return None
+        return -1, None
 
     def _extract_supports(self, tokens):
         supports = []

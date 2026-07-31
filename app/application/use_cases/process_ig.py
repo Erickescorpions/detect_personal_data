@@ -44,8 +44,7 @@ def resolve_university_area(university_area_name):
 
 
 def build_validators():
-    parser = Parser()
-    location_validator = LocationValidator(parser, LocationReviewService())
+    location_validator = LocationValidator(LocationReviewService())
     personal_data_validator = PersonalDataValidator(PersonalDataReviewService(PDD2()))
     observation_validator = ObservationValidator()
 

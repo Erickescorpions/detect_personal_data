@@ -1,7 +1,4 @@
 import re
-
-from numpy import full
-
 from .tokens import SEPARATORS, VALID_SUPPORTS_KEYWORDS, SupportCatalog
 import re
 import difflib
@@ -30,59 +27,47 @@ class Parser:
             catalog_areas = []
 
         protected_text, replacements = self._protect_patterns(text)
-
         tokens = self._tokenize(protected_text)
-        tokens = self._restore_tokens(tokens, replacements)
-
-        idx_area_found, area = self._detect_area_in_tokens(tokens, catalog_areas)
-
-        if idx_area_found != -1:
-            pattern = re.compile(
-                rf"(?<!\S){re.escape(area)}(?!\S)",
-                re.IGNORECASE,
-            )
-            tokens[idx_area_found] = pattern.sub("", tokens[idx_area_found])
-
-            if tokens[idx_area_found] == "":
-                tokens.pop(idx_area_found)
-
+        tokens = self._restore_patterns(tokens, replacements)
+        idx_area_found, area, pos = self._detect_area_in_tokens(tokens, catalog_areas)
+        errors = self._validate(area, idx_area_found, pos)
+        self._remove_area_from_tokens(tokens, area, idx_area_found)
         supports, fragments = self._extract_supports(tokens)
-
-        errors = []
-
-        if area:
-            area_pos = text.find(area.upper())
-
-            # buscar primer soporte encontrado en texto
-            support_positions = [text.find(s.raw.upper()) for s in supports if s.raw]
-
-            support_positions = [p for p in support_positions if p != -1]
-
-            if support_positions:
-                first_support_pos = min(support_positions)
-
-                if first_support_pos < area_pos:
-                    errors.append(
-                        "El área productora debe aparecer antes que los soportes"
-                    )
-
-        if area and supports:
-            if "," not in text:
-                errors.append(
-                    "Debe existir una coma para separar el área productora de los soportes"
-                )
-
-        print(f"Tokens: {tokens}")
-        print(f"Area: {area}")
-        print(f"Supports: {supports}")
 
         return ParseResult(
             area=area,
             supports=supports,
             errors=errors,
-            # analysis_fragments=fragments,
             tokens=tokens,
         )
+
+    def _validate(self, area, idx_area_found, pos):
+        if not area:
+            return []
+
+        errors = []
+
+        if pos > 0:
+            errors.append("El área productora debe aparecer al inicio del texto")
+        if idx_area_found > 0:
+            errors.append("El área productora debe aparecer antes que los soportes")
+
+        return errors
+
+    def _remove_area_from_tokens(self, tokens, area, idx_area_found):
+        if not area or idx_area_found == -1:
+            return tokens
+
+        pattern = re.compile(
+            rf"(?<!\S){re.escape(area)}(?!\S)",
+            re.IGNORECASE,
+        )
+        tokens[idx_area_found] = pattern.sub("", tokens[idx_area_found])
+
+        if tokens[idx_area_found] == "":
+            tokens.pop(idx_area_found)
+
+        return tokens
 
     def _tokenize(self, text: str) -> list[str]:
         tokens = re.split("|".join(map(re.escape, SEPARATORS)), text)
@@ -107,13 +92,13 @@ class Parser:
 
         return protected, replacements
 
-    def _restore_tokens(self, tokens, replacements):
-        return [self._restore_patterns(token, replacements) for token in tokens]
+    def _restore_patterns(self, tokens, replacements):
+        def restore_token(token):
+            for placeholder, original in replacements.items():
+                token = token.replace(placeholder, original)
+            return token
 
-    def _restore_patterns(self, token, replacements):
-        for placeholder, original in replacements.items():
-            token = token.replace(placeholder, original)
-        return token
+        return [restore_token(token) for token in tokens]
 
     def _detect_area_in_text(self, text, catalog_areas):
         text_upper = text.upper()
@@ -135,31 +120,17 @@ class Parser:
 
         return None
 
-    def _detect_area_in_tokens(
-        self, tokens, catalog_areas
-    ) -> tuple[int, str] | tuple[int, None]:
+    def _detect_area_in_tokens(self, tokens, catalog_areas):
         for idx, token in enumerate(tokens):
-            for area in catalog_areas:
-                if area == token:
-                    return idx, token
+            token_upper = token.upper()
 
-        best_match = None
+            for area in sorted(catalog_areas, key=len, reverse=True):
+                pos = token_upper.find(area.upper())
 
-        for idx, token in enumerate(tokens):
+                if pos != -1:
+                    return idx, area, pos
 
-            token = " ".join(token.split())
-
-            for area in catalog_areas:
-
-                ratio = difflib.SequenceMatcher(None, token, area).ratio()
-
-                if best_match is None or ratio > best_match[0]:
-                    best_match = (ratio, area)
-
-        if best_match and best_match[0] >= 0.9:
-            return idx, best_match[1]
-
-        return -1, None
+        return -1, None, -1
 
     def _extract_supports(self, tokens):
         supports = []

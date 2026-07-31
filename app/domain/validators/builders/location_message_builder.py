@@ -1,3 +1,4 @@
+from dataclasses import asdict
 from app.domain.suggestion_message import (
     build_suggestion_message_no_support,
     build_suggestion_message_specific_location,
@@ -8,12 +9,9 @@ class LocationMessageBuilder:
 
     @staticmethod
     def build_location_message(result, parse_result_errors):
-        if not result["has_location_issues"]:
-            return None
-
         messages = []
 
-        if parse_result_errors:
+        if len(parse_result_errors) > 0:
             messages.extend(parse_result_errors)
 
         detections = result["detections"]

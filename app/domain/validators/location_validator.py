@@ -1,7 +1,9 @@
+from ast import parse
 from app.domain.models.validation_issue import ValidationIssue
 from app.domain.models.ig_parsing import ParseResult
 from app.domain.models.row_context import RowContext
 from app.domain.models.ig_format import IGHeader
+from app.domain.parsing.Parser import Parser
 from app.domain.validators.builders.location_message_builder import (
     LocationMessageBuilder,
 )
@@ -31,8 +33,8 @@ from app.domain.validators.builders.location_message_builder import (
 
 class LocationValidator:
 
-    def __init__(self, parser, location_review):
-        self.parser = parser
+    def __init__(self, location_review):
+        self.parser = Parser()
         self.location_review = location_review
 
     def validate(self, context: RowContext, area_names):
@@ -42,7 +44,8 @@ class LocationValidator:
         column_idx = context.get_col(IGHeader.UBICACION)
         ubication_value = context.get(IGHeader.UBICACION)
 
-        parse_result: ParseResult = self.parser.parse(ubication_value, area_names)
+        parse_result = self.parser.parse(ubication_value, area_names)
+        print(f"parse_result: {parse_result}", end="\n\n")
 
         # si esta vacia, se reporta como una violacion de formato (no se detecto un area ni soportes)
         if not ubication_value or ubication_value.strip() == "":
@@ -57,13 +60,9 @@ class LocationValidator:
             return issues, parse_result
 
         result = self.location_review.review(parse_result)
-
         messages = LocationMessageBuilder.build_location_message(
             result, parse_result.errors
         )
-
-        if not result["has_location_issues"]:
-            return issues, parse_result
 
         detections = result["detections"]
 

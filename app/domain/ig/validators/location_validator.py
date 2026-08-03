@@ -42,7 +42,6 @@ class LocationValidator:
         ubication_value = context.get(IGHeader.UBICACION)
 
         parse_result = self.parser.parse(ubication_value, area_names)
-        print(f"parse_result: {parse_result}", end="\n\n")
 
         # si esta vacia, se reporta como una violacion de formato (no se detecto un area ni soportes)
         if not ubication_value or ubication_value.strip() == "":

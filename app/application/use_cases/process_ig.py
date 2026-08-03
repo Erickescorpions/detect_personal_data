@@ -1,6 +1,6 @@
 from app.application.use_cases.process_sheet import process_sheet
 from app.domain.exceptions.invalid_format import InvalidFormat
-from app.domain.services.area_service import (
+from app.infrastructure.persistence.area_store import (
     get_or_create_area,
     update_area_sent_info,
 )

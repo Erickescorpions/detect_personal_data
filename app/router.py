@@ -1,6 +1,6 @@
 from app.application.use_cases.process_ig import process_ig
 from app.domain.models.validation_report import SheetReport
-from app.domain.services.analysis_sheet_service import get_all
+from app.infrastructure.persistence.analysis_sheet_store import get_all
 from app.extensions import executor
 from app.infrastructure.persistence.job_store import create_job, get_job
 from flask import render_template, Blueprint

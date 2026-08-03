@@ -30,15 +30,14 @@ def get_or_create_area_producer(area_info, area_id):
 
     # validaciones
     if len(clave) > 10:
-        clave = 'NA'
+        clave = "NA"
 
     area_producer = AreaProducerModel.query.filter_by(
-        name=name, area_id=area_id).first()
+        name=name, area_id=area_id
+    ).first()
 
     if not area_producer:
-        area_producer = AreaProducerModel(
-            name=name, clave=clave, area_id=area_id
-        )
+        area_producer = AreaProducerModel(name=name, clave=clave, area_id=area_id)
         db.session.add(area_producer)
         db.session.commit()
 

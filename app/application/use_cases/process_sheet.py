@@ -11,8 +11,8 @@ from app.domain.ig.models.ig_excel_structure import WorkbookData
 from app.domain.ig.models.ig_format import IGHeader
 from app.domain.ig.models.row_context import RowContext
 from app.domain.models.validation_report import SheetReport
-from app.domain.services.analysis_sheet_service import save_analysis_sheet
-from app.domain.services.area_service import get_or_create_area_producer
+from app.infrastructure.persistence.analysis_sheet_store import save_analysis_sheet
+from app.infrastructure.persistence.area_store import get_or_create_area_producer
 from app.domain.ig.validators.location_validator import LocationValidator
 from app.domain.ig.validators.observation_validator import ObservationValidator
 from app.domain.ig.validators.personal_data_validator import PersonalDataValidator

@@ -1,6 +1,5 @@
 from app.application.services.process_sheet import process_sheet
 from app.domain.exceptions.InvalidFormat import InvalidFormat
-from app.domain.parsing.Parser import Parser
 from app.domain.services.area_service import (
     get_or_create_area,
     update_area_sent_info,

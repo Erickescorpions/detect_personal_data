@@ -1,4 +1,4 @@
-from app.domain.parsing.Parser import Parser
+from app.domain.parsing.parser import Parser
 
 
 def test_parse_valid_area_and_supports():

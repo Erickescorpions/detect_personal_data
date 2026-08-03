@@ -1,6 +1,6 @@
 from app.domain.models.validation_issue import ValidationIssue
-from app.domain.models.ig_format import IGHeader
-from app.domain.models.row_context import RowContext
+from app.domain.ig.models.ig_format import IGHeader
+from app.domain.ig.models.row_context import RowContext
 
 
 class PersonalDataValidator:

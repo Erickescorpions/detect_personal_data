@@ -1,6 +1,6 @@
-from app.domain.models.ig_observation import ObservationResult
-from app.domain.models.ig_parsing import SupportMatch
-from app.domain.validators.date_validator import has_valid_date
+from app.domain.ig.models.ig_observation import ObservationResult
+from app.domain.ig.models.ig_parsing import SupportMatch
+from app.shared.date_utils import has_valid_date
 from app.shared.string_utils import normalize
 from app.domain.detectors.location.specific_location_detector import (
     SpecificLocationDetector,

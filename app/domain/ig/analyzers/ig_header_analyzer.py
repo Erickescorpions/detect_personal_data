@@ -1,6 +1,6 @@
 from openpyxl.worksheet.worksheet import Worksheet
-from ...models.ig.ig_header_validation_result import HeaderAnalyzerResult
-from ...models.ig_format import IGFormat
+from app.domain.ig.models.ig_header_validation_result import HeaderAnalyzerResult
+from app.domain.ig.models.ig_format import IGFormat
 from app.shared.string_utils import normalize
 
 

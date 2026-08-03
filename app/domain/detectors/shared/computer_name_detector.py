@@ -1,5 +1,6 @@
-from app.domain.parsing.tokens import PC_BRANDS
+from app.domain.ig.parsing.tokens import PC_BRANDS
 import re
+
 
 class ComputerNameDetector:
     def detect(self, text: str) -> list[str]:
@@ -9,5 +10,3 @@ class ComputerNameDetector:
             if re.search(pattern, text, re.IGNORECASE):
                 matches.append(item)
         return matches
-
-    

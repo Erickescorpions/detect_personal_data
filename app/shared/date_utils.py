@@ -1,12 +1,11 @@
 def has_valid_date(value) -> bool:
-    import pandas as pd
     from datetime import datetime
 
-    if pd.isna(value):
+    if value is None:
         return False
 
     # Si ya viene como datetime válido (desde Excel)
-    if isinstance(value, (pd.Timestamp, datetime)):
+    if isinstance(value, (datetime)):
         return True
 
     # Si es string vacío
@@ -14,6 +13,8 @@ def has_valid_date(value) -> bool:
         return False
 
     # Forzar formato DD/MM/YYYY
-    parsed = pd.to_datetime(value, errors="coerce")
-
-    return not pd.isna(parsed)
+    try:
+        parsed = datetime.strptime(value, "%d/%m/%Y")
+        return True
+    except (ValueError, TypeError):
+        return False

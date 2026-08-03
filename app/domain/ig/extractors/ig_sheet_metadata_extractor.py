@@ -1,5 +1,5 @@
 from datetime import datetime
-from app.domain.models.ig.sheet_metadata import SheetMetadata
+from app.domain.ig.models.sheet_metadata import SheetMetadata
 from app.shared.string_utils import normalize
 
 

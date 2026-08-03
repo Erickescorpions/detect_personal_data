@@ -1,17 +1,21 @@
-from app.application.services.apply_issues import apply_issues
-from app.domain.ig.row_utils import build_row_cells, is_empty_row, is_year_separator
+from app.domain.ig.services.apply_issues import apply_issues
+from app.domain.ig.utils.row_utils import (
+    build_row_cells,
+    is_empty_row,
+    is_year_separator,
+)
 from app.domain.models.area_producer_catalog import AreaProducerCatalog
 from app.domain.models.excel_file import ExcelFile
-from app.domain.models.ig.sheet_metadata import SheetMetadata
-from app.domain.models.ig_excel_structure import WorkbookData
-from app.domain.models.ig_format import IGHeader
-from app.domain.models.row_context import RowContext
+from app.domain.ig.models.sheet_metadata import SheetMetadata
+from app.domain.ig.models.ig_excel_structure import WorkbookData
+from app.domain.ig.models.ig_format import IGHeader
+from app.domain.ig.models.row_context import RowContext
 from app.domain.models.validation_report import SheetReport
 from app.domain.services.analysis_sheet_service import save_analysis_sheet
 from app.domain.services.area_service import get_or_create_area_producer
-from app.domain.validators.location_validator import LocationValidator
-from app.domain.validators.observation_validator import ObservationValidator
-from app.domain.validators.personal_data_validator import PersonalDataValidator
+from app.domain.ig.validators.location_validator import LocationValidator
+from app.domain.ig.validators.observation_validator import ObservationValidator
+from app.domain.ig.validators.personal_data_validator import PersonalDataValidator
 from app.infrastructure.excel.add_comment_to_excel import add_comment_to_excel
 from app.infrastructure.excel.excel_reader import ExcelReader
 from app.infrastructure.persistence.models.area_model import AreaModel

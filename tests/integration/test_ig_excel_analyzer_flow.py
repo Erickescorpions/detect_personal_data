@@ -4,13 +4,14 @@ from app.domain.models.area_producer_catalog import (
     AreaProducerCatalog,
     AreaProducerCatalogItem,
 )
-from app.domain.models.ig.sheet_metadata import SheetMetadata
-from app.domain.models.ig_excel_structure import WorkbookData
-from app.domain.models.ig_format import IGHeader
-from app.domain.models.sheet_analysis_result import SheetAnalysisResult
-from app.domain.models.workbook_analysis_result import WorkbookAnalysisResult
-from app.domain.services.ig.ig_excel_analyzer import IGExcelAnalyzer
-from app.domain.models.ig.ig_header_validation_result import HeaderAnalyzerResult
+
+from app.domain.ig.models.sheet_metadata import SheetMetadata
+from app.domain.ig.models.ig_excel_structure import WorkbookData
+from app.domain.ig.models.ig_format import IGHeader
+from app.domain.ig.models.sheet_analysis_result import SheetAnalysisResult
+from app.domain.ig.models.workbook_analysis_result import WorkbookAnalysisResult
+from app.domain.ig.analyzers.ig_excel_analyzer import IGExcelAnalyzer
+from app.domain.ig.models.ig_header_validation_result import HeaderAnalyzerResult
 
 
 def test_valid_ig_excel_file():

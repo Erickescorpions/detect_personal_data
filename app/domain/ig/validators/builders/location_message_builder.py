@@ -1,5 +1,5 @@
 from dataclasses import asdict
-from app.domain.suggestion_message import (
+from app.domain.ig.utils.suggestion_message import (
     build_suggestion_message_no_support,
     build_suggestion_message_specific_location,
 )

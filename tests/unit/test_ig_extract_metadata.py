@@ -1,7 +1,9 @@
 from datetime import datetime
-from app.domain.services.ig.ig_sheet_metadata_extractor import IGSheetMetadataExtractor
+from app.domain.ig.extractors.ig_sheet_metadata_extractor import (
+    IGSheetMetadataExtractor,
+)
 from app.domain.models.excel_file import ExcelFile
-from app.domain.models.ig_format import IGFormat
+from app.domain.ig.models.ig_format import IGFormat
 
 
 def test_all_metadata_include():

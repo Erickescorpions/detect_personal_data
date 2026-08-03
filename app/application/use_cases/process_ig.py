@@ -1,16 +1,16 @@
-from app.application.services.process_sheet import process_sheet
-from app.domain.exceptions.InvalidFormat import InvalidFormat
+from app.application.use_cases.process_sheet import process_sheet
+from app.domain.exceptions.invalid_format import InvalidFormat
 from app.domain.services.area_service import (
     get_or_create_area,
     update_area_sent_info,
 )
 from app.domain.services.personal_data_review_service import PersonalDataReviewService
 from app.domain.services.location_review_service import LocationReviewService
-from app.domain.validators.location_validator import LocationValidator
-from app.domain.validators.observation_validator import ObservationValidator
-from app.domain.validators.personal_data_validator import PersonalDataValidator
+from app.domain.ig.validators.location_validator import LocationValidator
+from app.domain.ig.validators.observation_validator import ObservationValidator
+from app.domain.ig.validators.personal_data_validator import PersonalDataValidator
 from app.extensions import db
-from app.domain.services.ig.ig_excel_analyzer import IGExcelAnalyzer
+from app.domain.ig.analyzers.ig_excel_analyzer import IGExcelAnalyzer
 from app.infrastructure.excel.excel_reader import ExcelReader
 from app.infrastructure.excel.excel_loader import load_workbooks
 from app.infrastructure.persistence.job_store import update_job

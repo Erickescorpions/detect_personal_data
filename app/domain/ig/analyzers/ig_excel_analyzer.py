@@ -1,19 +1,21 @@
-from app.domain.exceptions.InvalidFormat import InvalidFormat
+from app.domain.exceptions.invalid_format import InvalidFormat
 from app.domain.models.area_producer_catalog import (
     AreaProducerCatalog,
     AreaProducerCatalogItem,
 )
 from app.domain.models.excel_file import ExcelFile
-from app.domain.models.ig_excel_structure import WorkbookData
-from app.domain.models.ig_format import IGFormat
+from app.domain.ig.models.ig_excel_structure import WorkbookData
+from app.domain.ig.models.ig_format import IGFormat
 
-from app.domain.models.sheet_analysis_result import SheetAnalysisResult
-from app.domain.models.workbook_analysis_result import WorkbookAnalysisResult
+from app.domain.ig.models.sheet_analysis_result import SheetAnalysisResult
+from app.domain.ig.models.workbook_analysis_result import WorkbookAnalysisResult
 
 from app.shared.string_utils import get_most_common
 
-from app.domain.services.ig.ig_sheet_metadata_extractor import IGSheetMetadataExtractor
-from app.domain.services.ig.ig_header_analyzer import IGHeaderAnalyzer
+from app.domain.ig.extractors.ig_sheet_metadata_extractor import (
+    IGSheetMetadataExtractor,
+)
+from app.domain.ig.analyzers.ig_header_analyzer import IGHeaderAnalyzer
 
 
 class IGExcelAnalyzer:

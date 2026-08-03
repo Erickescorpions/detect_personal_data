@@ -9,7 +9,7 @@ from app.domain.detectors.shared.computer_name_detector import ComputerNameDetec
 from app.domain.detectors.shared.institutional_system_detector import (
     InstitutionalSystemDetector,
 )
-from app.domain.detectors.shared.physicalLocationReferenceDetector import (
+from app.domain.detectors.shared.physical_location_reference_detector import (
     PhysicalLocationReferenceDetector,
 )
 from app.domain.detectors.shared.inventory_keyword_detectors import (

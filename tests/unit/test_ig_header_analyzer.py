@@ -1,5 +1,5 @@
 from app.domain.models.ig_format import IGFormat, IGHeader
-from app.domain.services.ig.ig_header_analyzer import IGHeaderAnalyzer
+from app.domain.ig.analyzers.ig_header_analyzer import IGHeaderAnalyzer
 from app.domain.models.excel_file import ExcelFile
 
 
@@ -33,6 +33,7 @@ def test_valid_headers_in_ig_excel_file():
     assert result.headers_map == headers_map
     assert result.data_row_start == 15
     assert result.errors == []
+
 
 def test_invalid_headers_in_ig_excel_file():
     """

@@ -1,6 +1,6 @@
 import re
 
-from app.domain.parsing.tokens import CLOUD_KEYWORDS, PATH_PATTERNS
+from app.domain.ig.parsing.tokens import CLOUD_KEYWORDS, PATH_PATTERNS
 
 
 class PathDetector:

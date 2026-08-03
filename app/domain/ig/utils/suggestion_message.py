@@ -1,4 +1,4 @@
-from .models.ig_parsing import SupportMatch
+from app.domain.ig.models.ig_parsing import SupportMatch
 
 
 def _build_violations_section(violations: list | None) -> str:
@@ -37,9 +37,7 @@ def build_suggestion_message_no_support(area=None, violations=None):
 
 
 def build_suggestion_message_specific_location(
-    area=None,
-    supports: list[SupportMatch] | None = None,
-    violations=None
+    area=None, supports: list[SupportMatch] | None = None, violations=None
 ):
 
     if not supports:
@@ -50,9 +48,7 @@ def build_suggestion_message_specific_location(
     area_section = area if area else "[AREA PRODUCTORA]"
 
     canonical_supports = [
-        str(support.canonical)
-        for support in supports
-        if support.canonical
+        str(support.canonical) for support in supports if support.canonical
     ]
 
     support_section = ", ".join(canonical_supports)

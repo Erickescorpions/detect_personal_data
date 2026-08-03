@@ -1,6 +1,0 @@
-from enum import StrEnum
-
-
-class Violation(StrEnum):
-    UBICACION_ESPECIFICA = "UBICACION_ESPECIFICA"
-    DATOS_PERSONALES = "DATOS_PERSONALES"

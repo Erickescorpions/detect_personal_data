@@ -1,6 +1,6 @@
 from app.domain.models.validation_issue import ValidationIssue
-from app.domain.services.observations_review import observations_review
-from app.domain.models.ig_format import IGHeader
+from app.domain.services.observations_review_service import observations_review
+from app.domain.ig.models.ig_format import IGHeader
 
 # --------------------------------------------------------------------------------------
 # ---  REVISION DE OBSERVACIONES PARA DETECTAR INCONSISTENCIAS ENTRE LOS SOPORTES    ---
@@ -13,13 +13,10 @@ from app.domain.models.ig_format import IGHeader
 # y que esta informacion sea consistente entre la ubicacion y las observaciones
 # 3. Revisar que si el expediente está cerrado (que tenga fecha de cierre), se indique el tamaño del expediente en las observaciones (en KB o MB para soporte digital, o la cantidad de fojas para soporte físico) y que esta informacion sea consistente con los soportes detectados en la ubicacion.
 
+
 class ObservationValidator:
 
-    def validate(
-        self,
-        context,
-        supports
-    ):
+    def validate(self, context, supports):
 
         issues = []
 
@@ -28,11 +25,7 @@ class ObservationValidator:
         row_idx = context.row_idx
         column_idx = context.get_col(IGHeader.OBSERVACIONES)
 
-        review = observations_review(
-            observations_value,
-            date_end_value,
-            supports
-        )
+        review = observations_review(observations_value, date_end_value, supports)
 
         if not review.errors:
             return issues
@@ -44,7 +37,7 @@ class ObservationValidator:
                     category="soporte_del_expediente",
                     message=error,
                     row=row_idx,
-                    column=column_idx
+                    column=column_idx,
                 )
             )
 

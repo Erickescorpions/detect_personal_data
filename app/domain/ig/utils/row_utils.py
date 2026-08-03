@@ -1,4 +1,4 @@
-from app.domain.models.ig_cell import IGCell
+from app.domain.ig.models.ig_cell import IGCell
 
 
 def build_row_cells(row, cols_to_process):

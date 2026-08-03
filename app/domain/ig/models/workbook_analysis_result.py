@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Dict
-from app.domain.models.ig_excel_structure import WorkbookData
-from app.domain.models.sheet_analysis_result import SheetAnalysisResult
+from app.domain.ig.models.ig_excel_structure import WorkbookData
+from app.domain.ig.models.sheet_analysis_result import SheetAnalysisResult
 
 
 @dataclass

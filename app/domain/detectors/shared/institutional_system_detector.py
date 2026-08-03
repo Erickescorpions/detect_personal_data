@@ -1,5 +1,5 @@
 from app.domain.detectors.shared.keyword_detector import KeywordDetector
-from app.domain.parsing.tokens import INSTITUTIONAL_SYSTEMS
+from app.domain.ig.parsing.tokens import INSTITUTIONAL_SYSTEMS
 
 
 class InstitutionalSystemDetector(KeywordDetector):

@@ -1,4 +1,4 @@
-from app.domain.parsing.tokens import (
+from app.domain.ig.parsing.tokens import (
     FURNITURE,
     FURNITURE_DESCRIPTORS,
     SPACIAL_INDICATORS,

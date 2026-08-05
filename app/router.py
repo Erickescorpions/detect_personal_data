@@ -116,3 +116,8 @@ def ubicacion_especifica(job_id):
 @main_bp.route("/")
 def home():
     return render_template("home.html")
+
+
+@main_bp.route("/test")
+def test():
+    return render_template("test.html")

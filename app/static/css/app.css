@@ -14,3 +14,28 @@
     --color-accent: #C28A2B;
     --color-background: #F8FAFC;
 }
+
+@layer components {
+    .btn {
+        @apply inline-flex items-center justify-center rounded-xl
+               px-8 py-3
+               font-semibold
+               transition-all duration-200
+               disabled:cursor-not-allowed
+               disabled:opacity-60
+               disabled:hover:scale-100
+               disabled:hover:shadow-none;
+    }
+
+    .btn-primary {
+        @apply bg-primary text-white
+               hover:bg-primary-dark
+               hover:scale-105
+               hover:shadow-lg;
+    }
+
+    .btn-ghost {
+        @apply border border-primary bg-white text-primary
+               hover:bg-white hover:text-primary-light;
+    }
+}

@@ -41,6 +41,7 @@ document.addEventListener("DOMContentLoaded", function () {
           throw new Error(data.error || "No fue posible procesar la solicitud.");
         }
 
+        console.log("Response data:", data); // Log the response data for debugging
         return data;
       })
       .then((data) => {

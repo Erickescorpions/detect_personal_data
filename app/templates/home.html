@@ -6,59 +6,75 @@
 
 {% block content %}
 
-<div class="container home">
+
+<div class="container mx-auto space-y-8 px-4 sm:px-6 lg:px-8 py-10">
+
 
     <!-- INTRO -->
-    <section class="home-section home-intro">
-        <h1 class="home-title">
+    <section class="rounded-2xl bg-white p-10 shadow-sm border border-slate-200">
+
+        <h1 class="text-3xl font-bold tracking-tight text-heria-blue">
             Herramienta de Revisión de Instrumentos Archivísticos
         </h1>
-        <p class="home-description">
+
+        <p class="mt-6 text-lg leading-8 text-slate-600">
             Esta herramienta fue desarrollada como apoyo para la revisión de los
-            <strong>Inventarios Generales</strong> y las <strong>Guías de Archivo Documental</strong>,
-            con el objetivo de facilitar la detección de posibles datos reservados o información confidencial.
+            <strong>Inventarios Generales</strong> y las
+            <strong>Guías de Archivo Documental</strong>,
+            con el objetivo de facilitar la detección de posibles datos reservados
+            o información confidencial.
         </p>
+
     </section>
 
     <!-- ACCIÓN PRINCIPAL -->
-    <section class="home-section home-action">
-        <p class="home-action-text">
+    <section class="rounded-2xl bg-primary px-10 py-12 text-center text-white shadow-lg">
+
+        <p class="mx-auto max-w-3xl text-lg leading-8">
             Analiza Inventarios Generales y Guías Documentales para identificar
             posibles datos reservados o información confidencial.
         </p>
 
-        <div class="home-action-buttons">
-            <a href="{{ url_for('main.validacion') }}" class="btn btn-primary">
-                Analiza tu Inventario General
+        <div class="mt-8">
+
+            <a href="{{ url_for('main.validacion') }}"
+                class="btn btn-ghost">
+
+                Analizar Inventario General
+
             </a>
 
-            <!-- <a href="/analizar/guia" class="btn btn-secondary">
-                Analizar Guía de Archivo Documental
-            </a> -->
         </div>
 
-        <p class="home-micro">
+        <p class="mt-5 text-sm text-blue-100">
             El análisis no modifica tu archivo original.
         </p>
+
     </section>
 
     <!-- ÍNDICE -->
-    <section class="home-section home-index">
-        <h2 class="home-section-title">
+    <section class="rounded-2xl bg-white p-8 shadow-sm border border-slate-200">
+        <h2 class="mb-6 text-2xl font-bold text-primary">
             ¿Qué encontrarás en esta herramienta?
         </h2>
-        <ul class="home-index-list">
-            <li><a href="#video">Video de presentación</a></li>
-            <li><a href="#uso">Cómo usar la herramienta</a></li>
-            <li><a href="#resultados">Cómo interpretar los resultados</a></li>
-            <li><a href="#consideraciones">Limitaciones y consideraciones</a></li>
-            <li><a href="#normativa">Marco normativo aplicable</a></li>
-            <li><a href="#soporte">Soporte y contacto</a></li>
+        <ul class="grid gap-3 md:grid-cols-2">
+            <li><a class="block rounded-lg border border-slate-200 px-4 py-3 transition hover:border-primary hover:bg-blue-50"
+                    href="#video">1. Video de presentación</a></li>
+            <li><a class="block rounded-lg border border-slate-200 px-4 py-3 transition hover:border-primary hover:bg-blue-50"
+                    href="#uso">2. Cómo usar la herramienta</a></li>
+            <li><a class="block rounded-lg border border-slate-200 px-4 py-3 transition hover:border-primary hover:bg-blue-50"
+                    href="#resultados">3. Cómo interpretar los resultados</a></li>
+            <li><a class="block rounded-lg border border-slate-200 px-4 py-3 transition hover:border-primary hover:bg-blue-50"
+                    href="#consideraciones">4. Alcance y consideraciones</a></li>
+            <li><a class="block rounded-lg border border-slate-200 px-4 py-3 transition hover:border-primary hover:bg-blue-50"
+                    href="#normativa">5. Marco normativo aplicable</a></li>
+            <li><a class="block rounded-lg border border-slate-200 px-4 py-3 transition hover:border-primary hover:bg-blue-50"
+                    href="#soporte">6. Soporte y contacto</a></li>
         </ul>
     </section>
 
-    <section class="home-section home-video" id="video">
-        <h2 class="home-section-title">
+    <section class="rounded-2xl bg-white p-8 shadow-sm border border-slate-200" id="video">
+        <h2 class="mb-6 text-2xl font-bold text-primary">
             Video de presentación
         </h2>
         <p>
@@ -66,7 +82,7 @@
         </p>
 
         <div class="home-video-player">
-            <video controls>
+            <video controls class="mt-6 w-full rounded-xl shadow-lg">
                 <source src="{{ url_for('static', filename='videos/heria.mp4') }}" type="video/mp4">
                 Tu navegador no soporta la reproducción de video.
             </video>
@@ -74,11 +90,11 @@
     </section>
 
     <!-- USO -->
-    <section class="home-section home-usage" id="uso">
-        <h2 class="home-section-title">
+    <section class="rounded-2xl bg-white p-8 shadow-sm border border-slate-200" id="uso">
+        <h2 class="mb-6 text-2xl font-bold text-primary">
             ¿Cómo usar la herramienta?
         </h2>
-        <ol class="home-steps">
+        <ol class="list-decimal list-inside space-y-2 text-slate-600">
             <li>Accede a la opción de análisis desde el menú superior.</li>
             <li>Selecciona el archivo de Inventario General o Guía Documental.</li>
             <li>Ejecuta el análisis automático.</li>
@@ -87,8 +103,8 @@
     </section>
 
     <!-- RESULTADOS -->
-    <section class="home-section home-results" id="resultados">
-        <h2 class="home-section-title">
+    <section class="rounded-2xl bg-white p-8 shadow-sm border border-slate-200" id="resultados">
+        <h2 class="mb-6 text-2xl font-bold text-primary">
             ¿Cómo interpretar los resultados?
         </h2>
         <p>
@@ -96,20 +112,26 @@
             que contengan información identificada como datos reservados o información confidencial,
             de acuerdo con las reglas de validación configuradas.
         </p>
-        <p class="home-hint">
-            Las celdas marcadas en amarillo <strong>requieren revisión humana</strong>.
-        </p>
-        <p class="home-warning-text">
-            ⚠️ El archivo generado es únicamente un <strong>reporte de revisión</strong>.
-            Las correcciones deben realizarse sobre el <strong>archivo de trabajo original</strong> que fue cargado en
-            el sistema.
-        </p>
+        <div class="mt-6 rounded-xl border border-blue-300 bg-blue-50 p-5">
+            <p class="font-medium text-blue-900">
+                Las celdas marcadas en amarillo <strong>requieren revisión humana</strong>.
+            </p>
+        </div>
+        <div class="mt-6 rounded-xl border border-yellow-300 bg-yellow-50 p-5">
+
+            <p class="font-medium text-yellow-900">
+                ⚠️ El archivo generado es únicamente un <strong>reporte de revisión</strong>.
+                Las correcciones deben realizarse sobre el <strong>archivo de trabajo original</strong> que fue cargado
+                en
+                el sistema.
+            </p>
+        </div>
     </section>
 
     <!-- CONSIDERACIONES -->
-    <section class="home-section home-warning" id="consideraciones">
-        <h2 class="home-section-title">
-            Consideraciones importantes
+    <section class="rounded-2xl bg-white p-8 shadow-sm border border-slate-200 space-y-4" id="consideraciones">
+        <h2 class="mb-6 text-2xl font-bold text-primary">
+            Alcance y consideraciones
         </h2>
         <p>
             Las herramientas proporcionadas por este sistema
@@ -129,8 +151,8 @@
     </section>
 
     <!-- MARCO NORMATIVO -->
-    <section class="home-section home-legal" id="normativa">
-        <h2 class="home-section-title">
+    <section class="rounded-2xl bg-white p-8 shadow-sm border border-slate-200 space-y-4" id="normativa">
+        <h2 class="mb-6 text-2xl font-bold text-primary">
             ¿En qué normativa se basa el análisis?
         </h2>
         <p>
@@ -138,14 +160,16 @@
             <strong>ICCA correspondientes al año 2025</strong>, así como en los ejemplos de
             ubicación específica proporcionados por el área coordinadora de archivos.
         </p>
-        <ul class="home-links">
+        <ul class="list-inside space-y-2 text-slate-600">
             <li>
-                <a href="{{ url_for('static', filename='files/ICCA2025.pdf' )}}" target="_blank">
+                <a class="block rounded-lg border border-slate-200 px-4 py-3 transition hover:border-primary hover:bg-blue-50"
+                    href="{{ url_for('static', filename='files/ICCA2025.pdf' )}}" target="_blank">
                     ICCA 2025
                 </a>
             </li>
             <li>
-                <a href="{{ url_for('static', filename='files/EjemploUbicacionNoEspecifica.pdf' )}}" target="_blank">
+                <a class="block rounded-lg border border-slate-200 px-4 py-3 transition hover:border-primary hover:bg-blue-50"
+                    href="{{ url_for('static', filename='files/EjemploUbicacionNoEspecifica.pdf' )}}" target="_blank">
                     Ejemplos de ubicación no específica
                 </a>
             </li>
@@ -153,8 +177,8 @@
     </section>
 
     <!-- SOPORTE -->
-    <section class="home-section home-support" id="soporte">
-        <h2 class="home-section-title">
+    <section class="rounded-2xl bg-white p-8 shadow-sm border border-slate-200 space-y-4" id="soporte">
+        <h2 class="mb-6 text-2xl font-bold text-primary">
             Soporte y dudas
         </h2>
         <p>
@@ -162,11 +186,11 @@
             puede comunicarse a través de los siguientes medios:
         </p>
         <div class="home-support-content">
-            <ul class="home-support-list">
+            <ul class="list-inside space-y-2 text-slate-600">
                 <li><strong>ACA:</strong> 55 56 22 66 03</li>
                 <li><strong>Extensión:</strong> 26603</li>
             </ul>
-            <ul class="home-support-list">
+            <ul class="list-inside space-y-2 text-slate-600">
                 <li><strong>ACA Dudas:</strong> 55 56 23 02 22</li>
                 <li><strong>Extensión:</strong> 82584</li>
             </ul>

@@ -1,4 +1,3 @@
-from ast import parse
 from app.domain.models.validation_issue import ValidationIssue
 from app.domain.ig.models.row_context import RowContext
 from app.domain.ig.models.ig_format import IGHeader
@@ -41,35 +40,18 @@ class LocationValidator:
         column_idx = context.get_col(IGHeader.UBICACION)
         ubication_value = context.get(IGHeader.UBICACION)
 
+        # obtiene area, soportes y tokens de la ubicacion
         parse_result = self.parser.parse(ubication_value, area_names)
+        detections = self.location_review.review(ubication_value, parse_result)
 
-        # si esta vacia, se reporta como una violacion de formato (no se detecto un area ni soportes)
-        if not ubication_value or ubication_value.strip() == "":
-            issues.append(
-                ValidationIssue(
-                    category="ubicacion_especifica",
-                    message="No se identificó un área responsable ni soportes documentales.",
-                    row=row_idx,
-                    column=column_idx,
-                )
-            )
-            return issues, parse_result
-
-        result = self.location_review.review(parse_result)
-        messages = LocationMessageBuilder.build_location_message(
-            result, parse_result.errors
-        )
-
-        detections = result["detections"]
-
-        if messages:
+        for detection in detections:
 
             issues.append(
                 ValidationIssue(
                     category="ubicacion_especifica",
-                    message="\n".join(messages),
                     detections=detections,
                     row=row_idx,
+                    message="",
                     column=column_idx,
                 )
             )

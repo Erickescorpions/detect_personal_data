@@ -92,6 +92,7 @@ FURNITURE = [
     "ARCHIVADOR",
     "RACK",
     "GAVETERO",
+    "VITRINA",
 ]
 
 # DESCRIPTORES
@@ -230,7 +231,12 @@ class SupportCatalog:
         "REVISTERO": "FISICO",
         "MESA": "FISICO",
         "GABINETE": "FISICO",
-        "ENTREPAÑO": "FISICO",
+        "ESTANTERIA": "FISICO",
+        "ENTREPANO": "FISICO",
+        "ARCHIVADOR": "FISICO",
+        "RACK": "FISICO",
+        "GAVETERO": "FISICO",
+        "VITRINA": "FISICO",
         "COMPUTADORA": "DIGITAL",
         "EQUIPO DE COMPUTO": "DIGITAL",
         "LAPTOP": "DIGITAL",

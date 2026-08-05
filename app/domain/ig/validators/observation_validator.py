@@ -25,19 +25,17 @@ class ObservationValidator:
         row_idx = context.row_idx
         column_idx = context.get_col(IGHeader.OBSERVACIONES)
 
-        review = observations_review(observations_value, date_end_value, supports)
+        detections = observations_review(observations_value, date_end_value, supports)
+        print("Observaciones detecciones", detections)
 
-        if not review.errors:
-            return issues
-
-        for error in review.errors:
-
+        for detection in detections:
             issues.append(
                 ValidationIssue(
                     category="soporte_del_expediente",
-                    message=error,
+                    message=detection.message,
                     row=row_idx,
                     column=column_idx,
+                    detections=detections,
                 )
             )
 

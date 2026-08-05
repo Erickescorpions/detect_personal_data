@@ -42,12 +42,6 @@ class PersonalDataReviewService:
         return formatted
 
     def review(self, text: str):
-
         detections = self.detector.detect_all(text)
-
         formatted_detections = self._format_detections(detections)
-
-        return {
-            "detections": formatted_detections,
-            "has_personal_data": bool(formatted_detections),
-        }
+        return formatted_detections

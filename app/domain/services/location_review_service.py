@@ -2,6 +2,7 @@ from app.domain.detectors.location.specific_location_detector import (
     SpecificLocationDetector,
 )
 from app.domain.models.detection_result import Detections, DetectionResult
+from app.domain.models.severity import Severity
 
 
 class LocationReviewService:
@@ -55,26 +56,45 @@ class LocationReviewService:
 
         return formatted
 
-    def review(self, parse_result):
+    def review(self, ubication_value, parse_result):
+
+        if not ubication_value or ubication_value.strip() == "":
+            return [
+                DetectionResult(
+                    type=Detections.SIN_SOPORTES_DOCUMENTALES,
+                    severity=Severity.HIGH,
+                    matches=[],
+                    message="No se identificó un área responsable ni soportes documentales.",
+                )
+            ]
 
         missing_area = parse_result.area is None
         missing_supports = not parse_result.supports
         detections = []
+
+        if missing_area:
+            detections.append(
+                DetectionResult(
+                    type=Detections.AREA_PRODUCTORA_NO_CATALOGADA,
+                    severity=Severity.MEDIUM,
+                    matches=[],
+                    message="No se identificó un área responsable.",
+                )
+            )
+
+        if missing_supports:
+            detections.append(
+                DetectionResult(
+                    type=Detections.SIN_SOPORTES_DOCUMENTALES,
+                    severity=Severity.HIGH,
+                    matches=[],
+                    message="No se identificó el tipo de resguardo de la documentación.",
+                )
+            )
 
         for token in parse_result.tokens:
             detections.extend(self.detector.check(token))
 
         formatted_detections = self._format_detections(detections)
 
-        return {
-            "has_location_issues": (
-                missing_area
-                or missing_supports
-                or bool(formatted_detections)
-                # or bool(parse_result.analysis_fragments)
-            ),
-            "missing_area": missing_area,
-            "missing_support": missing_supports,
-            # "analysis_fragments": parse_result.analysis_fragments,
-            "detections": formatted_detections,
-        }
+        return formatted_detections

@@ -114,6 +114,54 @@
         border-radius: 6px;
         margin-bottom: 20px;
     }
+
+    .severity-alta {
+        background: #fdeaea;
+    }
+
+    .severity-media {
+        background: #fff8e6;
+    }
+
+    .severity-baja {
+        background: #eef8ee;
+    }
+
+    .badge {
+        padding: 4px 8px;
+        border-radius: 20px;
+        font-size: .85rem;
+        font-weight: bold;
+    }
+
+    .badge-alta {
+        background: #d32f2f;
+        color: white;
+    }
+
+    .badge-media {
+        background: #f9a825;
+        color: white;
+    }
+
+    .badge-baja {
+        background: #388e3c;
+        color: white;
+    }
+
+    .match {
+
+        display: inline-block;
+        margin: 3px;
+
+        padding: 3px 8px;
+
+        border-radius: 20px;
+
+        background: #ececec;
+
+        font-size: .85rem;
+    }
 </style>
 {% endblock %} {% block content %}
 
@@ -158,12 +206,20 @@
 
             {% for sheet_name, sheet in report.items() %}
             <div class="sheet-report tab-content" data-tab="{{ sheet_name }}-data" data-active="false">
-                <h3>Hoja: {{ sheet_name }}</h3>
+                <div>
+                    <h3>Hoja: {{ sheet_name }}</h3>
+                    <pre>{{ sheet.summary }}</pre>
+                    <span>incidencias encontradas: {{ sheet.summary.total_errors }}</span>
+                    <span>incidencias bajas: {{ sheet.summary.total_low }}</span>
+                    <span>incidencias medias: {{ sheet.summary.total_medium }}</span>
+                    <span>incidencias altas: {{ sheet.summary.total_high }}</span>
+                </div>
 
                 {% if sheet.formato %}
                 <div class="warning-box">
                     <strong>Importante:</strong>
-                    Si los errores de formato corresponden a los encabezados de las columnas, no se podrá realizar el analisis de la hoja,
+                    Si los errores de formato corresponden a los encabezados de las columnas, no se podrá realizar el
+                    analisis de la hoja,
                     Utilice el formato correcto del Inventario General y vuelva a subir el archivo.
                 </div>
 
@@ -175,7 +231,8 @@
                 </ul>
                 {% endif %}
 
-                {% if sheet.categorias %} {% for category, items in sheet.categorias.items() %}
+                {% if sheet.categorias %}
+                {% for category, items in sheet.categorias.items() %}
 
                 <h4>{{ category.replace("_"," ").title() }}</h4>
 
@@ -183,21 +240,44 @@
                     <thead>
                         <tr>
                             <th>Celda</th>
-                            <th>Mensaje</th>
+                            <th>Severidad</th>
+                            <th>Hallazgo</th>
                         </tr>
                     </thead>
 
                     <tbody>
                         {% for item in items %}
-                        <tr>
+                        {% for detection in item.detections %}
+                        <tr class="severity-{{ detection.severity.lower() }}">
                             <td>{{ item.cell }}</td>
-                            <td style="white-space: pre-line">{{ item.message }}</td>
+
+                            <td>
+
+
+                                <span class="badge badge-{{ detection.severity.lower() }}">
+                                    {{ detection.severity }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {{ detection.message }}
+
+                                {% if detection.matches %}
+
+                                {% for match in detection.matches %}
+                                <span class="match">
+                                    {{ match }}
+                                </span>
+                                {% endfor %}
+                                {% endif %}
+                            </td>
                         </tr>
+                        {% endfor %}
                         {% endfor %}
                     </tbody>
                 </table>
-
-                {% endfor %} {% endif %}
+                {% endfor %}
+                {% endif %}
             </div>
             {% endfor %}
         </div>

@@ -29,12 +29,10 @@ class PersonalDataValidator:
             if not value:
                 continue
 
-            result = self.review_service.review(value)
+            detections = self.review_service.review(value)
 
-            if not result["has_personal_data"]:
+            if len(detections) == 0:
                 continue
-
-            detections = result["detections"]
 
             suggestion_message = "\n".join(
                 f"{d.message}: {', '.join(d.matches)}" for d in detections

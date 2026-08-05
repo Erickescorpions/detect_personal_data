@@ -5,7 +5,7 @@ from .detection_result import DetectionResult
 @dataclass
 class ValidationIssue:
     category: str
-    message: str
     row: int
     column: int
+    message: str = ""
     detections: list[DetectionResult] | None = None

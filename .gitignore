@@ -5,3 +5,5 @@ uploads/
 !tests/test_files/*.xlsm
 venv
 .env
+node_modules/
+dist/

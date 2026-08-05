@@ -1,12 +1,14 @@
-from flask import Flask
-from pathlib import Path
-from .router import main_bp
-from .infrastructure.logging.logger import setup_logger
 from .extensions import db
-from werkzeug.middleware.proxy_fix import ProxyFix
+from .infrastructure.logging.logger import setup_logger
+from .router import main_bp
+from .shared.vite_utils import vite_dev
+from flask import Flask
 from flask_wtf.csrf import CSRFProtect
+from pathlib import Path
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 csrf = CSRFProtect()
+
 
 def create_app(config_class="config.DevelopmentConfig"):
     app = Flask(__name__, instance_relative_config=True)
@@ -26,19 +28,13 @@ def create_app(config_class="config.DevelopmentConfig"):
     log_dir = Path(app.instance_path) / "logs"
     setup_logger(log_dir)
 
-    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
-        "pool_pre_ping": True
-    }
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True}
 
-    app.wsgi_app = ProxyFix(
-        app.wsgi_app,
-        x_for=1,
-        x_proto=1,
-        x_host=1,
-        x_prefix=1
-    )
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
     db.init_app(app)
     csrf.init_app(app)
+
+    app.jinja_env.globals["vite_dev"] = vite_dev
 
     return app

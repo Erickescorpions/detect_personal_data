@@ -1,4 +1,10 @@
-{% extends "base.html" %} {% block title %}Descargar IG{% endblock %} {% block css %}
+{% extends "base.html" %}
+
+{% block title %}
+Descargar IG
+{% endblock %}
+
+{% block css %}
 <style>
     .report-section {
         margin-top: 40px;
@@ -165,27 +171,43 @@
 </style>
 {% endblock %} {% block content %}
 
-<div class="container">
-    <section class="download-action">
-        <h1 class="download-title">Archivo procesado correctamente</h1>
+<div class="container mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <section class="rounded-2xl border border-green-200 bg-green-50 p-8">
 
-        <p class="download-text">
-            El archivo con los resultados del análisis está listo para descargarse. Este archivo incluye
-            observaciones mediante celdas resaltadas y comentarios para facilitar su revisión.
+        <h1 class="text-3xl font-bold text-green-700">
+            Archivo procesado correctamente
+        </h1>
+
+        <p class="mt-4 max-w-3xl text-slate-700">
+            El análisis finalizó correctamente. Ya puedes descargar el archivo
+            con las observaciones detectadas.
         </p>
 
-        <p class="download-micro">
-            ⚠️ El archivo generado es únicamente un apoyo para la revisión. Los cuadros de texto, firmas y
-            otros elementos gráficos del documento original pueden no conservarse, por lo que las
-            correcciones deben realizarse siempre sobre el archivo original.
-        </p>
-
-        <div class="download-buttons">
-            <form action="{{ url_for('main.download', job_id=job_id) }}" method="get">
-                <button type="submit" class="btn btn-primary">Descargar archivo Excel</button>
+        <div class="mt-8">
+            <form action="{{ url_for('main.download', job_id=job_id) }}">
+                <button class="btn btn-primary">
+                    Descargar archivo Excel
+                </button>
             </form>
         </div>
+
     </section>
+
+    <div class="mt-6 rounded-xl bg-amber-50 p-5">
+
+        <h3 class="font-semibold text-amber-900">
+            Importante
+        </h3>
+
+        <p class="mt-2 text-sm text-amber-800">
+
+            El archivo generado es únicamente un reporte de revisión.
+            Todas las modificaciones deben realizarse sobre el archivo
+            original.
+
+        </p>
+
+    </div>
 
     {% if report %}
     <div class="report-section">
@@ -213,7 +235,62 @@
                     <span>incidencias bajas: {{ sheet.summary.total_low }}</span>
                     <span>incidencias medias: {{ sheet.summary.total_medium }}</span>
                     <span>incidencias altas: {{ sheet.summary.total_high }}</span>
+
+                    <div class="grid gap-4 md:grid-cols-4 mt-6">
+
+                        <div class="rounded-xl border bg-white p-5">
+
+                            <p class="text-sm text-slate-500">
+                                Total
+                            </p>
+
+                            <p class="mt-2 text-3xl font-bold">
+                                {{ sheet.summary.total_errors }}
+                            </p>
+
+                        </div>
+
+                        <div class="rounded-xl border bg-white p-5">
+
+                            <p class="text-sm text-slate-500">
+                                Severidad alta
+                            </p>
+
+                            <p class="mt-2 text-3xl font-bold">
+                                {{ sheet.summary.total_high }}
+                            </p>
+
+                        </div>
+
+
+                        <div class="rounded-xl border bg-white p-5">
+
+                            <p class="text-sm text-slate-500">
+                                Severidad media
+                            </p>
+
+                            <p class="mt-2 text-3xl font-bold">
+                                {{ sheet.summary.total_medium }}
+                            </p>
+
+                        </div>
+
+
+                        <div class="rounded-xl border bg-white p-5">
+
+                            <p class="text-sm text-slate-500">
+                                Severidad baja
+                            </p>
+
+                            <p class="mt-2 text-3xl font-bold">
+                                {{ sheet.summary.total_low }}
+                            </p>
+
+                        </div>
+                    </div>
                 </div>
+
+
 
                 {% if sheet.formato %}
                 <div class="warning-box">

@@ -7,6 +7,7 @@
     <meta name="description" content="Revisor de Instrumentos Archivísticos ACA-UNAM">
     <title>{% block title %}HERIA - ACA UNAM{% endblock %}</title>
 
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
     {% if not vite_dev() %}
     <link rel="stylesheet" href="{{ url_for('static', filename='dist/app.css') }}">
     {% endif %}

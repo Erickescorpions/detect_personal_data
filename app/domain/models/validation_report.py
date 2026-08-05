@@ -6,11 +6,29 @@ from .detection_result import DetectionResult
 
 
 @dataclass
+class ReportSummary:
+    total_errors: int = 0
+    total_low: int = 0
+    total_medium: int = 0
+    total_high: int = 0
+
+    def add_item(self, severity: Severity):
+        self.total_errors += 1
+        if severity == Severity.LOW:
+            self.total_low += 1
+        elif severity == Severity.MEDIUM:
+            self.total_medium += 1
+        elif severity == Severity.HIGH:
+            self.total_high += 1
+
+
+@dataclass
 class ReportItem:
     cell: str
     row: int
     column: str
     detections: List[DetectionResult] = field(default_factory=list)
+    # summary: ReportSummary = field(default_factory=ReportSummary)
 
     @staticmethod
     def from_dict(data):
@@ -36,23 +54,6 @@ class ReportItem:
 class FormatIssue:
     message: str
     severity: Severity = Severity.LOW
-
-
-@dataclass
-class ReportSummary:
-    total_errors: int = 0
-    total_low: int = 0
-    total_medium: int = 0
-    total_high: int = 0
-
-    def add_item(self, severity: Severity):
-        self.total_errors += 1
-        if severity == Severity.LOW:
-            self.total_low += 1
-        elif severity == Severity.MEDIUM:
-            self.total_medium += 1
-        elif severity == Severity.HIGH:
-            self.total_high += 1
 
 
 @dataclass

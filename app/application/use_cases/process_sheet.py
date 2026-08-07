@@ -10,7 +10,7 @@ from app.domain.ig.models.sheet_metadata import SheetMetadata
 from app.domain.ig.models.ig_excel_structure import WorkbookData
 from app.domain.ig.models.ig_format import IGHeader
 from app.domain.ig.models.row_context import RowContext
-from app.domain.models.validation_report import SheetReport
+from app.domain.models.validation_report import ReportItem, SheetReport
 from app.infrastructure.persistence.analysis_sheet_store import save_analysis_sheet
 from app.infrastructure.persistence.area_store import get_or_create_area_producer
 from app.domain.ig.validators.location_validator import LocationValidator
@@ -19,7 +19,7 @@ from app.domain.ig.validators.personal_data_validator import PersonalDataValidat
 from app.infrastructure.excel.add_comment_to_excel import add_comment_to_excel
 from app.infrastructure.excel.excel_reader import ExcelReader
 from app.infrastructure.persistence.models.area_model import AreaModel
-from app.shared.excel_utils import append_message
+from app.shared.excel_utils import append_message, build_cell_reference
 from dataclasses import asdict
 from openpyxl.cell.cell import MergedCell
 from openpyxl.styles import PatternFill
@@ -27,13 +27,33 @@ from openpyxl.styles import PatternFill
 
 def check_sheet_format(sheet_analysis):
     sheet_report = SheetReport()
+
+    # array errors [ValidationIssue]
+    # add espera Report Item
     if not sheet_analysis.metadata.is_valid:
-        for error in sheet_analysis.metadata.errors:
-            sheet_report.add_format_error(error)
+        for issue in sheet_analysis.metadata.errors:
+            cell_ref = build_cell_reference(issue.row, issue.column, 0)
+            sheet_report.add(
+                issue.category,
+                ReportItem(
+                    cell=cell_ref["cell"],
+                    row=cell_ref["row"],
+                    column=cell_ref["column"],
+                    detections=issue.detections,
+                ),
+            )
 
     if not sheet_analysis.headers.is_valid:
-        for error in sheet_analysis.headers.errors:
-            sheet_report.add_format_error(error)
+        for issue in sheet_analysis.headers.errors:
+            sheet_report.add(
+                issue.category,
+                ReportItem(
+                    cell="Sin identificar",
+                    row=None,
+                    column=None,
+                    detections=issue.detections,
+                ),
+            )
 
     return sheet_report
 
@@ -163,7 +183,7 @@ def process_sheet(
     book = excel_instance_w.get_sheet_by_name(sheet_name)
 
     # guardando el reporte por hoja en la bd para mostrarlo posteriormente en el front
-    if not sheet_report.categorias and not sheet_report.formato:
+    if not sheet_report.categorias:
         save_analysis_sheet(sheet_name, None, sheet_index, job_id, area_producer.id)
     else:
         save_analysis_sheet(

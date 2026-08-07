@@ -1,6 +1,10 @@
 from datetime import datetime
 from app.domain.ig.models.sheet_metadata import SheetMetadata
+from app.domain.models.detection_result import DetectionResult
+from app.domain.models.severity import Severity
+from app.domain.models.validation_issue import ValidationIssue
 from app.shared.string_utils import normalize
+from copy import deepcopy
 
 
 class IGSheetMetadataExtractor:
@@ -34,7 +38,11 @@ class IGSheetMetadataExtractor:
                     if next_cell.value not in (None, ""):
                         value = next_cell.value
                         field = self.format.metadata_fields[label]
-                        values[field] = value
+                        values[field] = {
+                            "value": value,
+                            "row": cell.row,
+                            "column": next_cell.column,
+                        }
 
                         break
 
@@ -43,98 +51,194 @@ class IGSheetMetadataExtractor:
 
         return SheetMetadata(
             errors=errors,
-            fondo=valid_values.get("fondo", ""),
-            university_area=valid_values.get("university_area", ""),
-            university_area_code=valid_values.get("university_area_code", 0),
-            file_type=valid_values.get("file_type", ""),
-            producer_area=valid_values.get("producer_area", ""),
-            producer_key=valid_values.get("producer_key", 0),
-            delivery_date=valid_values.get("delivery_date", ""),
+            fondo=valid_values.get("fondo", {}).get("value", ""),
+            university_area=valid_values.get("university_area", {}).get("value", ""),
+            university_area_code=valid_values.get("university_area_code", {}).get(
+                "value", 0
+            ),
+            file_type=valid_values.get("file_type", {}).get("value", ""),
+            producer_area=valid_values.get("producer_area", {}).get("value", ""),
+            producer_key=valid_values.get("producer_key", {}).get("value", 0),
+            delivery_date=valid_values.get("delivery_date", {}).get("value", ""),
         )
 
-    def _validate(self, values: dict) -> list[str]:
+    def _build_error(self, message, value, severity) -> ValidationIssue:
+        value = value or {}
+
+        return ValidationIssue(
+            category="formato",
+            row=value.get("row", 0),
+            column=value.get("column", 0),
+            detections=[
+                DetectionResult(
+                    type="metadata",
+                    message=message,
+                    matches=[str(value.get("value", ""))],
+                    severity=severity,
+                )
+            ],
+            message="",
+        )
+
+    def _validate(self, values: dict):
         errors = []
 
-        # reglas de validacion de los campos leidos
-        # university area: str
-        # university_area_code: int
-        # file_type: str
-        # producer_area: str
-        # producer_key: float
-        # delivery_date: datetime
+        valid_values = deepcopy(values)
 
-        valid_values = values.copy()
+        def value(key):
+            item = values.get(key)
+            return item["value"] if item else None
 
-        # fondo
-        if values.get("fondo") is None:
-            errors.append('No se encontró el valor para "Fondo".')
-        elif not isinstance(values.get("fondo"), str):
-            errors.append('El valor para "Fondo" debe ser una cadena de texto.')
-            valid_values["fondo"] = ""
-
-        # nombre del area universitaria
-        if values.get("university_area") is None:
-            errors.append('No se encontró el valor para "Área universitaria".')
-        elif not isinstance(values.get("university_area"), str):
+        # Fondo
+        if value("fondo") is None:
             errors.append(
-                'El valor para "Área universitaria" debe ser una cadena de texto.'
+                self._build_error(
+                    'No se encontró el valor para "Fondo".',
+                    values.get("fondo"),
+                    Severity.LOW,
+                )
             )
-            valid_values["university_area"] = ""
-
-        # codigo de area universitaria
-        if values.get("university_area_code") is None:
-            errors.append('No se encontró el valor para "Clave de área universitaria".')
-        elif not isinstance(values.get("university_area_code"), int):
+        elif not isinstance(value("fondo"), str):
             errors.append(
-                'El valor para "Clave de área universitaria" debe ser un número entero.'
+                self._build_error(
+                    'El valor para "Fondo" debe ser una cadena de texto.',
+                    values.get("fondo"),
+                    Severity.LOW,
+                )
             )
-            valid_values["university_area_code"] = 0
+            valid_values["fondo"]["value"] = ""
 
-        # tipo del archivo
-        if values.get("file_type") is None:
-            errors.append('No se encontró el valor para "Tipo de archivo".')
-        elif not isinstance(values.get("file_type"), str) and values.get(
-            "file_type"
-        ) not in ("TRAMITE", "CONCENTRACION", "HISTORICO"):
+        # Área universitaria
+        if value("university_area") is None:
             errors.append(
-                'El valor para "Tipo de archivo" debe ser una cadena de texto.'
+                self._build_error(
+                    'No se encontró el valor para "Área universitaria".',
+                    values.get("university_area"),
+                    Severity.MEDIUM,
+                )
             )
-            valid_values["file_type"] = ""
-
-        # area productora
-        if values.get("producer_area") is None:
-            errors.append('No se encontró el valor para "Área productora".')
-        elif not isinstance(values.get("producer_area"), str):
+        elif not isinstance(value("university_area"), str):
             errors.append(
-                'El valor para "Área productora" debe ser una cadena de texto.'
+                self._build_error(
+                    'El valor para "Área universitaria" debe ser una cadena de texto.',
+                    values.get("university_area"),
+                    Severity.MEDIUM,
+                )
             )
-            valid_values["producer_area"] = ""
+            valid_values["university_area"]["value"] = ""
 
-        # clave de area productora
-        if values.get("producer_key") is None:
-            errors.append('No se encontró el valor para "Clave de área productora".')
-        elif not isinstance(values.get("producer_key"), (str, int, float)):
+        # Clave área universitaria
+        if value("university_area_code") is None:
             errors.append(
-                'El valor para "Clave de área productora" debe ser la correspondiente a la establecida en el organigrama, por ejemplo: "0", "0.1", "1.1.1", "4.3", etc.'
+                self._build_error(
+                    'No se encontró el valor para "Clave de área universitaria".',
+                    values.get("university_area_code"),
+                    Severity.MEDIUM,
+                )
             )
-            valid_values["producer_key"] = ""
+        elif not isinstance(value("university_area_code"), int):
+            errors.append(
+                self._build_error(
+                    'El valor para "Clave de área universitaria" debe ser un número entero.',
+                    values.get("university_area_code"),
+                    Severity.MEDIUM,
+                )
+            )
+            valid_values["university_area_code"]["value"] = 0
 
-        # fecha de entrega
-        if values.get("delivery_date") is None:
-            errors.append('No se encontró el valor para "Fecha de entrega".')
-        elif not isinstance(values.get("delivery_date"), (datetime)):
-            errors.append('El valor para "Fecha de entrega" debe ser una fecha.')
-            valid_values["delivery_date"] = ""
+        # Tipo de archivo
+        if value("file_type") is None:
+            errors.append(
+                self._build_error(
+                    'No se encontró el valor para "Tipo de archivo".',
+                    values.get("file_type"),
+                    Severity.LOW,
+                )
+            )
+        elif not isinstance(value("file_type"), str) or value("file_type") not in (
+            "TRAMITE",
+            "CONCENTRACION",
+            "HISTORICO",
+        ):
+            errors.append(
+                self._build_error(
+                    'El valor para "Tipo de archivo" es inválido.',
+                    values.get("file_type"),
+                    Severity.LOW,
+                )
+            )
+            valid_values["file_type"]["value"] = ""
+
+        # Área productora
+        if value("producer_area") is None:
+            errors.append(
+                self._build_error(
+                    'No se encontró el valor para "Área productora".',
+                    values.get("producer_area"),
+                    Severity.MEDIUM,
+                )
+            )
+        elif not isinstance(value("producer_area"), str):
+            errors.append(
+                self._build_error(
+                    'El valor para "Área productora" debe ser una cadena de texto.',
+                    values.get("producer_area"),
+                    Severity.MEDIUM,
+                )
+            )
+            valid_values["producer_area"]["value"] = ""
+
+        # Clave área productora
+        if value("producer_key") is None:
+            errors.append(
+                self._build_error(
+                    'No se encontró el valor para "Clave de área productora".',
+                    values.get("producer_key"),
+                    Severity.MEDIUM,
+                )
+            )
+        elif not isinstance(value("producer_key"), (str, int, float)):
+            errors.append(
+                self._build_error(
+                    'El valor para "Clave de área productora" es inválido.',
+                    values.get("producer_key"),
+                    Severity.MEDIUM,
+                )
+            )
+            valid_values["producer_key"]["value"] = ""
+
+        # Fecha
+        if value("delivery_date") is None:
+            errors.append(
+                self._build_error(
+                    'No se encontró el valor para "Fecha de entrega".',
+                    values.get("delivery_date"),
+                    Severity.MEDIUM,
+                )
+            )
+        elif not isinstance(value("delivery_date"), datetime):
+            errors.append(
+                self._build_error(
+                    'El valor para "Fecha de entrega" debe ser una fecha.',
+                    values.get("delivery_date"),
+                    Severity.MEDIUM,
+                )
+            )
+            valid_values["delivery_date"]["value"] = ""
 
         return valid_values, errors
 
     def _normalize_str_values(self, values: dict) -> dict:
         normalized_values = {}
 
-        for key, value in values.items():
-            if isinstance(value, str):
-                normalized_values[key] = normalize(value)
-            else:
-                normalized_values[key] = value
+        for key, item in values.items():
+            if isinstance(item["value"], str):
+                item["value"] = normalize(item["value"])
+
+            normalized_values[key] = item
 
         return normalized_values
+
+    def _field_value(self, values: dict, key: str):
+        item = values.get(key)
+        return item["value"] if item else None

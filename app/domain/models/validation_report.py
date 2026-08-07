@@ -47,18 +47,9 @@ class ReportItem:
 
 
 @dataclass
-class FormatIssue:
-    message: str
-    severity: Severity = Severity.LOW
-
-
-@dataclass
 class SheetReport:
     # reporte de validacion de la hoja, ubicacion, observaciones, datos personales, etc.
     categorias: Dict[str, List[ReportItem]] = field(default_factory=dict)
-    # solo strings
-    # reporte de violaciones de formato, orden, uso de comas, etc.
-    formato: List[FormatIssue] = field(default_factory=list)
     summary: ReportSummary = field(default_factory=ReportSummary)
 
     def add(self, category: str, item: ReportItem):
@@ -67,18 +58,12 @@ class SheetReport:
         for detection in item.detections:
             self.summary.add_item(detection.severity)
 
-    def add_format_error(self, message: str, severity: Severity = Severity.LOW):
-        self.formato.append(FormatIssue(message=message, severity=severity))
-        # self.summary.add_item(severity)
-
     @staticmethod
     def from_dict(data):
         categorias = {
             k: [ReportItem.from_dict(i) for i in v]
             for k, v in data.get("categorias", {}).items()
         }
-
-        formato = [FormatIssue(**f) for f in data.get("formato", [])]
 
         summary = ReportSummary(
             total_errors=data.get("summary", {}).get("total_errors", 0),
@@ -87,4 +72,4 @@ class SheetReport:
             total_high=data.get("summary", {}).get("total_high", 0),
         )
 
-        return SheetReport(categorias=categorias, formato=formato, summary=summary)
+        return SheetReport(categorias=categorias, summary=summary)

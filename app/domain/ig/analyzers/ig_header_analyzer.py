@@ -1,6 +1,9 @@
 from openpyxl.worksheet.worksheet import Worksheet
 from app.domain.ig.models.ig_header_validation_result import HeaderAnalyzerResult
 from app.domain.ig.models.ig_format import IGFormat
+from app.domain.models.detection_result import DetectionResult
+from app.domain.models.severity import Severity
+from app.domain.models.validation_issue import ValidationIssue
 from app.shared.string_utils import normalize
 
 
@@ -16,7 +19,20 @@ class IGHeaderAnalyzer:
             return HeaderAnalyzerResult(
                 headers_map={},
                 data_row_start=0,
-                errors=["No se encontró la fila de encabezados requeridos."],
+                errors=[
+                    ValidationIssue(
+                        category="formato",
+                        message="",
+                        detections=[
+                            DetectionResult(
+                                type="header",
+                                message=f'No se encontró la fila de encabezados requerida en la hoja "{sheet.title}".',
+                                matches=[sheet.title],
+                                severity=Severity.HIGH,
+                            )
+                        ],
+                    )
+                ],
             )
 
         headers_map, errors = self._map_headers(sheet, header_row_index)
@@ -78,7 +94,20 @@ class IGHeaderAnalyzer:
 
             if not found:
                 errors.append(
-                    f'El encabezado correspondiente a la columna "{required}" no se encontró.'
+                    ValidationIssue(
+                        type="header",
+                        matches=[required],
+                        severity=Severity.HIGH,
+                        message="",
+                        detections=[
+                            DetectionResult(
+                                type="header",
+                                message=f'El encabezado correspondiente a la columna "{required}" no se encontró.',
+                                matches=[required],
+                                severity=Severity.HIGH,
+                            )
+                        ],
+                    )
                 )
 
         return headers_map, errors

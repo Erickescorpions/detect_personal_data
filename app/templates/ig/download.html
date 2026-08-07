@@ -121,24 +121,6 @@ Descargar IG
                 </div>
             </div>
 
-
-
-            {% if sheet.formato %}
-            <div class="warning-box">
-                <strong>Importante:</strong>
-                Si los errores de formato corresponden a los encabezados de las columnas, no se podrá realizar el
-                analisis de la hoja,
-                Utilice el formato correcto del Inventario General y vuelva a subir el archivo.
-            </div>
-
-            <h4>Errores de formato</h4>
-            <ul>
-                {% for error in sheet.formato %}
-                <li>{{ error }}</li>
-                {% endfor %}
-            </ul>
-            {% endif %}
-
             {% if sheet.categorias %}
             {% for category, items in sheet.categorias.items() %}
 

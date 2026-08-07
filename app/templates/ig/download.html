@@ -4,172 +4,7 @@
 Descargar IG
 {% endblock %}
 
-{% block css %}
-<style>
-    .report-section {
-        margin-top: 40px;
-    }
-
-    .sheet-report {
-        margin-bottom: 30px;
-    }
-
-    .report-table {
-        border-collapse: collapse;
-        width: 100%;
-        margin-bottom: 20px;
-    }
-
-    .report-table th,
-    .report-table td {
-        border: 1px solid #ddd;
-        padding: 8px;
-    }
-
-    .report-table th {
-        background-color: #f4f4f4;
-        text-align: left;
-    }
-
-    .tabs {
-        overflow-x: auto;
-    }
-
-    .tabs ul {
-        display: flex;
-        flex-wrap: nowrap;
-        gap: 10px;
-        list-style: none;
-        padding: 0;
-        margin: 0;
-    }
-
-    .tabs ul li {
-        flex: 0 0 auto;
-    }
-
-    .tabs ul li button {
-        border: none;
-        padding: 12px 20px;
-        border-radius: 8px 8px 0 0;
-        background-color: #f9c6d0;
-        cursor: pointer;
-    }
-
-    .tabs ul li button:hover {
-        cursor: pointer;
-    }
-
-    .tabs ul li button:hover {
-        cursor: pointer;
-    }
-
-    .tabs ul li button[data-active="false"]:hover {
-        text-decoration: underline;
-    }
-
-    .tabs ul li button[data-active="true"] {
-        background-color: #ff4d73;
-        font-weight: bold;
-    }
-
-    .tab-content[data-active="false"] {
-        display: none;
-    }
-
-    .tab-content[data-active="true"] {
-        display: block;
-    }
-
-    .download-action {
-        background: var(--primary-soft);
-        border: 1px solid var(--border-soft);
-        padding: 24px;
-        border-radius: 8px;
-        margin-bottom: 30px;
-    }
-
-    .download-title {
-        margin-top: 0;
-        color: var(--text-main);
-    }
-
-    .download-text {
-        margin-bottom: 16px;
-        color: var(--text-muted);
-    }
-
-    .download-buttons {
-        display: flex;
-        gap: 12px;
-        flex-wrap: wrap;
-    }
-
-    .download-micro {
-        font-size: 0.85rem;
-        color: var(--text-muted);
-        margin-top: 10px;
-    }
-
-    .warning-box {
-        background: #fff8e1;
-        border: 1px solid #f0c36d;
-        border-left: 5px solid #f5a623;
-        color: #5c4400;
-        padding: 16px;
-        border-radius: 6px;
-        margin-bottom: 20px;
-    }
-
-    .severity-alta {
-        background: #fdeaea;
-    }
-
-    .severity-media {
-        background: #fff8e6;
-    }
-
-    .severity-baja {
-        background: #eef8ee;
-    }
-
-    .badge {
-        padding: 4px 8px;
-        border-radius: 20px;
-        font-size: .85rem;
-        font-weight: bold;
-    }
-
-    .badge-alta {
-        background: #d32f2f;
-        color: white;
-    }
-
-    .badge-media {
-        background: #f9a825;
-        color: white;
-    }
-
-    .badge-baja {
-        background: #388e3c;
-        color: white;
-    }
-
-    .match {
-
-        display: inline-block;
-        margin: 3px;
-
-        padding: 3px 8px;
-
-        border-radius: 20px;
-
-        background: #ececec;
-
-        font-size: .85rem;
-    }
-</style>
-{% endblock %} {% block content %}
+{% block content %}
 
 <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
     <section class="rounded-2xl border border-green-200 bg-green-50 p-8">
@@ -210,154 +45,164 @@ Descargar IG
     </div>
 
     {% if report %}
-    <div class="report-section">
+    <div class="space-y-6">
         <h2>Reporte</h2>
 
-        <div class="tabs-container">
-            <div class="tabs">
-                <ul>
-                    {% for sheet_name, _ in report.items() %}
-                    <li>
-                        <button data-tab="{{ sheet_name }}-data" data-active="false">
-                            Hoja: {{ sheet_name }}
-                        </button>
-                    </li>
-                    {% endfor %}
-                </ul>
-            </div>
+        <div class="tabs">
+            <ul class="tabs-list">
+                {% for sheet_name, _ in report.items() %}
+                <li>
+                    <button data-tab="{{ sheet_name }}-data" data-active="false" class="tab-button">
+                        Hoja: {{ sheet_name }}
+                    </button>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
 
-            {% for sheet_name, sheet in report.items() %}
-            <div class="sheet-report tab-content" data-tab="{{ sheet_name }}-data" data-active="false">
-                <div>
-                    <h3>Hoja: {{ sheet_name }}</h3>
-                    <pre>{{ sheet.summary }}</pre>
-                    <span>incidencias encontradas: {{ sheet.summary.total_errors }}</span>
-                    <span>incidencias bajas: {{ sheet.summary.total_low }}</span>
-                    <span>incidencias medias: {{ sheet.summary.total_medium }}</span>
-                    <span>incidencias altas: {{ sheet.summary.total_high }}</span>
+        {% for sheet_name, sheet in report.items() %}
+        <div class="tab-panel report-sheet mt-8" data-tab="{{ sheet_name }}-data" data-active="false">
+            <div>
+                <h3 class="text-2xl font-semibold text-slate-800">
+                    {{ sheet_name }}
+                </h3>
 
-                    <div class="grid gap-4 md:grid-cols-4 mt-6">
+                <div class="grid gap-4 md:grid-cols-4 mt-6">
 
-                        <div class="rounded-xl border bg-white p-5">
+                    <div class="rounded-xl border border-slate-200 bg-white p-5">
 
-                            <p class="text-sm text-slate-500">
-                                Total
-                            </p>
+                        <p class="text-sm text-slate-500">
+                            Total
+                        </p>
 
-                            <p class="mt-2 text-3xl font-bold">
-                                {{ sheet.summary.total_errors }}
-                            </p>
+                        <p class="mt-2 text-3xl font-bold">
+                            {{ sheet.summary.total_errors }}
+                        </p>
 
-                        </div>
+                    </div>
 
-                        <div class="rounded-xl border bg-white p-5">
+                    <div class="rounded-xl border border-slate-200 bg-white p-5">
 
-                            <p class="text-sm text-slate-500">
-                                Severidad alta
-                            </p>
+                        <p class="text-sm text-slate-500">
+                            Severidad alta
+                        </p>
 
-                            <p class="mt-2 text-3xl font-bold">
-                                {{ sheet.summary.total_high }}
-                            </p>
+                        <p class="mt-2 text-3xl font-bold">
+                            {{ sheet.summary.total_high }}
+                        </p>
 
-                        </div>
+                    </div>
 
 
-                        <div class="rounded-xl border bg-white p-5">
+                    <div class="rounded-xl border border-slate-200 bg-white p-5">
 
-                            <p class="text-sm text-slate-500">
-                                Severidad media
-                            </p>
+                        <p class="text-sm text-slate-500">
+                            Severidad media
+                        </p>
 
-                            <p class="mt-2 text-3xl font-bold">
-                                {{ sheet.summary.total_medium }}
-                            </p>
+                        <p class="mt-2 text-3xl font-bold">
+                            {{ sheet.summary.total_medium }}
+                        </p>
 
-                        </div>
+                    </div>
 
 
-                        <div class="rounded-xl border bg-white p-5">
+                    <div class="rounded-xl border border-slate-200 bg-white p-5">
 
-                            <p class="text-sm text-slate-500">
-                                Severidad baja
-                            </p>
+                        <p class="text-sm text-slate-500">
+                            Severidad baja
+                        </p>
 
-                            <p class="mt-2 text-3xl font-bold">
-                                {{ sheet.summary.total_low }}
-                            </p>
+                        <p class="mt-2 text-3xl font-bold">
+                            {{ sheet.summary.total_low }}
+                        </p>
 
-                        </div>
                     </div>
                 </div>
+            </div>
 
 
 
-                {% if sheet.formato %}
-                <div class="warning-box">
-                    <strong>Importante:</strong>
-                    Si los errores de formato corresponden a los encabezados de las columnas, no se podrá realizar el
-                    analisis de la hoja,
-                    Utilice el formato correcto del Inventario General y vuelva a subir el archivo.
-                </div>
+            {% if sheet.formato %}
+            <div class="warning-box">
+                <strong>Importante:</strong>
+                Si los errores de formato corresponden a los encabezados de las columnas, no se podrá realizar el
+                analisis de la hoja,
+                Utilice el formato correcto del Inventario General y vuelva a subir el archivo.
+            </div>
 
-                <h4>Errores de formato</h4>
-                <ul>
-                    {% for error in sheet.formato %}
-                    <li>{{ error }}</li>
-                    {% endfor %}
-                </ul>
-                {% endif %}
-
-                {% if sheet.categorias %}
-                {% for category, items in sheet.categorias.items() %}
-
-                <h4>{{ category.replace("_"," ").title() }}</h4>
-
-                <table class="report-table">
-                    <thead>
-                        <tr>
-                            <th>Celda</th>
-                            <th>Severidad</th>
-                            <th>Hallazgo</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        {% for item in items %}
-                        {% for detection in item.detections %}
-                        <tr class="severity-{{ detection.severity.lower() }}">
-                            <td>{{ item.cell }}</td>
-
-                            <td>
-
-
-                                <span class="badge badge-{{ detection.severity.lower() }}">
-                                    {{ detection.severity }}
-                                </span>
-                            </td>
-
-                            <td>
-                                {{ detection.message }}
-
-                                {% if detection.matches %}
-
-                                {% for match in detection.matches %}
-                                <span class="match">
-                                    {{ match }}
-                                </span>
-                                {% endfor %}
-                                {% endif %}
-                            </td>
-                        </tr>
-                        {% endfor %}
-                        {% endfor %}
-                    </tbody>
-                </table>
+            <h4>Errores de formato</h4>
+            <ul>
+                {% for error in sheet.formato %}
+                <li>{{ error }}</li>
                 {% endfor %}
-                {% endif %}
+            </ul>
+            {% endif %}
+
+            {% if sheet.categorias %}
+            {% for category, items in sheet.categorias.items() %}
+
+            <div class="report-category">
+
+                <h4 class="report-category-title">{{ category.replace("_"," ").title() }}</h4>
+
+                <div class="report-table-container">
+                    <table class="report-table">
+                        <thead>
+                            <tr>
+                                <th>Celda</th>
+                                <th>Severidad</th>
+                                <th>Hallazgo</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for item in items %}
+                            {% for detection in item.detections %}
+                            <tr class="severity-{{ detection.severity.lower() }}">
+                                <td class="font-mono font-semibold">
+                                    {{ item.cell }}
+                                </td>
+
+                                <td>
+                                    <span class="badge badge-{{ detection.severity.lower() }}">
+                                        {{ detection.severity }}
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <div class="space-y-2">
+
+                                        <p>
+                                            {{ detection.message }}
+                                        </p>
+
+                                        {% if detection.matches %}
+                                        <div class="flex flex-wrap gap-2">
+
+                                            {% for match in detection.matches %}
+                                            <span class="match">
+                                                {{ match }}
+                                            </span>
+                                            {% endfor %}
+
+                                        </div>
+                                        {% endif %}
+
+                                    </div>
+                                </td>
+
+                            </tr>
+                            {% endfor %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
             </div>
             {% endfor %}
+            {% endif %}
         </div>
+        {% endfor %}
     </div>
     {% else %}
     <h3>No se detectaron observaciones en el archivo analizado.</h3>

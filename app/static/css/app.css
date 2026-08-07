@@ -13,29 +13,111 @@
 
     --color-accent: #C28A2B;
     --color-background: #F8FAFC;
+
+    --color-tabs: #ff4d73;
+    --color-tabs-light: #f9c6d0;
 }
 
 @layer components {
     .btn {
-        @apply inline-flex items-center justify-center rounded-xl
-               px-8 py-3
-               font-semibold
-               transition-all duration-200
-               disabled:cursor-not-allowed
-               disabled:opacity-60
-               disabled:hover:scale-100
-               disabled:hover:shadow-none;
+        @apply inline-flex items-center justify-center rounded-xl px-8 py-3 font-semibold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:scale-100 disabled:hover:shadow-none;
     }
 
     .btn-primary {
-        @apply bg-primary text-white
-               hover:bg-primary-dark
-               hover:scale-105
-               hover:shadow-lg;
+        @apply bg-primary text-white hover:bg-primary-dark hover:scale-105 hover:shadow-lg;
     }
 
     .btn-ghost {
-        @apply border border-primary bg-white text-primary
-               hover:bg-white hover:text-primary-light;
+        @apply border border-primary bg-white text-primary hover:bg-white hover:text-primary-light;
+    }
+
+    .tabs {
+        @apply overflow-x-auto;
+    }
+
+    .tabs-list {
+        @apply flex flex-nowrap gap-2 border-b border-slate-200;
+    }
+
+    .tab-button {
+        @apply whitespace-nowrap rounded-t-lg bg-tabs-light px-5 py-3 text-sm font-medium text-slate-600 transition-colors duration-200;
+    }
+
+    .tab-button[data-active="true"] {
+        @apply bg-tabs text-white font-semibold;
+    }
+
+    .tab-panel {
+        @apply hidden pt-6;
+    }
+
+    .tab-panel[data-active="true"] {
+        @apply block;
+    }
+
+    .report-category {
+        @apply mt-8 rounded-xl border border-slate-200 bg-white p-6 shadow-sm;
+    }
+
+    .report-category-title {
+        @apply mb-4 text-lg font-semibold text-slate-800;
+    }
+
+    .report-sheet {
+        @apply rounded-2xl border border-slate-200 bg-white p-8 shadow-sm;
+    }
+
+
+    .report-table-container {
+        @apply overflow-x-auto rounded-xl border border-slate-200;
+    }
+
+    .report-table {
+        @apply min-w-full border-collapse;
+    }
+
+    .report-table thead {
+        @apply bg-slate-100;
+    }
+
+    .report-table th {
+        @apply border-b border-slate-200 px-5 py-4 text-left text-sm font-semibold text-slate-700;
+    }
+
+    .report-table td {
+        @apply border-b border-slate-200 px-5 py-4 align-top text-sm text-slate-700;
+    }
+
+    .report-table tbody tr:last-child td {
+        @apply border-b-0;
+    }
+
+
+    .severity-alta {
+        @apply bg-red-50;
+    }
+
+    .severity-media {
+        @apply bg-amber-50;
+    }
+
+    .severity-baja {
+        @apply bg-green-50;
+    }
+
+    .badge {
+        @apply inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold;
+    }
+
+    .badge-alta {
+        @apply bg-red-600 text-white;
+    }
+
+    .badge-media {
+        @apply bg-amber-500 text-white;
+    }
+
+    .badge-baja {
+        @apply bg-green-600 text-white;
     }
 }

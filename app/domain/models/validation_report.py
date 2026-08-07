@@ -28,7 +28,6 @@ class ReportItem:
     row: int
     column: str
     detections: List[DetectionResult] = field(default_factory=list)
-    # summary: ReportSummary = field(default_factory=ReportSummary)
 
     @staticmethod
     def from_dict(data):
@@ -45,7 +44,6 @@ class ReportItem:
             cell=data["cell"],
             row=data["row"],
             column=data["column"],
-            # message=data["message"],
             detections=detections,
         )
 
@@ -58,16 +56,18 @@ class FormatIssue:
 
 @dataclass
 class SheetReport:
-    summary: ReportSummary = field(default_factory=ReportSummary)
     # reporte de validacion de la hoja, ubicacion, observaciones, datos personales, etc.
     categorias: Dict[str, List[ReportItem]] = field(default_factory=dict)
     # solo strings
     # reporte de violaciones de formato, orden, uso de comas, etc.
     formato: List[FormatIssue] = field(default_factory=list)
+    summary: ReportSummary = field(default_factory=ReportSummary)
 
     def add(self, category: str, item: ReportItem):
         self.categorias.setdefault(category, []).append(item)
-        # self.summary.add_item(item.severity)
+        # como esta ahorita cada Report Item trae varias detecciones por fila
+        for detection in item.detections:
+            self.summary.add_item(detection.severity)
 
     def add_format_error(self, message: str, severity: Severity = Severity.LOW):
         self.formato.append(FormatIssue(message=message, severity=severity))
@@ -85,13 +85,11 @@ class SheetReport:
             for f in data.get("formato", [])
         ]
 
-        summary = [
-            ReportSummary(
-                total_errors=data.get("summary", {}).get("total_errors", 0),
-                total_low=data.get("summary", {}).get("total_low", 0),
-                total_medium=data.get("summary", {}).get("total_medium", 0),
-                total_high=data.get("summary", {}).get("total_high", 0),
-            )
-        ]
+        summary = ReportSummary(
+            total_errors=data.get("summary", {}).get("total_errors", 0),
+            total_low=data.get("summary", {}).get("total_low", 0),
+            total_medium=data.get("summary", {}).get("total_medium", 0),
+            total_high=data.get("summary", {}).get("total_high", 0),
+        )
 
         return SheetReport(categorias=categorias, formato=formato, summary=summary)

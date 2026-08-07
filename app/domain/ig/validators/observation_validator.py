@@ -26,7 +26,6 @@ class ObservationValidator:
         column_idx = context.get_col(IGHeader.OBSERVACIONES)
 
         detections = observations_review(observations_value, date_end_value, supports)
-        print("Observaciones detecciones", detections)
 
         for detection in detections:
             issues.append(

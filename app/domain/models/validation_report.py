@@ -36,8 +36,6 @@ class ReportItem:
         if detections_data is None:
             detections_data = []
 
-        print("Detections data:", detections_data)  # Debugging line
-
         detections = [DetectionResult(**d) for d in detections_data]
 
         return ReportItem(
@@ -80,10 +78,7 @@ class SheetReport:
             for k, v in data.get("categorias", {}).items()
         }
 
-        formato = [
-            FormatIssue(message=f["message"], severity=Severity[f["severity"].upper()])
-            for f in data.get("formato", [])
-        ]
+        formato = [FormatIssue(**f) for f in data.get("formato", [])]
 
         summary = ReportSummary(
             total_errors=data.get("summary", {}).get("total_errors", 0),

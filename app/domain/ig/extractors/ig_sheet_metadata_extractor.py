@@ -3,6 +3,7 @@ from app.domain.ig.models.sheet_metadata import SheetMetadata
 from app.domain.models.detection_result import DetectionResult
 from app.domain.models.severity import Severity
 from app.domain.models.validation_issue import ValidationIssue
+from app.domain.models.validation_report import Observation
 from app.shared.string_utils import normalize
 from copy import deepcopy
 
@@ -47,10 +48,9 @@ class IGSheetMetadataExtractor:
                         break
 
         values = self._normalize_str_values(values)
-        valid_values, errors = self._validate(values)
+        valid_values, observations = self._validate(values)
 
         return SheetMetadata(
-            errors=errors,
             fondo=valid_values.get("fondo", {}).get("value", ""),
             university_area=valid_values.get("university_area", {}).get("value", ""),
             university_area_code=valid_values.get("university_area_code", {}).get(
@@ -60,28 +60,11 @@ class IGSheetMetadataExtractor:
             producer_area=valid_values.get("producer_area", {}).get("value", ""),
             producer_key=valid_values.get("producer_key", {}).get("value", 0),
             delivery_date=valid_values.get("delivery_date", {}).get("value", ""),
-        )
-
-    def _build_error(self, message, value, severity) -> ValidationIssue:
-        value = value or {}
-
-        return ValidationIssue(
-            category="formato",
-            row=value.get("row", 0),
-            column=value.get("column", 0),
-            detections=[
-                DetectionResult(
-                    type="metadata",
-                    message=message,
-                    matches=[str(value.get("value", ""))],
-                    severity=severity,
-                )
-            ],
-            message="",
+            observations=observations,
         )
 
     def _validate(self, values: dict):
-        errors = []
+        observations = []
 
         valid_values = deepcopy(values)
 
@@ -91,16 +74,16 @@ class IGSheetMetadataExtractor:
 
         # Fondo
         if value("fondo") is None:
-            errors.append(
-                self._build_error(
+            observations.append(
+                self._build_observation(
                     'No se encontró el valor para "Fondo".',
                     values.get("fondo"),
                     Severity.LOW,
                 )
             )
         elif not isinstance(value("fondo"), str):
-            errors.append(
-                self._build_error(
+            observations.append(
+                self._build_observation(
                     'El valor para "Fondo" debe ser una cadena de texto.',
                     values.get("fondo"),
                     Severity.LOW,
@@ -110,16 +93,16 @@ class IGSheetMetadataExtractor:
 
         # Área universitaria
         if value("university_area") is None:
-            errors.append(
-                self._build_error(
+            observations.append(
+                self._build_observation(
                     'No se encontró el valor para "Área universitaria".',
                     values.get("university_area"),
                     Severity.MEDIUM,
                 )
             )
         elif not isinstance(value("university_area"), str):
-            errors.append(
-                self._build_error(
+            observations.append(
+                self._build_observation(
                     'El valor para "Área universitaria" debe ser una cadena de texto.',
                     values.get("university_area"),
                     Severity.MEDIUM,
@@ -129,16 +112,16 @@ class IGSheetMetadataExtractor:
 
         # Clave área universitaria
         if value("university_area_code") is None:
-            errors.append(
-                self._build_error(
+            observations.append(
+                self._build_observation(
                     'No se encontró el valor para "Clave de área universitaria".',
                     values.get("university_area_code"),
                     Severity.MEDIUM,
                 )
             )
         elif not isinstance(value("university_area_code"), int):
-            errors.append(
-                self._build_error(
+            observations.append(
+                self._build_observation(
                     'El valor para "Clave de área universitaria" debe ser un número entero.',
                     values.get("university_area_code"),
                     Severity.MEDIUM,
@@ -148,8 +131,8 @@ class IGSheetMetadataExtractor:
 
         # Tipo de archivo
         if value("file_type") is None:
-            errors.append(
-                self._build_error(
+            observations.append(
+                self._build_observation(
                     'No se encontró el valor para "Tipo de archivo".',
                     values.get("file_type"),
                     Severity.LOW,
@@ -160,8 +143,8 @@ class IGSheetMetadataExtractor:
             "CONCENTRACION",
             "HISTORICO",
         ):
-            errors.append(
-                self._build_error(
+            observations.append(
+                self._build_observation(
                     'El valor para "Tipo de archivo" es inválido.',
                     values.get("file_type"),
                     Severity.LOW,
@@ -171,16 +154,16 @@ class IGSheetMetadataExtractor:
 
         # Área productora
         if value("producer_area") is None:
-            errors.append(
-                self._build_error(
+            observations.append(
+                self._build_observation(
                     'No se encontró el valor para "Área productora".',
                     values.get("producer_area"),
                     Severity.MEDIUM,
                 )
             )
         elif not isinstance(value("producer_area"), str):
-            errors.append(
-                self._build_error(
+            observations.append(
+                self._build_observation(
                     'El valor para "Área productora" debe ser una cadena de texto.',
                     values.get("producer_area"),
                     Severity.MEDIUM,
@@ -190,16 +173,16 @@ class IGSheetMetadataExtractor:
 
         # Clave área productora
         if value("producer_key") is None:
-            errors.append(
-                self._build_error(
+            observations.append(
+                self._build_observation(
                     'No se encontró el valor para "Clave de área productora".',
                     values.get("producer_key"),
                     Severity.MEDIUM,
                 )
             )
         elif not isinstance(value("producer_key"), (str, int, float)):
-            errors.append(
-                self._build_error(
+            observations.append(
+                self._build_observation(
                     'El valor para "Clave de área productora" es inválido.',
                     values.get("producer_key"),
                     Severity.MEDIUM,
@@ -209,16 +192,16 @@ class IGSheetMetadataExtractor:
 
         # Fecha
         if value("delivery_date") is None:
-            errors.append(
-                self._build_error(
+            observations.append(
+                self._build_observation(
                     'No se encontró el valor para "Fecha de entrega".',
                     values.get("delivery_date"),
                     Severity.MEDIUM,
                 )
             )
         elif not isinstance(value("delivery_date"), datetime):
-            errors.append(
-                self._build_error(
+            observations.append(
+                self._build_observation(
                     'El valor para "Fecha de entrega" debe ser una fecha.',
                     values.get("delivery_date"),
                     Severity.MEDIUM,
@@ -226,7 +209,7 @@ class IGSheetMetadataExtractor:
             )
             valid_values["delivery_date"]["value"] = ""
 
-        return valid_values, errors
+        return valid_values, observations
 
     def _normalize_str_values(self, values: dict) -> dict:
         normalized_values = {}
@@ -242,3 +225,16 @@ class IGSheetMetadataExtractor:
     def _field_value(self, values: dict, key: str):
         item = values.get(key)
         return item["value"] if item else None
+
+    def _build_observation(self, message, value, severity) -> ValidationIssue:
+        value = value or {}
+
+        return Observation(
+            message=message,
+            type="metadata",
+            matches=[str(value.get("value", ""))],
+            severity=severity,
+            row=value.get("row", 0),
+            col=value.get("column", 0),
+            register_number=None,
+        )

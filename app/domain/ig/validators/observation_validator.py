@@ -1,4 +1,5 @@
 from app.domain.models.validation_issue import ValidationIssue
+from app.domain.models.validation_report import Observation
 from app.domain.services.observations_review_service import observations_review
 from app.domain.ig.models.ig_format import IGHeader
 
@@ -18,7 +19,7 @@ class ObservationValidator:
 
     def validate(self, context, supports):
 
-        issues = []
+        observations = []
 
         observations_value = context.get(IGHeader.OBSERVACIONES)
         date_end_value = context.get(IGHeader.CIERRE)
@@ -28,14 +29,16 @@ class ObservationValidator:
         detections = observations_review(observations_value, date_end_value, supports)
 
         for detection in detections:
-            issues.append(
-                ValidationIssue(
-                    category="soporte_del_expediente",
+            observations.append(
+                Observation(
                     message=detection.message,
+                    type=detection.type,
+                    matches=detection.matches,
+                    severity=detection.severity,
                     row=row_idx,
-                    column=column_idx,
-                    detections=detections,
+                    col=column_idx,
+                    register_number=context.get(IGHeader.REGISTRO),
                 )
             )
 
-        return issues
+        return observations

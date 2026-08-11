@@ -1,3 +1,4 @@
+from re import S
 from app.domain.ig.services.apply_issues import apply_issues
 from app.domain.ig.utils.row_utils import (
     build_row_cells,
@@ -10,7 +11,7 @@ from app.domain.ig.models.sheet_metadata import SheetMetadata
 from app.domain.ig.models.ig_excel_structure import WorkbookData
 from app.domain.ig.models.ig_format import IGHeader
 from app.domain.ig.models.row_context import RowContext
-from app.domain.models.validation_report import ReportItem, SheetReport
+from app.domain.models.validation_report import Report, SheetReport
 from app.infrastructure.persistence.analysis_sheet_store import save_analysis_sheet
 from app.infrastructure.persistence.area_store import get_or_create_area_producer
 from app.domain.ig.validators.location_validator import LocationValidator
@@ -19,43 +20,22 @@ from app.domain.ig.validators.personal_data_validator import PersonalDataValidat
 from app.infrastructure.excel.add_comment_to_excel import add_comment_to_excel
 from app.infrastructure.excel.excel_reader import ExcelReader
 from app.infrastructure.persistence.models.area_model import AreaModel
-from app.shared.excel_utils import append_message, build_cell_reference
+from app.infrastructure.persistence.report_serializer import ReportSerializer
+from app.shared.excel_utils import build_cell_reference
 from dataclasses import asdict
 from openpyxl.cell.cell import MergedCell
 from openpyxl.styles import PatternFill
 
 
-def check_sheet_format(sheet_analysis):
-    sheet_report = SheetReport()
-
-    # array errors [ValidationIssue]
-    # add espera Report Item
+def check_sheet_format(sheet_analysis, sheet_report: SheetReport):
     if not sheet_analysis.metadata.is_valid:
-        for issue in sheet_analysis.metadata.errors:
-            cell_ref = build_cell_reference(issue.row, issue.column, 0)
-            sheet_report.add(
-                issue.category,
-                ReportItem(
-                    cell=cell_ref["cell"],
-                    row=cell_ref["row"],
-                    column=cell_ref["column"],
-                    detections=issue.detections,
-                ),
-            )
+        for observation in sheet_analysis.metadata.observations:
+            cell_ref = build_cell_reference(observation.row, observation.col, 0)
+            sheet_report.add(observation)
 
     if not sheet_analysis.headers.is_valid:
-        for issue in sheet_analysis.headers.errors:
-            sheet_report.add(
-                issue.category,
-                ReportItem(
-                    cell="Sin identificar",
-                    row=None,
-                    column=None,
-                    detections=issue.detections,
-                ),
-            )
-
-    return sheet_report
+        for observation in sheet_analysis.headers.observations:
+            sheet_report.add(observation)
 
 
 def build_columns_map(headers_map):
@@ -113,10 +93,11 @@ def process_sheet(
     relleno_amarillo: PatternFill,
 ):
     # reporte por hoja
-    sheet_report = SheetReport()
+    sheet_report = SheetReport(sheet_name=sheet_name)
+
     location_validator, personal_data_validator, observation_validator = validators
 
-    sheet_report = check_sheet_format(sheet_analysis)
+    check_sheet_format(sheet_analysis, sheet_report)
 
     if not sheet_analysis.headers.is_valid:
         save_analysis_sheet(sheet_name, asdict(sheet_report), sheet_index, job_id, None)
@@ -151,20 +132,20 @@ def process_sheet(
             cells=cells,
         )
 
-        issues, parse_result = location_validator.validate(
+        observations, parse_result = location_validator.validate(
             context,
             catalog_areas.get_area_names(),
         )
 
-        apply_issues(issues, cells, sheet_report, data_row_start, append_message)
+        apply_issues(observations, cells, sheet_report, data_row_start)
 
-        issues = personal_data_validator.validate(context)
+        observations = personal_data_validator.validate(context)
 
-        apply_issues(issues, cells, sheet_report, data_row_start, append_message)
+        apply_issues(observations, cells, sheet_report, data_row_start)
 
-        issues = observation_validator.validate(context, parse_result.supports)
+        observations = observation_validator.validate(context, parse_result.supports)
 
-        apply_issues(issues, cells, sheet_report, data_row_start, append_message)
+        apply_issues(observations, cells, sheet_report, data_row_start)
 
         # agregamos los comentarios inmediatamente
         for _, col_index in cols_to_process.items():
@@ -183,11 +164,15 @@ def process_sheet(
     book = excel_instance_w.get_sheet_by_name(sheet_name)
 
     # guardando el reporte por hoja en la bd para mostrarlo posteriormente en el front
-    if not sheet_report.categorias:
+    if sheet_report.is_empty:
         save_analysis_sheet(sheet_name, None, sheet_index, job_id, area_producer.id)
     else:
         save_analysis_sheet(
-            sheet_name, asdict(sheet_report), sheet_index, job_id, area_producer.id
+            sheet_name,
+            ReportSerializer.serialize(sheet_report),
+            sheet_index,
+            job_id,
+            area_producer.id,
         )
 
     for row_excel, col_excel, message in changes:

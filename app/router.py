@@ -11,6 +11,8 @@ import uuid
 
 import logging
 
+from app.infrastructure.persistence.report_serializer import ReportSerializer
+
 logger = logging.getLogger(__name__)
 
 main_bp = Blueprint("main", __name__)
@@ -104,11 +106,10 @@ def ubicacion_especifica(job_id):
 
     # obtenemos los reportes por hoja
     analysis_sheets = get_all(job.id)
-    report = {
-        a.sheet_name: SheetReport.from_dict(a.report)
-        for a in analysis_sheets
-        if a.report is not None
-    }
+
+    report = ReportSerializer.deserialize(
+        {"sheet_reports": [a.report for a in analysis_sheets if a.report is not None]}
+    )
 
     return render_template("ig/download.html", job_id=job_id, report=report)
 

@@ -50,21 +50,21 @@ Descargar IG
 
         <div class="tabs">
             <ul class="tabs-list">
-                {% for sheet_name, _ in report.items() %}
+                {% for sheet_report in report.sheet_reports %}
                 <li>
-                    <button data-tab="{{ sheet_name }}-data" data-active="false" class="tab-button">
-                        Hoja: {{ sheet_name }}
+                    <button data-tab="{{ sheet_report.sheet_name }}-data" data-active="false" class="tab-button">
+                        Hoja: {{ sheet_report.sheet_name }}
                     </button>
                 </li>
                 {% endfor %}
             </ul>
         </div>
 
-        {% for sheet_name, sheet in report.items() %}
-        <div class="tab-panel report-sheet mt-8" data-tab="{{ sheet_name }}-data" data-active="false">
+        {% for sheet_report in report.sheet_reports %}
+        <div class="tab-panel report-sheet mt-8" data-tab="{{ sheet_report.sheet_name }}-data" data-active="false">
             <div>
                 <h3 class="text-2xl font-semibold text-slate-800">
-                    {{ sheet_name }}
+                    {{ sheet_report.sheet_name }}
                 </h3>
 
                 <div class="grid gap-4 md:grid-cols-4 mt-6">
@@ -76,7 +76,7 @@ Descargar IG
                         </p>
 
                         <p class="mt-2 text-3xl font-bold">
-                            {{ sheet.summary.total_errors }}
+                            {{ sheet_report.summary.total_errors }}
                         </p>
 
                     </div>
@@ -88,7 +88,7 @@ Descargar IG
                         </p>
 
                         <p class="mt-2 text-3xl font-bold">
-                            {{ sheet.summary.total_high }}
+                            {{ sheet_report.summary.total_high }}
                         </p>
 
                     </div>
@@ -101,7 +101,7 @@ Descargar IG
                         </p>
 
                         <p class="mt-2 text-3xl font-bold">
-                            {{ sheet.summary.total_medium }}
+                            {{ sheet_report.summary.total_medium }}
                         </p>
 
                     </div>
@@ -114,19 +114,14 @@ Descargar IG
                         </p>
 
                         <p class="mt-2 text-3xl font-bold">
-                            {{ sheet.summary.total_low }}
+                            {{ sheet_report.summary.total_low }}
                         </p>
 
                     </div>
                 </div>
             </div>
 
-            {% if sheet.categorias %}
-            {% for category, items in sheet.categorias.items() %}
-
             <div class="report-category">
-
-                <h4 class="report-category-title">{{ category.replace("_"," ").title() }}</h4>
 
                 <div class="report-table-container">
                     <table class="report-table">
@@ -139,16 +134,16 @@ Descargar IG
                         </thead>
 
                         <tbody>
-                            {% for item in items %}
-                            {% for detection in item.detections %}
-                            <tr class="severity-{{ detection.severity.lower() }}">
+                            {% for observation in sheet_report.observations %}
+
+                            <tr class="severity-{{ observation.severity.lower() }}">
                                 <td class="font-mono font-semibold">
-                                    {{ item.cell }}
+                                    {{ observation.cell }}
                                 </td>
 
                                 <td>
-                                    <span class="badge badge-{{ detection.severity.lower() }}">
-                                        {{ detection.severity }}
+                                    <span class="badge badge-{{ observation.severity.lower() }}">
+                                        {{ observation.severity.value }}
                                     </span>
                                 </td>
 
@@ -156,14 +151,14 @@ Descargar IG
                                     <div class="space-y-2">
 
                                         <p>
-                                            {{ detection.message }}
+                                            {{ observation.message }}
                                         </p>
 
-                                        {% if detection.matches %}
+                                        {% if observation.matches %}
                                         <div class="flex flex-wrap gap-2">
 
-                                            {% for match in detection.matches %}
-                                            <span class="match">
+                                            {% for match in observation.matches %}
+                                            <span class="badge badge-info">
                                                 {{ match }}
                                             </span>
                                             {% endfor %}
@@ -176,13 +171,11 @@ Descargar IG
 
                             </tr>
                             {% endfor %}
-                            {% endfor %}
                         </tbody>
                     </table>
                 </div>
             </div>
-            {% endfor %}
-            {% endif %}
+
         </div>
         {% endfor %}
     </div>

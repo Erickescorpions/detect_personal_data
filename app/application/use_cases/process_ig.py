@@ -1,5 +1,6 @@
 from app.application.use_cases.process_sheet import process_sheet
 from app.domain.exceptions.invalid_format import InvalidFormat
+from app.domain.models.validation_report import Report
 from app.infrastructure.persistence.area_store import (
     get_or_create_area,
     update_area_sent_info,
@@ -70,6 +71,7 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
             )
 
             ig_reader = ExcelReader()
+
             for i, sheet_name in enumerate(excel_analysis.data.sheet_names):
                 sheet_analysis = excel_analysis.sheets_analysis[sheet_name]
                 sheet_data = excel_analysis.data

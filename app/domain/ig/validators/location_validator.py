@@ -1,7 +1,9 @@
+from app.domain.models.detection_result import DetectionResult
 from app.domain.models.validation_issue import ValidationIssue
 from app.domain.ig.models.row_context import RowContext
 from app.domain.ig.models.ig_format import IGHeader
 from app.domain.ig.parsing.parser import Parser
+from app.domain.models.validation_report import Observation
 from .builders.location_message_builder import LocationMessageBuilder
 
 # --------------------------------------------------------------------------------------
@@ -33,8 +35,8 @@ class LocationValidator:
         self.parser = Parser()
         self.location_review = location_review
 
-    def validate(self, context: RowContext, area_names):
-        issues = []
+    def validate(self, context: RowContext, area_names: list[str]):
+        observations = []
 
         row_idx = context.row_idx
         column_idx = context.get_col(IGHeader.UBICACION)
@@ -46,14 +48,16 @@ class LocationValidator:
 
         for detection in detections:
 
-            issues.append(
-                ValidationIssue(
-                    category="ubicacion_especifica",
-                    detections=detections,
+            observations.append(
+                Observation(
+                    message=detection.message,
+                    type=detection.type,
+                    matches=detection.matches,
+                    severity=detection.severity,
                     row=row_idx,
-                    message="",
-                    column=column_idx,
+                    col=column_idx,
+                    register_number=context.get(IGHeader.REGISTRO),
                 )
             )
 
-        return issues, parse_result
+        return observations, parse_result

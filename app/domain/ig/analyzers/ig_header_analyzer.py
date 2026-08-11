@@ -4,6 +4,7 @@ from app.domain.ig.models.ig_format import IGFormat
 from app.domain.models.detection_result import DetectionResult
 from app.domain.models.severity import Severity
 from app.domain.models.validation_issue import ValidationIssue
+from app.domain.models.validation_report import Observation
 from app.shared.string_utils import normalize
 
 
@@ -19,18 +20,12 @@ class IGHeaderAnalyzer:
             return HeaderAnalyzerResult(
                 headers_map={},
                 data_row_start=0,
-                errors=[
-                    ValidationIssue(
-                        category="formato",
-                        message="",
-                        detections=[
-                            DetectionResult(
-                                type="header",
-                                message=f'No se encontró la fila de encabezados requerida en la hoja "{sheet.title}".',
-                                matches=[sheet.title],
-                                severity=Severity.HIGH,
-                            )
-                        ],
+                observations=[
+                    Observation(
+                        message=f'No se encontró la fila de encabezados requerida en la hoja "{sheet.title}".',
+                        type="header",
+                        matches=[sheet.title],
+                        severity=Severity.HIGH,
                     )
                 ],
             )
@@ -40,7 +35,7 @@ class IGHeaderAnalyzer:
         data_row_start = header_row_index + 2
 
         return HeaderAnalyzerResult(
-            errors=errors, headers_map=headers_map, data_row_start=data_row_start
+            observations=errors, headers_map=headers_map, data_row_start=data_row_start
         )
 
     """

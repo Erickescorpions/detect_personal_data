@@ -1,0 +1,47 @@
+from dataclasses import asdict
+from app.domain.models.severity import Severity
+from app.domain.models.validation_report import (
+    Observation,
+    Report,
+    ReportSummary,
+    SheetReport,
+)
+
+
+class ReportSerializer:
+    @staticmethod
+    def serialize(report: SheetReport) -> dict:
+        """
+        Se serializa el reporte por hoja en esta version.
+        """
+        return asdict(report)
+
+    def deserialize(data: dict) -> Report:
+        report = Report()
+
+        for sheet_data in data["sheet_reports"]:
+            sheet_report = SheetReport(
+                sheet_name=sheet_data["sheet_name"],
+                summary=ReportSummary(
+                    total_errors=sheet_data["summary"]["total_errors"],
+                    total_low=sheet_data["summary"]["total_low"],
+                    total_medium=sheet_data["summary"]["total_medium"],
+                    total_high=sheet_data["summary"]["total_high"],
+                ),
+            )
+
+            for observation_data in sheet_data["observations"]:
+                observation = Observation(
+                    message=observation_data["message"],
+                    type=observation_data["type"],
+                    matches=observation_data["matches"],
+                    severity=Severity(observation_data["severity"]),
+                    row=observation_data.get("row"),
+                    col=observation_data.get("col"),
+                    register_number=observation_data.get("register_number"),
+                )
+                sheet_report.observations.append(observation)
+
+            report.sheet_reports.append(sheet_report)
+
+        return report

@@ -1,6 +1,7 @@
 from app.domain.models.validation_issue import ValidationIssue
 from app.domain.ig.models.ig_format import IGHeader
 from app.domain.ig.models.row_context import RowContext
+from app.domain.models.validation_report import Observation
 
 
 class PersonalDataValidator:
@@ -11,7 +12,7 @@ class PersonalDataValidator:
 
     def validate(self, context: RowContext):
 
-        issues = []
+        observations = []
 
         headers_to_review = [
             IGHeader.EXPEDIENTE,
@@ -38,14 +39,17 @@ class PersonalDataValidator:
                 f"{d.message}: {', '.join(d.matches)}" for d in detections
             )
 
-            issues.append(
-                ValidationIssue(
-                    category="datos_personales",
-                    message=suggestion_message,
-                    detections=detections,
-                    row=context.row_idx,
-                    column=column_idx,
+            for detection in detections:
+                observations.append(
+                    Observation(
+                        message=detection.message,
+                        type=detection.type,
+                        matches=detection.matches,
+                        severity=detection.severity,
+                        row=context.row_idx,
+                        col=column_idx,
+                        register_number=context.get(IGHeader.REGISTRO),
+                    )
                 )
-            )
 
-        return issues
+        return observations

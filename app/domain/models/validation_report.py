@@ -1,8 +1,8 @@
 from dataclasses import dataclass, field
-from typing import Dict, List
+from typing import List
 
 from app.domain.models.severity import Severity
-from .detection_result import DetectionResult
+from app.shared.excel_utils import build_cell_reference
 
 
 @dataclass
@@ -23,53 +23,40 @@ class ReportSummary:
 
 
 @dataclass
-class ReportItem:
-    cell: str
-    row: int
-    column: str
-    detections: List[DetectionResult] = field(default_factory=list)
+class Observation:
+    message: str = "<message>"
+    type: str = "<type>"
+    matches: List[str] = field(default_factory=list)
+    severity: Severity = Severity.LOW
+    row: int = 0
+    col: int = 0
+    register_number: str | None = None
 
-    @staticmethod
-    def from_dict(data):
-        detections_data = data.get("detections")
-
-        if detections_data is None:
-            detections_data = []
-
-        detections = [DetectionResult(**d) for d in detections_data]
-
-        return ReportItem(
-            cell=data["cell"],
-            row=data["row"],
-            column=data["column"],
-            detections=detections,
-        )
+    @property
+    def cell(self) -> str:
+        return build_cell_reference(self.row, self.col, 0)["cell"]
 
 
 @dataclass
 class SheetReport:
-    # reporte de validacion de la hoja, ubicacion, observaciones, datos personales, etc.
-    categorias: Dict[str, List[ReportItem]] = field(default_factory=dict)
+    sheet_name: str = "<sheet_name>"
     summary: ReportSummary = field(default_factory=ReportSummary)
+    observations: List[Observation] = field(default_factory=list)
 
-    def add(self, category: str, item: ReportItem):
-        self.categorias.setdefault(category, []).append(item)
-        # como esta ahorita cada Report Item trae varias detecciones por fila
-        for detection in item.detections:
-            self.summary.add_item(detection.severity)
+    def add(self, observation: Observation):
+        self.observations.append(observation)
+        self.summary.add_item(observation.severity)
 
-    @staticmethod
-    def from_dict(data):
-        categorias = {
-            k: [ReportItem.from_dict(i) for i in v]
-            for k, v in data.get("categorias", {}).items()
-        }
+    @property
+    def is_empty(self) -> bool:
+        return len(self.observations) == 0
 
-        summary = ReportSummary(
-            total_errors=data.get("summary", {}).get("total_errors", 0),
-            total_low=data.get("summary", {}).get("total_low", 0),
-            total_medium=data.get("summary", {}).get("total_medium", 0),
-            total_high=data.get("summary", {}).get("total_high", 0),
-        )
 
-        return SheetReport(categorias=categorias, summary=summary)
+@dataclass
+class Report:
+    sheet_reports: List[SheetReport] = field(default_factory=list)
+
+    def add(self, sheet_name) -> SheetReport:
+        sheet_report = SheetReport(sheet_name=sheet_name)
+        self.sheet_reports.append(sheet_report)
+        return sheet_report

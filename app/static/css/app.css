@@ -18,12 +18,13 @@
     --color-tabs-light: #f9c6d0;
 }
 
+
 @layer components {
     .btn {
         @apply inline-flex items-center justify-center rounded-xl px-8 py-3 font-semibold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:scale-100 disabled:hover:shadow-none;
     }
 
-    .btn-primary {
+    .btn-primary { 
         @apply bg-primary text-white hover:bg-primary-dark hover:scale-105 hover:shadow-lg;
     }
 
@@ -119,5 +120,9 @@
 
     .badge-baja {
         @apply bg-green-600 text-white;
+    }
+
+    .badge-info {
+        @apply bg-sky-100 text-sky-800 border border-sky-200;
     }
 }

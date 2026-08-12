@@ -39,10 +39,6 @@ class LocationReviewService:
         formatted = []
 
         for detection in detections:
-
-            if not detection.matches:
-                continue
-
             config = self.DETECTION_CONFIG.get(detection.type, {})
 
             formatted.append(
@@ -92,9 +88,13 @@ class LocationReviewService:
                 )
             )
 
+        detector_detections = []
+
         for token in parse_result.tokens:
-            detections.extend(self.detector.check(token))
+            detector_detections = self.detector.check(token)
 
-        formatted_detections = self._format_detections(detections)
+        formatted_detections = self._format_detections(detector_detections)
 
-        return formatted_detections
+        detections.extend(formatted_detections)
+
+        return detections

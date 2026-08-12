@@ -1,8 +1,9 @@
 from app.application.use_cases.process_ig import process_ig
 from app.domain.models.validation_report import SheetReport
-from app.infrastructure.persistence.analysis_sheet_store import get_all
 from app.extensions import executor
+from app.infrastructure.persistence.analysis_sheet_store import get_all
 from app.infrastructure.persistence.job_store import create_job, get_job
+from app.infrastructure.persistence.report_serializer import ReportSerializer
 from flask import render_template, Blueprint
 from flask import request, jsonify, current_app, send_file
 from werkzeug.utils import secure_filename
@@ -11,9 +12,8 @@ import uuid
 
 import logging
 
-from app.infrastructure.persistence.report_serializer import ReportSerializer
-
 logger = logging.getLogger(__name__)
+
 
 main_bp = Blueprint("main", __name__)
 
@@ -28,7 +28,8 @@ def validacion():
 ALLOWED_EXTENSIONS = ["xlsx", "xlsm"]
 
 
-def allowed_file(filename):
+def allowed_extension(filename):
+    logger.debug(f"Checking if file is allowed: {filename}")
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
@@ -36,25 +37,28 @@ def allowed_file(filename):
 def analize():
 
     if "file" not in request.files:
-        return jsonify({"error": "No se adjunto un archivo para analizar"})
+        return jsonify({"error": "No se adjunto un archivo para analizar"}), 400
 
     file = request.files["file"]
     if file.filename == "":
-        return jsonify({"error": "No se selecciono un archivo valido"})
+        return jsonify({"error": "No se selecciono un archivo valido"}), 400
 
-    if not allowed_file(file.filename):
-        return jsonify(
-            {
-                "error": "No es una extension valida, se requiere: "
-                + ", ".join(ALLOWED_EXTENSIONS)
-            }
+    if not allowed_extension(file.filename):
+        return (
+            jsonify(
+                {
+                    "error": "No es una extension valida, se requiere: "
+                    + ", ".join(ALLOWED_EXTENSIONS)
+                }
+            ),
+            400,
         )
 
     job_id = str(uuid.uuid4())
     try:
         create_job(job_id)
     except Exception as e:
-        return jsonify({"error": str(e)}), 429
+        return jsonify({"error": str(e)}), 400
 
     # guardamos el archivo provisionalmente
     filename = f"{job_id}_{secure_filename(file.filename)}"
@@ -74,7 +78,7 @@ def analize():
         temp_folder,
     )
 
-    return jsonify({"job_id": job_id})
+    return jsonify({"job_id": job_id}), 202
 
 
 @main_bp.route("/ig/status/<job_id>")

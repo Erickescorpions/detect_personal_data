@@ -45,4 +45,7 @@ def test_area_producer_miss():
     result = IGSheetMetadataExtractor(IGFormat()).extract_metadata(sheet)
     excel_file.close()
 
-    assert result.errors == ['No se encontró el valor para "Área productora".']
+    assert (
+        result.observations[0].message
+        == 'No se encontró el valor para "Área productora".'
+    )

@@ -1,19 +1,74 @@
-from datetime import datetime
+from copy import deepcopy
+from datetime import date, datetime
+
 from app.domain.ig.models.sheet_metadata import SheetMetadata
-from app.domain.models.detection_result import DetectionResult
 from app.domain.models.severity import Severity
 from app.domain.models.validation_issue import ValidationIssue
 from app.domain.models.validation_report import Observation
 from app.shared.string_utils import normalize
-from copy import deepcopy
 
 
 class IGSheetMetadataExtractor:
+
+    VALID_FILE_TYPES = {
+        "TRAMITE",
+        "CONCENTRACION",
+        "HISTORICO",
+    }
+
+    STRING_FIELDS = {
+        "fondo",
+        "university_area",
+        "university_area_code",
+        "file_type",
+        "producer_area",
+        "producer_key",
+    }
 
     def __init__(self, format):
         self.format = format
 
     def extract_metadata(self, sheet) -> SheetMetadata:
+        raw_values = self._extract_values(sheet)
+        normalized_values = self._normalize_values(raw_values)
+        values, observations = self._validate(normalized_values)
+
+        return SheetMetadata(
+            fondo=self._get_value(values, "fondo", ""),
+            university_area=self._get_value(
+                values,
+                "university_area",
+                "",
+            ),
+            university_area_code=self._get_value(
+                values,
+                "university_area_code",
+                "",
+            ),
+            file_type=self._get_value(
+                values,
+                "file_type",
+                "",
+            ),
+            producer_area=self._get_value(
+                values,
+                "producer_area",
+                "",
+            ),
+            producer_key=self._get_value(
+                values,
+                "producer_key",
+                "",
+            ),
+            delivery_date=self._get_value(
+                values,
+                "delivery_date",
+                None,
+            ),
+            observations=observations,
+        )
+
+    def _extract_values(self, sheet) -> dict:
         values = {}
 
         for row in sheet.iter_rows(
@@ -23,10 +78,9 @@ class IGSheetMetadataExtractor:
             max_col=self.format.metadata_scan_columns,
             values_only=False,
         ):
+            for index, cell in enumerate(row):
 
-            for i, cell in enumerate(row):
-
-                if cell.value is None:
+                if cell.value in (None, ""):
                     continue
 
                 label = normalize(str(cell.value))
@@ -34,103 +88,178 @@ class IGSheetMetadataExtractor:
                 if label not in self.format.metadata_fields:
                     continue
 
-                for next_cell in row[i + 1 :]:
+                field = self.format.metadata_fields[label]
 
-                    if next_cell.value not in (None, ""):
-                        value = next_cell.value
-                        field = self.format.metadata_fields[label]
-                        values[field] = {
-                            "value": value,
-                            "row": cell.row,
-                            "column": next_cell.column,
-                        }
+                value_cell = self._find_value_cell(row, index)
 
-                        break
+                if value_cell is None:
+                    continue
 
-        values = self._normalize_str_values(values)
-        valid_values, observations = self._validate(values)
+                values[field] = {
+                    "value": value_cell.value,
+                    "row": cell.row,
+                    "column": value_cell.column,
+                }
 
-        return SheetMetadata(
-            fondo=valid_values.get("fondo", {}).get("value", ""),
-            university_area=valid_values.get("university_area", {}).get("value", ""),
-            university_area_code=valid_values.get("university_area_code", {}).get(
-                "value", 0
-            ),
-            file_type=valid_values.get("file_type", {}).get("value", ""),
-            producer_area=valid_values.get("producer_area", {}).get("value", ""),
-            producer_key=valid_values.get("producer_key", {}).get("value", 0),
-            delivery_date=valid_values.get("delivery_date", {}).get("value", ""),
-            observations=observations,
-        )
+        return values
+
+    @staticmethod
+    def _find_value_cell(row, index):
+        for cell in row[index + 1 :]:
+            if cell.value not in (None, ""):
+                return cell
+
+        return None
+
+    def _normalize_values(self, values: dict) -> dict:
+        normalized = deepcopy(values)
+
+        for field, item in normalized.items():
+
+            if field in self.STRING_FIELDS:
+                item["value"] = self._normalize_string(item.get("value"))
+
+            elif field == "delivery_date":
+                item["value"] = self._normalize_date(item.get("value"))
+
+        return normalized
+
+    @staticmethod
+    def _normalize_string(value) -> str:
+        if value is None:
+            return ""
+
+        return normalize(str(value))
+
+    @staticmethod
+    def _normalize_date(value) -> datetime | None:
+
+        if value is None:
+            return None
+
+        if isinstance(value, datetime):
+            return value
+
+        if isinstance(value, date):
+            return datetime.combine(value, datetime.min.time())
+
+        if isinstance(value, str):
+
+            value = value.strip()
+
+            if not value:
+                return None
+
+            formats = (
+                "%Y-%m-%d",
+                "%d/%m/%Y",
+                "%d-%m-%Y",
+                "%Y-%m-%d %H:%M:%S",
+            )
+
+            for date_format in formats:
+                try:
+                    return datetime.strptime(value, date_format)
+                except ValueError:
+                    continue
+
+        return None
 
     def _validate(self, values: dict):
         observations = []
-
         valid_values = deepcopy(values)
 
-        def value(key):
-            item = values.get(key)
-            return item["value"] if item else None
+        self._validate_required_string(
+            values,
+            valid_values,
+            observations,
+            key="fondo",
+            label="Fondo",
+            severity=Severity.LOW,
+        )
 
-        # Fondo
-        if value("fondo") is None:
-            observations.append(
-                self._build_observation(
-                    'No se encontró el valor para "Fondo".',
-                    values.get("fondo"),
-                    Severity.LOW,
-                )
-            )
-        elif not isinstance(value("fondo"), str):
-            observations.append(
-                self._build_observation(
-                    'El valor para "Fondo" debe ser una cadena de texto.',
-                    values.get("fondo"),
-                    Severity.LOW,
-                )
-            )
-            valid_values["fondo"]["value"] = ""
+        self._validate_required_string(
+            values,
+            valid_values,
+            observations,
+            key="university_area",
+            label="Área universitaria",
+            severity=Severity.MEDIUM,
+        )
 
-        # Área universitaria
-        if value("university_area") is None:
-            observations.append(
-                self._build_observation(
-                    'No se encontró el valor para "Área universitaria".',
-                    values.get("university_area"),
-                    Severity.MEDIUM,
-                )
-            )
-        elif not isinstance(value("university_area"), str):
-            observations.append(
-                self._build_observation(
-                    'El valor para "Área universitaria" debe ser una cadena de texto.',
-                    values.get("university_area"),
-                    Severity.MEDIUM,
-                )
-            )
-            valid_values["university_area"]["value"] = ""
+        self._validate_required_string(
+            values,
+            valid_values,
+            observations,
+            key="university_area_code",
+            label="Clave de área universitaria",
+            severity=Severity.MEDIUM,
+        )
 
-        # Clave área universitaria
-        if value("university_area_code") is None:
-            observations.append(
-                self._build_observation(
-                    'No se encontró el valor para "Clave de área universitaria".',
-                    values.get("university_area_code"),
-                    Severity.MEDIUM,
-                )
-            )
-        elif not isinstance(value("university_area_code"), int):
-            observations.append(
-                self._build_observation(
-                    'El valor para "Clave de área universitaria" debe ser un número entero.',
-                    values.get("university_area_code"),
-                    Severity.MEDIUM,
-                )
-            )
-            valid_values["university_area_code"]["value"] = 0
+        self._validate_file_type(
+            values,
+            valid_values,
+            observations,
+        )
 
-        # Tipo de archivo
-        if value("file_type") is None:
+        self._validate_required_string(
+            values,
+            valid_values,
+            observations,
+            key="producer_area",
+            label="Área productora",
+            severity=Severity.MEDIUM,
+        )
+
+        self._validate_required_string(
+            values,
+            valid_values,
+            observations,
+            key="producer_key",
+            label="Clave de área productora",
+            severity=Severity.MEDIUM,
+        )
+
+        self._validate_delivery_date(
+            values,
+            valid_values,
+            observations,
+        )
+
+        return valid_values, observations
+
+    def _validate_required_string(
+        self,
+        values,
+        valid_values,
+        observations,
+        *,
+        key,
+        label,
+        severity,
+    ):
+        value = self._get_value(values, key)
+
+        if not value:
+            observations.append(
+                self._build_observation(
+                    f'No se encontró el valor para "{label}".',
+                    values.get(key),
+                    severity,
+                )
+            )
+
+            self._set_value(valid_values, key, "")
+
+    def _validate_file_type(
+        self,
+        values,
+        valid_values,
+        observations,
+    ):
+        value = self._get_value(values, "file_type")
+
+        if not value:
             observations.append(
                 self._build_observation(
                     'No se encontró el valor para "Tipo de archivo".',
@@ -138,11 +267,12 @@ class IGSheetMetadataExtractor:
                     Severity.LOW,
                 )
             )
-        elif not isinstance(value("file_type"), str) or value("file_type") not in (
-            "TRAMITE",
-            "CONCENTRACION",
-            "HISTORICO",
-        ):
+
+            self._set_value(valid_values, "file_type", "")
+
+            return
+
+        if value not in self.VALID_FILE_TYPES:
             observations.append(
                 self._build_observation(
                     'El valor para "Tipo de archivo" es inválido.',
@@ -150,48 +280,18 @@ class IGSheetMetadataExtractor:
                     Severity.LOW,
                 )
             )
-            valid_values["file_type"]["value"] = ""
 
-        # Área productora
-        if value("producer_area") is None:
-            observations.append(
-                self._build_observation(
-                    'No se encontró el valor para "Área productora".',
-                    values.get("producer_area"),
-                    Severity.MEDIUM,
-                )
-            )
-        elif not isinstance(value("producer_area"), str):
-            observations.append(
-                self._build_observation(
-                    'El valor para "Área productora" debe ser una cadena de texto.',
-                    values.get("producer_area"),
-                    Severity.MEDIUM,
-                )
-            )
-            valid_values["producer_area"]["value"] = ""
+            self._set_value(valid_values, "file_type", "")
 
-        # Clave área productora
-        if value("producer_key") is None:
-            observations.append(
-                self._build_observation(
-                    'No se encontró el valor para "Clave de área productora".',
-                    values.get("producer_key"),
-                    Severity.MEDIUM,
-                )
-            )
-        elif not isinstance(value("producer_key"), (str, int, float)):
-            observations.append(
-                self._build_observation(
-                    'El valor para "Clave de área productora" es inválido.',
-                    values.get("producer_key"),
-                    Severity.MEDIUM,
-                )
-            )
-            valid_values["producer_key"]["value"] = ""
+    def _validate_delivery_date(
+        self,
+        values,
+        valid_values,
+        observations,
+    ):
+        value = self._get_value(values, "delivery_date")
 
-        # Fecha
-        if value("delivery_date") is None:
+        if value is None:
             observations.append(
                 self._build_observation(
                     'No se encontró el valor para "Fecha de entrega".',
@@ -199,34 +299,30 @@ class IGSheetMetadataExtractor:
                     Severity.MEDIUM,
                 )
             )
-        elif not isinstance(value("delivery_date"), datetime):
-            observations.append(
-                self._build_observation(
-                    'El valor para "Fecha de entrega" debe ser una fecha.',
-                    values.get("delivery_date"),
-                    Severity.MEDIUM,
-                )
-            )
-            valid_values["delivery_date"]["value"] = ""
 
-        return valid_values, observations
+            self._set_value(valid_values, "delivery_date", None)
 
-    def _normalize_str_values(self, values: dict) -> dict:
-        normalized_values = {}
-
-        for key, item in values.items():
-            if isinstance(item["value"], str):
-                item["value"] = normalize(item["value"])
-
-            normalized_values[key] = item
-
-        return normalized_values
-
-    def _field_value(self, values: dict, key: str):
+    @staticmethod
+    def _get_value(values, key, default=None):
         item = values.get(key)
-        return item["value"] if item else None
 
-    def _build_observation(self, message, value, severity) -> ValidationIssue:
+        if item is None:
+            return default
+
+        return item.get("value", default)
+
+    @staticmethod
+    def _set_value(values, key, value):
+        if key in values:
+            values[key]["value"] = value
+
+    @staticmethod
+    def _build_observation(
+        message,
+        value,
+        severity,
+    ) -> Observation:
+
         value = value or {}
 
         return Observation(

@@ -1,4 +1,4 @@
-from app.domain.models.ig_format import IGFormat, IGHeader
+from app.domain.ig.models.ig_format import IGFormat, IGHeader
 from app.domain.ig.analyzers.ig_header_analyzer import IGHeaderAnalyzer
 from app.domain.models.excel_file import ExcelFile
 
@@ -32,7 +32,7 @@ def test_valid_headers_in_ig_excel_file():
 
     assert result.headers_map == headers_map
     assert result.data_row_start == 15
-    assert result.errors == []
+    assert result.observations == []
 
 
 def test_invalid_headers_in_ig_excel_file():
@@ -52,5 +52,8 @@ def test_invalid_headers_in_ig_excel_file():
 
     assert result.headers_map == {}
     assert result.data_row_start == 0
-    assert len(result.errors) > 0
-    assert "No se encontró la fila de encabezados requeridos." in result.errors
+    assert len(result.observations) > 0
+    assert (
+        result.observations[0].message
+        == 'No se encontró la fila de encabezados requerida en la hoja "Sheet1".'
+    )

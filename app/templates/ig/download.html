@@ -129,6 +129,7 @@ Descargar IG
                             <tr>
                                 <th>Celda</th>
                                 <th>Severidad</th>
+                                <th>Tipo</th>
                                 <th>Hallazgo</th>
                             </tr>
                         </thead>
@@ -144,6 +145,12 @@ Descargar IG
                                 <td>
                                     <span class="badge badge-{{ observation.severity.lower() }}">
                                         {{ observation.severity.value }}
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <span class="badge">
+                                        {{ observation.type }}
                                     </span>
                                 </td>
 

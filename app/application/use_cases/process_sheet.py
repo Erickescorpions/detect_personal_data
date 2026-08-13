@@ -1,4 +1,5 @@
 from re import S
+from app.domain.ig.extractors.ig_footer_extractor import IGFooterExtractor
 from app.domain.ig.services.apply_issues import apply_issues
 from app.domain.ig.utils.row_utils import (
     build_row_cells,
@@ -38,6 +39,12 @@ def check_sheet_format(sheet_analysis, sheet_report: SheetReport):
             sheet_report.add(observation)
 
 
+def check_footer_format(footer, sheet_report: SheetReport):
+    if not footer.is_valid:
+        for observation in footer.observations:
+            sheet_report.add(observation)
+
+
 def build_columns_map(headers_map):
     columns_map = {
         IGHeader.EXPEDIENTE: headers_map[IGHeader.EXPEDIENTE] - 1,
@@ -50,7 +57,12 @@ def build_columns_map(headers_map):
     return columns_map
 
 
-def find_data_limit(ws, registro_col):
+def find_data_limit(ws, registro_col) -> tuple[int, int]:
+    """
+    devuelve una tupla (last_record_row, footer_row) donde:
+    - last_record_row: el índice de la última fila que contiene un valor no vacío en la columna "registro".
+    - footer_row: el índice de la fila donde comienza el pie de página, identificado por la presencia de la cadena "el presente inventario" en cualquiera de las 5 primeras columnas.
+    """
     target = "el presente inventario"
 
     last_record_row = -1
@@ -66,7 +78,7 @@ def find_data_limit(ws, registro_col):
             normalized = value.strip().lower()
 
             if target in normalized:
-                return last_record_row
+                return last_record_row, i
 
         registro_value = row[registro_col]
 
@@ -76,7 +88,7 @@ def find_data_limit(ws, registro_col):
         if str(registro_value).strip():
             last_record_row = i
 
-    return -1
+    return -1, -1
 
 
 def process_sheet(
@@ -112,7 +124,12 @@ def process_sheet(
     changes = []
     headers = sheet_analysis.headers
     data_row_start = headers.data_row_start
-    data_row_end = find_data_limit(sheet, headers.headers_map[IGHeader.REGISTRO])
+    data_row_end, footer_row = find_data_limit(
+        sheet, headers.headers_map[IGHeader.REGISTRO]
+    )
+
+    footer = IGFooterExtractor().extract(sheet, footer_row)
+    check_footer_format(footer, sheet_report)
 
     rows = excel_reader.read_sheet(sheet, data_row_start, data_row_end)
 

@@ -1,10 +1,15 @@
 from re import S
 from app.domain.ig.extractors.ig_footer_extractor import IGFooterExtractor
+from app.domain.ig.models.sheet_analysis_result import SheetAnalysisResult
+from app.domain.ig.parsing.codigo_clasificacion_parser import CodigoClasificacionParser
 from app.domain.ig.services.apply_issues import apply_issues
 from app.domain.ig.utils.row_utils import (
     build_row_cells,
     is_empty_row,
     is_year_separator,
+)
+from app.domain.ig.validators.codigo_clasificacion_validator import (
+    CodigoClasificacionValidator,
 )
 from app.domain.models.area_producer_catalog import AreaProducerCatalog
 from app.domain.models.excel_file import ExcelFile
@@ -12,7 +17,8 @@ from app.domain.ig.models.sheet_metadata import SheetMetadata
 from app.domain.ig.models.ig_excel_structure import WorkbookData
 from app.domain.ig.models.ig_format import IGHeader
 from app.domain.ig.models.row_context import RowContext
-from app.domain.models.validation_report import Report, SheetReport
+from app.domain.models.severity import Severity
+from app.domain.models.validation_report import Observation, Report, SheetReport
 from app.infrastructure.persistence.analysis_sheet_store import save_analysis_sheet
 from app.infrastructure.persistence.area_store import get_or_create_area_producer
 from app.domain.ig.validators.location_validator import LocationValidator
@@ -43,6 +49,22 @@ def check_footer_format(footer, sheet_report: SheetReport):
     if not footer.is_valid:
         for observation in footer.observations:
             sheet_report.add(observation)
+
+
+def apply_observation_of_codigo_clasificacion(
+    msg, sheet_report: SheetReport, row, col, register_number
+):
+    if msg:
+        sheet_report.add(
+            Observation(
+                message=msg,
+                row=row,
+                col=col,
+                severity=Severity.MEDIUM,
+                register_number=register_number,
+                type="codigo de clasificacion",
+            )
+        )
 
 
 def build_columns_map(headers_map):
@@ -92,7 +114,7 @@ def find_data_limit(ws, registro_col) -> tuple[int, int]:
 
 
 def process_sheet(
-    sheet_analysis: SheetMetadata,
+    sheet_analysis: SheetAnalysisResult,
     catalog_areas: AreaProducerCatalog,
     sheet_name: str,
     sheet_index: int,
@@ -135,6 +157,9 @@ def process_sheet(
 
     cols_to_process = build_columns_map(headers.headers_map)
 
+    secuencias_por_serie = {}
+    codigo_clasificacion_val = CodigoClasificacionValidator(CodigoClasificacionParser())
+
     for row_idx, row in enumerate(rows):
         if is_empty_row(row, cols_to_process) or is_year_separator(row):
             continue
@@ -147,6 +172,21 @@ def process_sheet(
             row_idx=row_idx,
             cols_to_process=cols_to_process,
             cells=cells,
+        )
+
+        observations = codigo_clasificacion_val.validate(
+            context.get(IGHeader.CLASIFICACION),
+            context.get(IGHeader.APERTURA),
+            sheet_analysis.metadata.university_area_code,
+            secuencias_por_serie,
+        )
+
+        apply_observation_of_codigo_clasificacion(
+            observations,
+            sheet_report,
+            row_idx + data_row_start,
+            context.get(IGHeader.CLASIFICACION),
+            context.get(IGHeader.REGISTRO),
         )
 
         observations, parse_result = location_validator.validate(

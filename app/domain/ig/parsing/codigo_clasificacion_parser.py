@@ -1,0 +1,50 @@
+from app.domain.models.codigo_clasificacion import CodigoClasificacion
+
+
+class CodigoClasificacionParser:
+    def parse(self, codigo_clasificacion):
+        # el codigo de clasificacion tiene la sig estructura:
+        # UNAM:1S.19.1/551-0"2026"/1
+        # UNAM -> Fondo
+        # 1S.19.1 -> Serie
+        # 551-0 -> Area universitaria - Area productora
+        # 2026 -> Año de apertura
+        # 1 -> Numero de expediente (secuencia)
+
+        parts = codigo_clasificacion.split("/")
+        # ['UNAM:1S.19.1', '551-0"2026"', '1']
+        if not (len(parts) == 3):
+            raise ValueError("El código de clasificación no tiene el formato esperado.")
+
+        # parts[0] -> 'UNAM:1S.19.1'
+        fondo_y_serie = parts[0].split(":")
+        # ['UNAM', '1S.19.1']
+        if not (len(fondo_y_serie) == 2):
+            raise ValueError("El código de clasificación no tiene el formato esperado.")
+
+        [fondo, serie] = fondo_y_serie
+        # parts[1] -> '551-0"2026"'
+        area_y_anio = parts[1].split('"')
+        # ['551-0', '2026', '']
+        if not (len(area_y_anio) == 3):
+            raise ValueError("El código de clasificación no tiene el formato esperado.")
+
+        [conjunto_area, anio_apertura, _] = area_y_anio
+
+        area_productora_y_universitaria = conjunto_area.split("-")
+        # ['551', '0']
+        if not (len(area_productora_y_universitaria) == 2):
+            raise ValueError("El código de clasificación no tiene el formato esperado.")
+
+        [area_productora, area_universitaria] = area_productora_y_universitaria
+
+        secuencia = parts[2] if parts[2] else None
+
+        return CodigoClasificacion(
+            fondo=fondo,
+            serie=serie,
+            area_universitaria=area_universitaria,
+            area_productora=area_productora,
+            anio_apertura=anio_apertura,
+            secuencia=secuencia,
+        )

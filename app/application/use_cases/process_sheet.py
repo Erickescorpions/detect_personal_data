@@ -69,6 +69,9 @@ def apply_observation_of_codigo_clasificacion(
 
 def build_columns_map(headers_map):
     columns_map = {
+        IGHeader.REGISTRO: headers_map[IGHeader.REGISTRO] - 1,
+        IGHeader.APERTURA: headers_map[IGHeader.APERTURA] - 1,
+        IGHeader.CLASIFICACION: headers_map[IGHeader.CLASIFICACION] - 1,
         IGHeader.EXPEDIENTE: headers_map[IGHeader.EXPEDIENTE] - 1,
         IGHeader.DOCUMENTACION: headers_map[IGHeader.DOCUMENTACION] - 1,
         IGHeader.UBICACION: headers_map[IGHeader.UBICACION] - 1,
@@ -166,6 +169,8 @@ def process_sheet(
 
         cells = build_row_cells(row, cols_to_process)
 
+        # TODO: validar los tipos de datos en las columnas a revisar
+
         # extraemos los valores de las columnas a revisar
         context = RowContext(
             row=row,
@@ -174,7 +179,7 @@ def process_sheet(
             cells=cells,
         )
 
-        observations = codigo_clasificacion_val.validate(
+        codigo_result = codigo_clasificacion_val.validate(
             context.get(IGHeader.CLASIFICACION),
             context.get(IGHeader.APERTURA),
             sheet_analysis.metadata.university_area_code,
@@ -182,12 +187,51 @@ def process_sheet(
         )
 
         apply_observation_of_codigo_clasificacion(
-            observations,
+            codigo_result.message,
             sheet_report,
             row_idx + data_row_start,
-            context.get(IGHeader.CLASIFICACION),
+            context.get_col(IGHeader.CLASIFICACION),
             context.get(IGHeader.REGISTRO),
         )
+
+        # actualizamos las secuencias
+        match codigo_result.serie:
+            case "1S.10":
+                if codigo_result.key not in secuencias_por_serie:
+                    secuencias_por_serie[codigo_result.key] = []
+                secuencias_por_serie[codigo_result.key].append(codigo_result.secuencia)
+
+            case "4C.2":
+                if codigo_result.key not in secuencias_por_serie:
+                    secuencias_por_serie[codigo_result.key] = []
+                secuencias_por_serie[codigo_result.key].append(codigo_result.secuencia)
+
+            case "4C.9":
+                if codigo_result.key not in secuencias_por_serie:
+                    secuencias_por_serie[codigo_result.key] = []
+                secuencias_por_serie[codigo_result.key].append(codigo_result.secuencia)
+
+            case "7C.11":
+                if codigo_result.key not in secuencias_por_serie:
+                    secuencias_por_serie[codigo_result.key] = []
+                secuencias_por_serie[codigo_result.key].append(codigo_result.secuencia)
+
+            case "12C.3":
+                if codigo_result.key not in secuencias_por_serie:
+                    secuencias_por_serie[codigo_result.key] = []
+                secuencias_por_serie[codigo_result.key].append(codigo_result.secuencia)
+
+            case _:
+
+                if codigo_result.key not in secuencias_por_serie:
+                    secuencias_por_serie[codigo_result.key] = 0
+
+                # aqui se suma uno pero ya se valido que si es el sig
+                secuencias_por_serie[codigo_result.key] = (
+                    codigo_result.secuencia
+                    if codigo_result.secuencia
+                    else secuencias_por_serie[codigo_result.key]
+                )
 
         observations, parse_result = location_validator.validate(
             context,

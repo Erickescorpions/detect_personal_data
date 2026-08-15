@@ -31,12 +31,12 @@ class CodigoClasificacionParser:
 
         [conjunto_area, anio_apertura, _] = area_y_anio
 
-        area_productora_y_universitaria = conjunto_area.split("-")
+        area_universitaria_y_productora = conjunto_area.split("-")
         # ['551', '0']
-        if not (len(area_productora_y_universitaria) == 2):
+        if not (len(area_universitaria_y_productora) == 2):
             raise ValueError("El código de clasificación no tiene el formato esperado.")
 
-        [area_productora, area_universitaria] = area_productora_y_universitaria
+        [area_universitaria, area_productora] = area_universitaria_y_productora
 
         secuencia = parts[2] if parts[2] else None
 

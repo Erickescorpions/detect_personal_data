@@ -26,6 +26,14 @@ class CodigoClasificacionValidator:
         if codigo == "" or codigo == None:
             return self.no_valid("El código de clasificación está vacío.")
 
+        if fecha_apertura == None:
+            return self.no_valid("La fecha de apertura del expediente es inválida.")
+
+        if not isinstance(fecha_apertura, datetime):
+            return self.no_valid(
+                "La fecha de apertura del expediente no es un objeto datetime válido."
+            )
+
         try:
             codigo_clasificacion = self.parser.parse(codigo)
         except ValueError as e:
@@ -95,9 +103,10 @@ class CodigoClasificacionValidator:
                         f"Ya existe un expediente con el numero de folio {codigo_clasificacion.secuencia} en el codigo de clasificacion para la serie {codigo_clasificacion.serie}."
                     )
             case _:
-                ultima_secuencia = (
+                ultima_secuencia = int(
                     secuencias_por_serie[key] if secuencias_por_serie.get(key) else 0
                 )
+
                 if int(codigo_clasificacion.secuencia) != ultima_secuencia + 1:
                     return self.no_valid(
                         f"La secuencia del código de clasificación ({codigo_clasificacion.secuencia}) no es la siguiente a la última secuencia registrada ({ultima_secuencia}) para la serie {codigo_clasificacion.serie}."

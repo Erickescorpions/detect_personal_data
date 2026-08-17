@@ -40,7 +40,7 @@ class LocationValidator:
 
         row_idx = context.row_idx
         column_idx = context.get_col(IGHeader.UBICACION)
-        ubication_value = context.get(IGHeader.UBICACION)
+        ubication_value = context.get_text(IGHeader.UBICACION)
 
         # obtiene area, soportes y tokens de la ubicacion
         parse_result = self.parser.parse(ubication_value, area_names)

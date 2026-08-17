@@ -4,6 +4,11 @@ from app.domain.ig.parsing.codigo_clasificacion_parser import CodigoClasificacio
 from app.domain.models.ig_codigo_validation_result import IGCodigoValidationResult
 
 
+import logging
+
+logger = logging.getLogger(__name__)
+
+
 class CodigoClasificacionValidator:
     SERIES_EXCEPCIONES = [
         "1S.10",
@@ -65,6 +70,14 @@ class CodigoClasificacionValidator:
 
         key = codigo_clasificacion.key()
 
+        # print("Codigo clasificacion key: ", key)
+        # print("Codigo clasificion secuencia: ", codigo_clasificacion.secuencia)
+        # print(
+        #     "Codigo de clasificacion secuencia tipo: ",
+        #     type(codigo_clasificacion.secuencia),
+        #     end="\n\n",
+        # )
+
         # hay excepciones
         # 1S.10 Alumnos -> Identificador: numero de cuenta
         # 4C.2 Trabajadores universitarios: Numero de trabajador asignado por DGP
@@ -107,9 +120,24 @@ class CodigoClasificacionValidator:
                     secuencias_por_serie[key] if secuencias_por_serie.get(key) else 0
                 )
 
-                if int(codigo_clasificacion.secuencia) != ultima_secuencia + 1:
+                # intentamos hacer un cast
+                try:
+                    secuencia = int(codigo_clasificacion.secuencia)
+                except (TypeError, ValueError):
                     return self.no_valid(
-                        f"La secuencia del código de clasificación ({codigo_clasificacion.secuencia}) no es la siguiente a la última secuencia registrada ({ultima_secuencia}) para la serie {codigo_clasificacion.serie}."
+                        f"La secuencia del código de clasificación debe ser un número entero. "
+                        f"Se encontró: {codigo_clasificacion.secuencia}.",
+                        [
+                            f"Código de clasificación inválido: {codigo}",
+                            f"Secuencia inválida: {codigo_clasificacion.secuencia}",
+                        ],
+                    )
+
+                if secuencia != ultima_secuencia + 1:
+                    return self.no_valid(
+                        f"La secuencia es incorrecta. Se esperaba {ultima_secuencia + 1}, "
+                        f"pero se encontró {secuencia}.",
+                        [f"Código de clasificación inválido: {codigo}"],
                     )
 
         return IGCodigoValidationResult(
@@ -119,8 +147,5 @@ class CodigoClasificacionValidator:
             serie=codigo_clasificacion.serie,
         )
 
-    def no_valid(self, msg):
-        return IGCodigoValidationResult(
-            valid=False,
-            message=msg,
-        )
+    def no_valid(self, msg, matches=[]):
+        return IGCodigoValidationResult(valid=False, message=msg, matches=matches)

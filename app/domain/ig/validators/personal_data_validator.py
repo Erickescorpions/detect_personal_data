@@ -25,7 +25,7 @@ class PersonalDataValidator:
 
             column_idx = context.get_col(header)
 
-            value = context.get(header)
+            value = context.get_text(header)
 
             if not value:
                 continue
@@ -34,10 +34,6 @@ class PersonalDataValidator:
 
             if len(detections) == 0:
                 continue
-
-            suggestion_message = "\n".join(
-                f"{d.message}: {', '.join(d.matches)}" for d in detections
-            )
 
             for detection in detections:
                 observations.append(

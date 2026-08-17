@@ -33,6 +33,10 @@ from dataclasses import asdict
 from openpyxl.cell.cell import MergedCell
 from openpyxl.styles import PatternFill
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 
 def check_sheet_format(sheet_analysis, sheet_report: SheetReport):
     if not sheet_analysis.metadata.is_valid:
@@ -52,12 +56,18 @@ def check_footer_format(footer, sheet_report: SheetReport):
 
 
 def apply_observation_of_codigo_clasificacion(
-    msg, sheet_report: SheetReport, row, col, register_number
+    msg,
+    sheet_report: SheetReport,
+    row,
+    col,
+    register_number,
+    matches=[],
 ):
     if msg:
         sheet_report.add(
             Observation(
                 message=msg,
+                matches=matches,
                 row=row,
                 col=col,
                 severity=Severity.MEDIUM,
@@ -114,6 +124,19 @@ def find_data_limit(ws, registro_col) -> tuple[int, int]:
             last_record_row = i
 
     return -1, -1
+
+
+def is_valid_row_or_just_and_extension(context: RowContext) -> bool:
+    """
+    Determina si es una fila con todos los valores o si es una fila con solo valores extra de DOCUMENTACION que excedian el limite de alto de celda y se pusieron en una fila aparte, es decir, si es una fila de extension de DOCUMENTACION
+    """
+    # para verificar esto, la fila debe tener # de registro
+    registro_value = context.get(IGHeader.REGISTRO)
+
+    if not registro_value or not str(registro_value).strip():
+        return False
+
+    return True
 
 
 def process_sheet(
@@ -179,74 +202,98 @@ def process_sheet(
             cells=cells,
         )
 
-        codigo_result = codigo_clasificacion_val.validate(
-            context.get(IGHeader.CLASIFICACION),
-            context.get(IGHeader.APERTURA),
-            sheet_analysis.metadata.university_area_code,
-            secuencias_por_serie,
-        )
+        try:
 
-        apply_observation_of_codigo_clasificacion(
-            codigo_result.message,
-            sheet_report,
-            row_idx + data_row_start,
-            context.get_col(IGHeader.CLASIFICACION),
-            context.get(IGHeader.REGISTRO),
-        )
+            codigo_result = codigo_clasificacion_val.validate(
+                context.get(IGHeader.CLASIFICACION),
+                context.get_datetime(IGHeader.APERTURA),
+                sheet_analysis.metadata.university_area_code,
+                secuencias_por_serie,
+            )
 
-        # actualizamos las secuencias
-        match codigo_result.serie:
-            case "1S.10":
-                if codigo_result.key not in secuencias_por_serie:
-                    secuencias_por_serie[codigo_result.key] = []
-                secuencias_por_serie[codigo_result.key].append(codigo_result.secuencia)
+            apply_observation_of_codigo_clasificacion(
+                codigo_result.message,
+                sheet_report,
+                row_idx + data_row_start,
+                context.get_col(IGHeader.CLASIFICACION),
+                context.get(IGHeader.REGISTRO),
+                codigo_result.matches,
+            )
 
-            case "4C.2":
-                if codigo_result.key not in secuencias_por_serie:
-                    secuencias_por_serie[codigo_result.key] = []
-                secuencias_por_serie[codigo_result.key].append(codigo_result.secuencia)
+            # actualizamos las secuencias
+            match codigo_result.serie:
+                case "1S.10":
+                    if codigo_result.key not in secuencias_por_serie:
+                        secuencias_por_serie[codigo_result.key] = []
+                    secuencias_por_serie[codigo_result.key].append(
+                        codigo_result.secuencia
+                    )
 
-            case "4C.9":
-                if codigo_result.key not in secuencias_por_serie:
-                    secuencias_por_serie[codigo_result.key] = []
-                secuencias_por_serie[codigo_result.key].append(codigo_result.secuencia)
+                case "4C.2":
+                    if codigo_result.key not in secuencias_por_serie:
+                        secuencias_por_serie[codigo_result.key] = []
+                    secuencias_por_serie[codigo_result.key].append(
+                        codigo_result.secuencia
+                    )
 
-            case "7C.11":
-                if codigo_result.key not in secuencias_por_serie:
-                    secuencias_por_serie[codigo_result.key] = []
-                secuencias_por_serie[codigo_result.key].append(codigo_result.secuencia)
+                case "4C.9":
+                    if codigo_result.key not in secuencias_por_serie:
+                        secuencias_por_serie[codigo_result.key] = []
+                    secuencias_por_serie[codigo_result.key].append(
+                        codigo_result.secuencia
+                    )
 
-            case "12C.3":
-                if codigo_result.key not in secuencias_por_serie:
-                    secuencias_por_serie[codigo_result.key] = []
-                secuencias_por_serie[codigo_result.key].append(codigo_result.secuencia)
+                case "7C.11":
+                    if codigo_result.key not in secuencias_por_serie:
+                        secuencias_por_serie[codigo_result.key] = []
+                    secuencias_por_serie[codigo_result.key].append(
+                        codigo_result.secuencia
+                    )
 
-            case _:
+                case "12C.3":
+                    if codigo_result.key not in secuencias_por_serie:
+                        secuencias_por_serie[codigo_result.key] = []
+                    secuencias_por_serie[codigo_result.key].append(
+                        codigo_result.secuencia
+                    )
 
-                if codigo_result.key not in secuencias_por_serie:
-                    secuencias_por_serie[codigo_result.key] = 0
+                case _:
+                    if codigo_result.key not in secuencias_por_serie:
+                        secuencias_por_serie[codigo_result.key] = 0
 
-                # aqui se suma uno pero ya se valido que si es el sig
-                secuencias_por_serie[codigo_result.key] = (
-                    codigo_result.secuencia
-                    if codigo_result.secuencia
-                    else secuencias_por_serie[codigo_result.key]
+                    # aqui se suma uno pero ya se valido que si es el sig
+                    secuencias_por_serie[codigo_result.key] = (
+                        codigo_result.secuencia
+                        if codigo_result.secuencia
+                        else secuencias_por_serie[codigo_result.key]
+                    )
+
+            if is_valid_row_or_just_and_extension(context):
+                observations, parse_result = location_validator.validate(
+                    context,
+                    catalog_areas.get_area_names(),
                 )
 
-        observations, parse_result = location_validator.validate(
-            context,
-            catalog_areas.get_area_names(),
-        )
+                apply_issues(observations, cells, sheet_report, data_row_start)
 
-        apply_issues(observations, cells, sheet_report, data_row_start)
+            observations = personal_data_validator.validate(context)
+            apply_issues(observations, cells, sheet_report, data_row_start)
 
-        observations = personal_data_validator.validate(context)
+            if is_valid_row_or_just_and_extension(context):
+                observations = observation_validator.validate(
+                    context, parse_result.supports
+                )
 
-        apply_issues(observations, cells, sheet_report, data_row_start)
+                apply_issues(observations, cells, sheet_report, data_row_start)
 
-        observations = observation_validator.validate(context, parse_result.supports)
+        except Exception:
+            excel_row = row_idx + data_row_start
 
-        apply_issues(observations, cells, sheet_report, data_row_start)
+            logger.exception(
+                "Error | job=%s | hoja=%s | fila=%s", job_id, sheet_name, excel_row
+            )
+
+            raise
 
         # agregamos los comentarios inmediatamente
         for _, col_index in cols_to_process.items():

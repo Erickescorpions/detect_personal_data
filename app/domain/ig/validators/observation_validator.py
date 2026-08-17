@@ -21,7 +21,7 @@ class ObservationValidator:
 
         observations = []
 
-        observations_value = context.get(IGHeader.OBSERVACIONES)
+        observations_value = context.get_text(IGHeader.OBSERVACIONES)
         date_end_value = context.get(IGHeader.CIERRE)
         row_idx = context.row_idx
         column_idx = context.get_col(IGHeader.OBSERVACIONES)

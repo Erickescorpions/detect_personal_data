@@ -71,6 +71,7 @@ def apply_observation_of_codigo_clasificacion(
                 row=row,
                 col=col,
                 severity=Severity.MEDIUM,
+                column_name=IGHeader.CLASIFICACION.value,
                 register_number=register_number,
                 type="codigo de clasificacion",
             )
@@ -203,70 +204,70 @@ def process_sheet(
         )
 
         try:
+            if is_valid_row_or_just_and_extension(context):
+                codigo_result = codigo_clasificacion_val.validate(
+                    context.get(IGHeader.CLASIFICACION),
+                    context.get_datetime(IGHeader.APERTURA),
+                    sheet_analysis.metadata.university_area_code,
+                    secuencias_por_serie,
+                )
 
-            codigo_result = codigo_clasificacion_val.validate(
-                context.get(IGHeader.CLASIFICACION),
-                context.get_datetime(IGHeader.APERTURA),
-                sheet_analysis.metadata.university_area_code,
-                secuencias_por_serie,
-            )
+                apply_observation_of_codigo_clasificacion(
+                    codigo_result.message,
+                    sheet_report,
+                    row_idx + data_row_start,
+                    context.get_col(IGHeader.CLASIFICACION),
+                    context.get(IGHeader.REGISTRO),
+                    codigo_result.matches,
+                )
 
-            apply_observation_of_codigo_clasificacion(
-                codigo_result.message,
-                sheet_report,
-                row_idx + data_row_start,
-                context.get_col(IGHeader.CLASIFICACION),
-                context.get(IGHeader.REGISTRO),
-                codigo_result.matches,
-            )
+                # actualizamos las secuencias
+                match codigo_result.serie:
+                    case "1S.10":
+                        if codigo_result.key not in secuencias_por_serie:
+                            secuencias_por_serie[codigo_result.key] = []
+                        secuencias_por_serie[codigo_result.key].append(
+                            codigo_result.secuencia
+                        )
 
-            # actualizamos las secuencias
-            match codigo_result.serie:
-                case "1S.10":
-                    if codigo_result.key not in secuencias_por_serie:
-                        secuencias_por_serie[codigo_result.key] = []
-                    secuencias_por_serie[codigo_result.key].append(
-                        codigo_result.secuencia
-                    )
+                    case "4C.2":
+                        if codigo_result.key not in secuencias_por_serie:
+                            secuencias_por_serie[codigo_result.key] = []
+                        secuencias_por_serie[codigo_result.key].append(
+                            codigo_result.secuencia
+                        )
 
-                case "4C.2":
-                    if codigo_result.key not in secuencias_por_serie:
-                        secuencias_por_serie[codigo_result.key] = []
-                    secuencias_por_serie[codigo_result.key].append(
-                        codigo_result.secuencia
-                    )
+                    case "4C.9":
+                        if codigo_result.key not in secuencias_por_serie:
+                            secuencias_por_serie[codigo_result.key] = []
+                        secuencias_por_serie[codigo_result.key].append(
+                            codigo_result.secuencia
+                        )
 
-                case "4C.9":
-                    if codigo_result.key not in secuencias_por_serie:
-                        secuencias_por_serie[codigo_result.key] = []
-                    secuencias_por_serie[codigo_result.key].append(
-                        codigo_result.secuencia
-                    )
+                    case "7C.11":
+                        if codigo_result.key not in secuencias_por_serie:
+                            secuencias_por_serie[codigo_result.key] = []
+                        secuencias_por_serie[codigo_result.key].append(
+                            codigo_result.secuencia
+                        )
 
-                case "7C.11":
-                    if codigo_result.key not in secuencias_por_serie:
-                        secuencias_por_serie[codigo_result.key] = []
-                    secuencias_por_serie[codigo_result.key].append(
-                        codigo_result.secuencia
-                    )
+                    case "12C.3":
+                        if codigo_result.key not in secuencias_por_serie:
+                            secuencias_por_serie[codigo_result.key] = []
+                        secuencias_por_serie[codigo_result.key].append(
+                            codigo_result.secuencia
+                        )
 
-                case "12C.3":
-                    if codigo_result.key not in secuencias_por_serie:
-                        secuencias_por_serie[codigo_result.key] = []
-                    secuencias_por_serie[codigo_result.key].append(
-                        codigo_result.secuencia
-                    )
+                    case _:
+                        if codigo_result.key not in secuencias_por_serie:
+                            secuencias_por_serie[codigo_result.key] = 0
 
-                case _:
-                    if codigo_result.key not in secuencias_por_serie:
-                        secuencias_por_serie[codigo_result.key] = 0
-
-                    # aqui se suma uno pero ya se valido que si es el sig
-                    secuencias_por_serie[codigo_result.key] = (
-                        codigo_result.secuencia
-                        if codigo_result.secuencia
-                        else secuencias_por_serie[codigo_result.key]
-                    )
+                        # aqui se suma uno pero ya se valido que si es el sig
+                        secuencias_por_serie[codigo_result.key] = (
+                            codigo_result.secuencia
+                            if codigo_result.secuencia
+                            else secuencias_por_serie[codigo_result.key]
+                        )
 
             if is_valid_row_or_just_and_extension(context):
                 observations, parse_result = location_validator.validate(

@@ -30,6 +30,7 @@ class Observation:
     severity: Severity = Severity.LOW
     row: int = 0
     col: int = 0
+    column_name: str | None = None
     register_number: str | None = None
 
     @property

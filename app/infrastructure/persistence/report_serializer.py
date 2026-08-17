@@ -39,6 +39,7 @@ class ReportSerializer:
                     row=observation_data.get("row"),
                     col=observation_data.get("col"),
                     register_number=observation_data.get("register_number"),
+                    column_name=observation_data.get("column_name"),
                 )
                 sheet_report.observations.append(observation)
 

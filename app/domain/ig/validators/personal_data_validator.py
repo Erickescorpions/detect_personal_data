@@ -44,6 +44,7 @@ class PersonalDataValidator:
                         severity=detection.severity,
                         row=context.row_idx,
                         col=column_idx,
+                        column_name=header.value,
                         register_number=context.get(IGHeader.REGISTRO),
                     )
                 )

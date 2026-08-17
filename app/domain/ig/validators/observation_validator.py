@@ -37,6 +37,7 @@ class ObservationValidator:
                     severity=detection.severity,
                     row=row_idx,
                     col=column_idx,
+                    column_name=IGHeader.OBSERVACIONES.value,
                     register_number=context.get(IGHeader.REGISTRO),
                 )
             )

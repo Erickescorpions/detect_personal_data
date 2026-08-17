@@ -56,6 +56,7 @@ class LocationValidator:
                     severity=detection.severity,
                     row=row_idx,
                     col=column_idx,
+                    column_name=IGHeader.UBICACION.value,
                     register_number=context.get(IGHeader.REGISTRO),
                 )
             )

@@ -121,66 +121,69 @@ Descargar IG
                 </div>
             </div>
 
-            <div class="report-category">
 
-                <div class="report-table-container">
-                    <table class="report-table">
-                        <thead>
-                            <tr>
-                                <th>Celda</th>
-                                <th>Severidad</th>
-                                <th>Tipo</th>
-                                <th>Hallazgo</th>
-                            </tr>
-                        </thead>
+            <div class="report-table-container">
+                <table class="report-table">
+                    <thead class="bg-slate-200 text-slate-700">
+                        <tr>
+                            <th class="report-table-compact text-center">Num. de registro</th>
+                            <th class="report-table-compact text-center">Columna</th>
+                            <th class="text-center">Severidad</th>
+                            <th class="text-center">Tipo</th>
+                            <th class="text-center">Hallazgo</th>
+                        </tr>
+                    </thead>
 
-                        <tbody>
-                            {% for observation in sheet_report.observations %}
+                    <tbody>
+                        {% for observation in sheet_report.observations %}
 
-                            <tr class="severity-{{ observation.severity.lower() }}">
-                                <td class="font-mono font-semibold">
-                                    {{ observation.cell }}
-                                </td>
+                        <tr class="severity-{{ observation.severity.lower() }}">
+                            <td class="report-table-compact font-mono font-semibold text-center">
+                                {{ observation.register_number or "-" }}
+                            </td>
 
-                                <td>
-                                    <span class="badge badge-{{ observation.severity.lower() }}">
-                                        {{ observation.severity.value }}
-                                    </span>
-                                </td>
+                            <td class="report-table-compact font-mono font-semibold text-center">
+                                {{ observation.column_name or "-" }}
+                            </td>
 
-                                <td>
-                                    <span class="badge">
-                                        {{ observation.type }}
-                                    </span>
-                                </td>
+                            <td>
+                                <span class="badge badge-{{ observation.severity.lower() }} mx-auto">
+                                    {{ observation.severity.value }}
+                                </span>
+                            </td>
 
-                                <td>
-                                    <div class="space-y-2">
+                            <td>
+                                <span class="badge mx-auto">
+                                    {{ observation.type }}
+                                </span>
+                            </td>
 
-                                        <p>
-                                            {{ observation.message }}
-                                        </p>
+                            <td>
+                                <div class="space-y-2">
 
-                                        {% if observation.matches %}
-                                        <div class="flex flex-wrap gap-2">
+                                    <p>
+                                        {{ observation.message }}
+                                    </p>
 
-                                            {% for match in observation.matches %}
-                                            <span class="badge badge-info">
-                                                {{ match }}
-                                            </span>
-                                            {% endfor %}
+                                    {% if observation.matches %}
+                                    <div class="flex flex-wrap gap-2">
 
-                                        </div>
-                                        {% endif %}
+                                        {% for match in observation.matches %}
+                                        <span class="badge badge-info">
+                                            {{ match }}
+                                        </span>
+                                        {% endfor %}
 
                                     </div>
-                                </td>
+                                    {% endif %}
 
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
+                                </div>
+                            </td>
+
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
             </div>
 
         </div>

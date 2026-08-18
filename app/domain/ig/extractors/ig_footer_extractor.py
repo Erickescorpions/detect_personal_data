@@ -2,6 +2,7 @@ from app.domain.ig.models.ig_footer import IGFooter
 from app.domain.models.severity import Severity
 from app.domain.models.validation_report import Observation
 from app.shared.string_utils import normalize_lower
+import re
 
 
 class IGFooterExtractor:
@@ -18,6 +19,8 @@ class IGFooterExtractor:
     ]
 
     FOOTER_TYPE = "Datos de cierre del inventario"
+
+    YEAR_PATTERN = re.compile(r"\b\d{4}\b")
 
     def extract(self, sheet, footer_row):
         """
@@ -203,6 +206,7 @@ class IGFooterExtractor:
                 self._create_observation(
                     "El número de páginas debe ser un número entero mayor que cero.",
                     Severity.MEDIUM,
+                    values["pages"],
                 )
             )
 
@@ -211,6 +215,7 @@ class IGFooterExtractor:
                 self._create_observation(
                     "La cantidad de expedientes debe ser un número entero mayor que cero.",
                     Severity.MEDIUM,
+                    values["expedientes"],
                 )
             )
 
@@ -219,6 +224,7 @@ class IGFooterExtractor:
                 self._create_observation(
                     'Los años reportados deben indicarse en el inventario. Ejemplo: "2024, 2025 y 2026".',
                     Severity.MEDIUM,
+                    values["years"],
                 )
             )
 
@@ -227,6 +233,7 @@ class IGFooterExtractor:
                 self._create_observation(
                     'La cantidad de cajas debe ser un número entero mayor que cero o "X" cuando no corresponda.',
                     Severity.MEDIUM,
+                    values["boxes"],
                 )
             )
 
@@ -235,6 +242,7 @@ class IGFooterExtractor:
                 self._create_observation(
                     'El peso debe ser un número mayor que cero o "X" cuando corresponda. Se permiten valores decimales.',
                     Severity.MEDIUM,
+                    values["weight"],
                 )
             )
 
@@ -243,6 +251,7 @@ class IGFooterExtractor:
                 self._create_observation(
                     'El tamaño de los expedientes digitales debe ser un número mayor que cero o "X" cuando corresponda. Se permiten valores decimales.',
                     Severity.MEDIUM,
+                    values["size"],
                 )
             )
 
@@ -259,7 +268,12 @@ class IGFooterExtractor:
         )
 
     def _validate_years(self, years):
-        return isinstance(years, str) and bool(years.strip())
+        if years is None:
+            return False
+
+        result = self.YEAR_PATTERN.search(str(years))
+
+        return result is not None
 
     def _validate_boxes(self, boxes):
         return self._validate_number_or_x(boxes)
@@ -282,9 +296,10 @@ class IGFooterExtractor:
 
         return False
 
-    def _create_observation(self, message, severity):
+    def _create_observation(self, message, severity, match=None):
+
+        matches = [match] if match is not None else []
+
         return Observation(
-            message=message,
-            severity=severity,
-            type=self.FOOTER_TYPE,
+            message=message, severity=severity, type=self.FOOTER_TYPE, matches=matches
         )

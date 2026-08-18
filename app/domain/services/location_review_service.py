@@ -1,66 +1,28 @@
 from app.domain.detectors.location.specific_location_detector import (
     SpecificLocationDetector,
 )
-from app.domain.models.detection_result import Detections, DetectionResult
+from app.domain.models.detection_result import DetectionResult
+from app.domain.models.finding_type import FindingType
 from app.domain.models.severity import Severity
 
 
 class LocationReviewService:
 
-    DETECTION_CONFIG = {
-        Detections.COMPUTER_NAME: {
-            "message": ("Se detectaron posibles nombres o marcas de equipos de cómputo")
-        },
-        Detections.CLOUD_PATH: {
-            "message": (
-                "Se detectaron posibles rutas de acceso o servicios de almacenamiento"
-            )
-        },
-        Detections.INSTITUTIONAL_SYSTEM: {
-            "message": ("Se detectaron posibles nombres de sistemas institucionales")
-        },
-        Detections.PHYSICAL_LOCATION_REFERENCE: {
-            "message": (
-                "Se detectó una posible descripción que indica el lugar exacto donde se resguarda la documentación"
-            )
-        },
-        Detections.INVENTORY_REFERENCE: {
-            "message": (
-                "Se detectaron posibles números de inventario, serie o identificación"
-            )
-        },
-    }
-
     def __init__(self):
         self.detector = SpecificLocationDetector()
-
-    def _format_detections(self, detections) -> list[DetectionResult]:
-
-        formatted = []
-
-        for detection in detections:
-            config = self.DETECTION_CONFIG.get(detection.type, {})
-
-            formatted.append(
-                DetectionResult(
-                    type=detection.type,
-                    severity=detection.severity,
-                    matches=sorted(set(detection.matches)),
-                    message=config.get("message", str(detection.type)),
-                )
-            )
-
-        return formatted
 
     def review(self, ubication_value, parse_result):
 
         if not ubication_value or ubication_value.strip() == "":
             return [
                 DetectionResult(
-                    type=Detections.SIN_SOPORTES_DOCUMENTALES,
+                    type=FindingType.UBICACION_INCOMPLETA,
                     severity=Severity.HIGH,
                     matches=[],
-                    message="No se identificó un área responsable ni soportes documentales.",
+                    message=(
+                        "La ubicación está vacía. Registre el <strong>área productora</strong> "
+                        "y el <strong>tipo de mueble o espacio</strong> donde se resguarda la documentación."
+                    ),
                 )
             ]
 
@@ -71,30 +33,33 @@ class LocationReviewService:
         if missing_area:
             detections.append(
                 DetectionResult(
-                    type=Detections.AREA_PRODUCTORA_NO_CATALOGADA,
+                    type=FindingType.UBICACION_INCOMPLETA,
                     severity=Severity.MEDIUM,
                     matches=[],
-                    message="No se identificó un área responsable.",
+                    message=(
+                        "No se identificó el área productora. La ubicación debe indicar el "
+                        "<strong>área productora</strong> seguida del <strong>tipo de mueble</strong> "
+                        "(por ejemplo, archivero) o del <strong>tipo de espacio</strong> donde se "
+                        "encuentra la documentación."
+                    ),
                 )
             )
 
         if missing_supports:
             detections.append(
                 DetectionResult(
-                    type=Detections.SIN_SOPORTES_DOCUMENTALES,
+                    type=FindingType.UBICACION_INCOMPLETA,
                     severity=Severity.HIGH,
                     matches=[],
-                    message="No se identificó el tipo de resguardo de la documentación.",
+                    message=(
+                        "Falta indicar dónde se resguarda la documentación. Agregue el "
+                        "<strong>tipo de mueble</strong> (por ejemplo, archivero) o el "
+                        "<strong>tipo de espacio</strong> donde se encuentra."
+                    ),
                 )
             )
 
-        detector_detections = []
-
         for token in parse_result.tokens:
-            detector_detections = self.detector.check(token)
-
-        formatted_detections = self._format_detections(detector_detections)
-
-        detections.extend(formatted_detections)
+            detections.extend(self.detector.check(token))
 
         return detections

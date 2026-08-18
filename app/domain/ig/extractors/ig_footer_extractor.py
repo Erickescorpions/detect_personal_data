@@ -1,4 +1,5 @@
 from app.domain.ig.models.ig_footer import IGFooter
+from app.domain.models.finding_type import FindingType
 from app.domain.models.severity import Severity
 from app.domain.models.validation_report import Observation
 from app.shared.string_utils import normalize_lower
@@ -17,8 +18,6 @@ class IGFooterExtractor:
         "y un tamano de",
         "mb.",
     ]
-
-    FOOTER_TYPE = "Datos de cierre del inventario"
 
     YEAR_PATTERN = re.compile(r"\b\d{4}\b")
 
@@ -305,5 +304,5 @@ class IGFooterExtractor:
         matches = [match] if match is not None else []
 
         return Observation(
-            message=message, severity=severity, type=self.FOOTER_TYPE, matches=matches
+            message=message, severity=severity, type=FindingType.FOOTER, matches=matches
         )

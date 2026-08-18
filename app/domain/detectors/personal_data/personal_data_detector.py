@@ -2,14 +2,11 @@ import re
 from app.domain.detectors.shared.clabe_detector import ClabeDetector
 from app.domain.detectors.shared.curp_detector import CurpDetector
 from app.domain.detectors.shared.email_detector import EmailDetector
-from app.domain.detectors.shared.institutional_system_detector import (
-    InstitutionalSystemDetector,
-)
 from app.domain.detectors.shared.nss_detector import NSSDetector
-from app.domain.detectors.shared.path_detector import PathDetector
 from app.domain.detectors.shared.phone_detector import PhoneDetector
 from app.domain.detectors.shared.rfc_detector import RFCDetector
 from app.domain.models.detection_result import DetectionResult
+from app.domain.models.finding_type import FindingType
 from app.domain.models.severity import Severity
 
 from app.domain.catalogs.persons import (
@@ -22,15 +19,12 @@ from app.domain.catalogs.persons import (
 
 class PersonalDataDetector:
     def __init__(self):
-
         self.email_detector = EmailDetector()
         self.curp_detector = CurpDetector()
         self.rfc_detector = RFCDetector()
         self.phone_detector = PhoneDetector()
         self.clabe_detector = ClabeDetector()
         self.nss_detector = NSSDetector()
-        self.path_detector = PathDetector()
-        self.system_detector = InstitutionalSystemDetector()
 
     def is_person_name(self, candidate: str) -> bool:
         tokens = candidate.split()
@@ -117,35 +111,49 @@ class PersonalDataDetector:
     def detect_nss(self, text: str):
         return self.nss_detector.detect(text)
 
-    def detect_institutional_systems(self, text: str) -> list[str]:
-        return self.system_detector.detect(text)
-
-    def detect_cloud_or_paths(self, text: str) -> list[str]:
-        return self.path_detector.detect(text)
-
     def detect_all(self, text: str) -> list[DetectionResult]:
 
-        return [
-            DetectionResult(
-                type="names", matches=self.detect_names(text), severity=Severity.LOW
-            ),
-            DetectionResult(
-                type="emails", matches=self.detect_emails(text), severity=Severity.HIGH
-            ),
-            DetectionResult(
-                type="curp", matches=self.detect_curp(text), severity=Severity.HIGH
-            ),
-            DetectionResult(
-                type="rfc", matches=self.detect_rfc(text), severity=Severity.MEDIUM
-            ),
-            DetectionResult(
-                type="systems",
-                matches=self.detect_institutional_systems(text),
-                severity=Severity.LOW,
-            ),
-            DetectionResult(
-                type="cloud",
-                matches=self.detect_cloud_or_paths(text),
-                severity=Severity.MEDIUM,
-            ),
-        ]
+        names = self.detect_names(text)
+        emails = self.detect_emails(text)
+        curps = self.detect_curp(text)
+        rfcs = self.detect_rfc(text)
+
+        detections = []
+        if names:
+            detections.append(
+                DetectionResult(
+                    type=FindingType.INFORMACION_CONFIDENCIAL,
+                    matches=names,
+                    severity=Severity.LOW,
+                    message="Se detectaron posibles nombres de personas, se recomienda abreviar esta información.",
+                )
+            )
+        if emails:
+            detections.append(
+                DetectionResult(
+                    type=FindingType.INFORMACION_CONFIDENCIAL,
+                    matches=emails,
+                    severity=Severity.HIGH,
+                    message="Se detectaron direcciones de correo electrónico, se recomienda eliminar esta información.",
+                )
+            )
+        if curps:
+            detections.append(
+                DetectionResult(
+                    type=FindingType.INFORMACION_CONFIDENCIAL,
+                    matches=curps,
+                    severity=Severity.HIGH,
+                    message="Se detectaron CURP, se recomienda eliminar esta información.",
+                )
+            )
+        if rfcs:
+            detections.append(
+                DetectionResult(
+                    type=FindingType.INFORMACION_CONFIDENCIAL,
+                    matches=rfcs,
+                    severity=Severity.MEDIUM,
+                    message="Se detectaron RFC, se recomienda eliminar esta información.",
+                )
+            )
+
+        return detections

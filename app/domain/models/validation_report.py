@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 from typing import List
 
+from app.domain.models.finding_type import FindingType
 from app.domain.models.severity import Severity
 from app.shared.excel_utils import build_cell_reference
 
@@ -24,14 +25,14 @@ class ReportSummary:
 
 @dataclass
 class Observation:
-    message: str = "<message>"
-    type: str = "<type>"
-    matches: List[str] = field(default_factory=list)
-    severity: Severity = Severity.LOW
     row: int = 0
     col: int = 0
     column_name: str | None = None
     register_number: str | None = None
+    severity: Severity = Severity.LOW
+    message: str = "<message>"
+    type: FindingType = FindingType.NO_IDENTIFICADO
+    matches: List[str] = field(default_factory=list)
 
     @property
     def cell(self) -> str:

@@ -1,4 +1,5 @@
 from dataclasses import asdict
+from app.domain.models.finding_type import FindingType
 from app.domain.models.severity import Severity
 from app.domain.models.validation_report import (
     Observation,
@@ -33,7 +34,7 @@ class ReportSerializer:
             for observation_data in sheet_data["observations"]:
                 observation = Observation(
                     message=observation_data["message"],
-                    type=observation_data["type"],
+                    type=FindingType(observation_data["type"]),
                     matches=observation_data["matches"],
                     severity=Severity(observation_data["severity"]),
                     row=observation_data.get("row"),

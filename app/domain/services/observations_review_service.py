@@ -1,14 +1,11 @@
-from app.domain.ig.models.ig_observation import ObservationResult
 from app.domain.ig.models.ig_parsing import SupportMatch
-from app.domain.models.detection_result import DetectionResult, Detections
+from app.domain.models.detection_result import DetectionResult
+from app.domain.models.finding_type import FindingType
 from app.domain.models.severity import Severity
 from app.shared.date_utils import has_valid_date
 from app.shared.string_utils import normalize
-from app.domain.detectors.location.specific_location_detector import (
-    SpecificLocationDetector,
-)
-import re
 from datetime import datetime
+import re
 
 FOJAS_TERMS = [
     "FOJA",
@@ -212,7 +209,7 @@ def observations_review(
     for ms in missing_supports:
         detections.append(
             DetectionResult(
-                type=Detections.SIN_SOPORTES_DOCUMENTALES,
+                type=FindingType.ELEMENTOS_IDENTIFICACION_CONTROL_SEGUIMIENTO,
                 severity=Severity.LOW,
                 matches=[],
                 message=ms,
@@ -222,27 +219,14 @@ def observations_review(
     for ms in missing_sizes:
         detections.append(
             DetectionResult(
-                type=Detections.SIN_TAMANO_EXPEDIENTE,
+                type=FindingType.ELEMENTOS_IDENTIFICACION_CONTROL_SEGUIMIENTO,
                 severity=Severity.LOW,
                 matches=[],
                 message=ms,
             )
         )
 
-    observation_protected = protect_size_specification(observation_text)
-    sld = SpecificLocationDetector()
-    # violations = sld.check(observation_protected)
-    # if violations:
-    #     has_specific_location = len(violations) > 0
-    # else:
-    #     has_specific_location = False
-
-    # return ObservationResult(
-    #     has_support_type=len(missing_supports) == 0,
-    #     has_size_specification=len(missing_sizes) == 0,
-    #     # has_specific_location=has_specific_location,
-    #     missing_supports=missing_supports,
-    #     missing_sizes=missing_sizes,
-    # )
+    # TODO: cuando se revise informacion reservada, proteger patrones de tamaño de expediente en las observaciones para que no se detecten como inconsistencias
+    # observation_protected = protect_size_specification(observation_text)
 
     return detections

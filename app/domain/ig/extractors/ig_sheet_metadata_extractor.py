@@ -2,8 +2,8 @@ from copy import deepcopy
 from datetime import date, datetime
 
 from app.domain.ig.models.sheet_metadata import SheetMetadata
+from app.domain.models.finding_type import FindingType
 from app.domain.models.severity import Severity
-from app.domain.models.validation_issue import ValidationIssue
 from app.domain.models.validation_report import Observation
 from app.shared.string_utils import normalize
 
@@ -327,7 +327,7 @@ class IGSheetMetadataExtractor:
 
         return Observation(
             message=message,
-            type="metadata",
+            type=FindingType.IDENTIFICACION_IG,
             matches=[str(value.get("value", ""))],
             severity=severity,
             row=value.get("row", 0),

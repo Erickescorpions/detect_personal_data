@@ -1,10 +1,16 @@
 from datetime import datetime
 
+from app.domain.ig.models.ig_format import IGHeader
+from app.domain.ig.models.row_context import RowContext
 from app.domain.ig.parsing.codigo_clasificacion_parser import CodigoClasificacionParser
+from app.domain.models.finding_type import FindingType
 from app.domain.models.ig_codigo_validation_result import IGCodigoValidationResult
 
 
 import logging
+
+from app.domain.models.severity import Severity
+from app.domain.models.validation_report import Observation
 
 logger = logging.getLogger(__name__)
 
@@ -20,30 +26,66 @@ class CodigoClasificacionValidator:
 
     def __init__(self, parser: CodigoClasificacionParser):
         self.parser = parser
+        self.secuencias_por_serie = {}
+
+    def update_secuencias_por_serie(
+        self,
+        key: str,
+        secuencia: str,
+        serie: str,
+    ):
+
+        if serie in self.SERIES_EXCEPCIONES:
+            if key not in self.secuencias_por_serie:
+                self.secuencias_por_serie[key] = []
+            self.secuencias_por_serie[key].append(secuencia)
+
+        else:
+            # actualizamos las secuencias
+            if key not in self.secuencias_por_serie:
+                self.secuencias_por_serie[key] = 0
+
+            # aqui se suma uno pero ya se valido que si es el sig
+            self.secuencias_por_serie[key] = (
+                secuencia if secuencia else self.secuencias_por_serie[key]
+            )
 
     def validate(
         self,
-        codigo: str,
-        fecha_apertura: datetime,
+        context: RowContext,
         codigo_area: str,
-        secuencias_por_serie: dict,
     ):
+        codigo = context.get(IGHeader.CLASIFICACION)
+        fecha_apertura = context.get_datetime(IGHeader.APERTURA)
+
         if codigo == "" or codigo == None:
-            return self.no_valid("El código de clasificación está vacío.")
+            return self.no_valid(
+                "El código de clasificación está vacío.",
+                context,
+            )
 
         if fecha_apertura == None:
-            return self.no_valid("La fecha de apertura del expediente es inválida.")
+            return self.no_valid(
+                "La fecha de apertura del expediente es inválida.",
+                context,
+            )
 
         if not isinstance(fecha_apertura, datetime):
             return self.no_valid(
-                "La fecha de apertura del expediente no es un objeto datetime válido."
+                "La fecha de apertura del expediente no es un objeto datetime válido.",
+                context,
+                [f"Fecha de apertura inválida: {fecha_apertura}"],
             )
 
         try:
             codigo_clasificacion = self.parser.parse(codigo)
         except ValueError as e:
             # TODO: regresar error para mostrarlo al usuario en el reporte
-            return self.no_valid(str(e))
+            return self.no_valid(
+                str(e),
+                context,
+                [f"Código de clasificación inválido: {codigo}"],
+            )
 
         if (
             codigo_clasificacion.fondo != "UNAM"
@@ -55,28 +97,24 @@ class CodigoClasificacionValidator:
         ):
             if codigo_clasificacion.anio_apertura != str(fecha_apertura.year):
                 return self.no_valid(
-                    f"El año de apertura del código de clasificación ({codigo_clasificacion.anio_apertura}) no coincide con el año de apertura del expediente ({fecha_apertura.year})."
+                    f"El año de apertura del código de clasificación ({codigo_clasificacion.anio_apertura}) no coincide con el año de apertura del expediente ({fecha_apertura.year}).",
+                    context,
                 )
 
         if codigo_clasificacion.anio_apertura != str(fecha_apertura.year):
             return self.no_valid(
-                f"El año de apertura del código de clasificación ({codigo_clasificacion.anio_apertura}) no coincide con el año de apertura del expediente ({fecha_apertura.year})."
+                f"El año de apertura del código de clasificación ({codigo_clasificacion.anio_apertura}) no coincide con el año de apertura del expediente ({fecha_apertura.year}).",
+                context,
             )
 
         if codigo_clasificacion.area_universitaria != codigo_area:
             return self.no_valid(
-                f"El área universitaria del código de clasificación ({codigo_clasificacion.area_universitaria}) no coincide con el área universitaria del expediente ({codigo_area})."
+                f"El área universitaria del código de clasificación ({codigo_clasificacion.area_universitaria}) no coincide con el área universitaria del expediente ({codigo_area}).",
+                context,
             )
 
         key = codigo_clasificacion.key()
-
-        # print("Codigo clasificacion key: ", key)
-        # print("Codigo clasificion secuencia: ", codigo_clasificacion.secuencia)
-        # print(
-        #     "Codigo de clasificacion secuencia tipo: ",
-        #     type(codigo_clasificacion.secuencia),
-        #     end="\n\n",
-        # )
+        secuencias = self.secuencias_por_serie.get(key, [])
 
         # hay excepciones
         # 1S.10 Alumnos -> Identificador: numero de cuenta
@@ -86,66 +124,67 @@ class CodigoClasificacionValidator:
         # 12C.3 Solicitudes de acceso a la informacion: Numero de folio de la solicitud
         # para estos casos en el array de secuencias por serie se guardara el valor tal cual como un array, para evitar duplicados
 
-        match codigo_clasificacion.serie:
-            case "1S.10":
-                if codigo_clasificacion.secuencia in secuencias_por_serie:
-                    return self.no_valid(
-                        f"Ya existe un expediente con el numero de cuenta {codigo_clasificacion.secuencia} en el codigo de clasificacion para la serie {codigo_clasificacion.serie}."
-                    )
-
-            case "4C.2":
-                if codigo_clasificacion.secuencia in secuencias_por_serie:
-                    return self.no_valid(
-                        f"Ya existe un expediente con el numero de trabajador {codigo_clasificacion.secuencia} en el codigo de clasificacion para la serie {codigo_clasificacion.serie}."
-                    )
-
-            case "4C.9":
-                if codigo_clasificacion.secuencia in secuencias_por_serie:
-                    return self.no_valid(
-                        f"Ya existe un expediente con el numero de plaza {codigo_clasificacion.secuencia} en el codigo de clasificacion para la serie {codigo_clasificacion.serie}."
-                    )
-
-            case "7C.11":
-                if codigo_clasificacion.secuencia in secuencias_por_serie:
-                    return self.no_valid(
-                        f"Ya existe un expediente con el registro patrimonial {codigo_clasificacion.secuencia} en el codigo de clasificacion para la serie {codigo_clasificacion.serie}."
-                    )
-            case "12C.3":
-                if codigo_clasificacion.secuencia in secuencias_por_serie:
-                    return self.no_valid(
-                        f"Ya existe un expediente con el numero de folio {codigo_clasificacion.secuencia} en el codigo de clasificacion para la serie {codigo_clasificacion.serie}."
-                    )
-            case _:
-                ultima_secuencia = int(
-                    secuencias_por_serie[key] if secuencias_por_serie.get(key) else 0
+        if codigo_clasificacion.serie in self.SERIES_EXCEPCIONES:
+            if codigo_clasificacion.secuencia in secuencias:
+                return self.no_valid(
+                    f"Ya existe un expediente con el identificador "
+                    f"{codigo_clasificacion.secuencia} para la serie "
+                    f"{codigo_clasificacion.serie}.",
+                    context,
                 )
 
-                # intentamos hacer un cast
-                try:
-                    secuencia = int(codigo_clasificacion.secuencia)
-                except (TypeError, ValueError):
-                    return self.no_valid(
-                        f"La secuencia del código de clasificación debe ser un número entero. "
-                        f"Se encontró: {codigo_clasificacion.secuencia}.",
-                        [
-                            f"Código de clasificación inválido: {codigo}",
-                            f"Secuencia inválida: {codigo_clasificacion.secuencia}",
-                        ],
-                    )
+            self.update_secuencias_por_serie(
+                key,
+                codigo_clasificacion.secuencia,
+                codigo_clasificacion.serie,
+            )
+        else:
+            ultima_secuencia = int(secuencias or 0)
 
-                if secuencia != ultima_secuencia + 1:
-                    return self.no_valid(
-                        f"La secuencia es incorrecta. Se esperaba {ultima_secuencia + 1}, "
-                        f"pero se encontró {secuencia}.",
-                        [f"Código de clasificación inválido: {codigo}"],
-                    )
+            # intentamos hacer un cast
+            try:
+                secuencia = int(codigo_clasificacion.secuencia)
+            except (TypeError, ValueError):
+                return self.no_valid(
+                    f"La secuencia del código de clasificación debe ser un número entero. "
+                    f"Se encontró: {codigo_clasificacion.secuencia}.",
+                    context,
+                    [
+                        f"Código de clasificación inválido: {codigo}",
+                        f"Secuencia inválida: {codigo_clasificacion.secuencia}",
+                    ],
+                )
 
-        return IGCodigoValidationResult(
-            valid=True,
-            key=key,
-            secuencia=codigo_clasificacion.secuencia,
-            serie=codigo_clasificacion.serie,
-        )
+            if secuencia != ultima_secuencia + 1:
+                return self.no_valid(
+                    f"La secuencia es incorrecta. Se esperaba {ultima_secuencia + 1}, "
+                    f"pero se encontró {secuencia}.",
+                    context,
+                    [f"Código de clasificación inválido: {codigo}"],
+                )
 
-    def no_valid(self, msg, matches=[]):
-        return IGCodigoValidationResult(valid=False, message=msg, matches=matches)
+            self.update_secuencias_por_serie(
+                key,
+                codigo_clasificacion.secuencia,
+                codigo_clasificacion.serie,
+            )
+
+        return []
+
+    def no_valid(
+        self,
+        msg: str,
+        context: RowContext,
+        matches: list[str] | None = None,
+    ) -> list[Observation]:
+        matches = matches or []
+        return [
+            Observation(
+                message=msg,
+                matches=matches,
+                type=FindingType.CODIGO_CLASIFICACION,
+                severity=Severity.MEDIUM,
+                column_name=IGHeader.CLASIFICACION.value,
+                register_number=context.get(IGHeader.REGISTRO),
+            )
+        ]

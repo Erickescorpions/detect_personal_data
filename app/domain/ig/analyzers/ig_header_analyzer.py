@@ -2,6 +2,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 from app.domain.ig.models.ig_header_validation_result import HeaderAnalyzerResult
 from app.domain.ig.models.ig_format import IGFormat
 from app.domain.models.detection_result import DetectionResult
+from app.domain.models.finding_type import FindingType
 from app.domain.models.severity import Severity
 from app.domain.models.validation_issue import ValidationIssue
 from app.domain.models.validation_report import Observation
@@ -23,19 +24,21 @@ class IGHeaderAnalyzer:
                 observations=[
                     Observation(
                         message=f'No se encontró la fila de encabezados requerida en la hoja "{sheet.title}".',
-                        type="header",
+                        type=FindingType.ENCABEZADO_IG,
                         matches=[sheet.title],
                         severity=Severity.HIGH,
                     )
                 ],
             )
 
-        headers_map, errors = self._map_headers(sheet, header_row_index)
+        headers_map, observations = self._map_headers(sheet, header_row_index)
 
         data_row_start = header_row_index + 2
 
         return HeaderAnalyzerResult(
-            observations=errors, headers_map=headers_map, data_row_start=data_row_start
+            observations=observations,
+            headers_map=headers_map,
+            data_row_start=data_row_start,
         )
 
     """
@@ -66,7 +69,7 @@ class IGHeaderAnalyzer:
         row_sub = [normalize(cell.value) for cell in sheet[header_row_index + 1]]
 
         headers_map = {}
-        errors = []
+        observations = []
 
         for required in self.format.required_headers:
 
@@ -88,21 +91,13 @@ class IGHeaderAnalyzer:
                     break
 
             if not found:
-                errors.append(
-                    ValidationIssue(
-                        type="header",
+                observations.append(
+                    Observation(
+                        message=f'El encabezado correspondiente a la columna "{required}" no se encontró.',
+                        type=FindingType.ENCABEZADO_IG,
                         matches=[required],
                         severity=Severity.HIGH,
-                        message="",
-                        detections=[
-                            DetectionResult(
-                                type="header",
-                                message=f'El encabezado correspondiente a la columna "{required}" no se encontró.',
-                                matches=[required],
-                                severity=Severity.HIGH,
-                            )
-                        ],
                     )
                 )
 
-        return headers_map, errors
+        return headers_map, observations

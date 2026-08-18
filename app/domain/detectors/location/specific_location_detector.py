@@ -1,8 +1,6 @@
 import re
-from app.domain.models.detection_result import (
-    DetectionResult,
-    Detections,
-)
+from app.domain.models.detection_result import DetectionResult
+from app.domain.models.finding_type import FindingType
 from app.domain.models.severity import Severity
 from app.domain.detectors.shared.path_detector import PathDetector
 from app.domain.detectors.shared.computer_name_detector import ComputerNameDetector
@@ -34,9 +32,10 @@ class SpecificLocationDetector:
         if computer_names:
             detections.append(
                 DetectionResult(
-                    type=Detections.COMPUTER_NAME,
+                    type=FindingType.INFORMACION_RESERVADA,
                     severity=Severity.MEDIUM,
                     matches=computer_names,
+                    message="Se detectaron posibles nombres o marcas de equipos de cómputo",
                 )
             )
 
@@ -45,9 +44,10 @@ class SpecificLocationDetector:
         if cloud_or_paths:
             detections.append(
                 DetectionResult(
-                    type=Detections.CLOUD_PATH,
+                    type=FindingType.INFORMACION_RESERVADA,
                     severity=Severity.HIGH,
                     matches=cloud_or_paths,
+                    message="Se detectaron posibles rutas de acceso o servicios de almacenamiento",
                 )
             )
 
@@ -56,9 +56,10 @@ class SpecificLocationDetector:
         if institutional_systems:
             detections.append(
                 DetectionResult(
-                    type=Detections.INSTITUTIONAL_SYSTEM,
+                    type=FindingType.INFORMACION_RESERVADA,
                     severity=Severity.MEDIUM,
                     matches=institutional_systems,
+                    message="Se detectaron posibles nombres de sistemas institucionales",
                 )
             )
 
@@ -73,9 +74,10 @@ class SpecificLocationDetector:
 
             detections.append(
                 DetectionResult(
-                    type=Detections.PHYSICAL_LOCATION_REFERENCE,
+                    type=FindingType.INFORMACION_RESERVADA,
                     severity=Severity.HIGH,
                     matches=physical_matches,
+                    message="Se detectó una posible descripción que indica el lugar exacto donde se resguarda la documentación",
                 )
             )
 
@@ -95,9 +97,10 @@ class SpecificLocationDetector:
 
         detections.append(
             DetectionResult(
-                type=Detections.INVENTORY_REFERENCE,
+                type=FindingType.INFORMACION_RESERVADA,
                 severity=Severity.HIGH,
                 matches=matches,
+                message="Se detectaron posibles números de inventario, serie o identificación",
             )
         )
 

@@ -1,10 +1,7 @@
-from app.domain.models.detection_result import DetectionResult
-from app.domain.models.validation_issue import ValidationIssue
 from app.domain.ig.models.row_context import RowContext
 from app.domain.ig.models.ig_format import IGHeader
 from app.domain.ig.parsing.parser import Parser
 from app.domain.models.validation_report import Observation
-from .builders.location_message_builder import LocationMessageBuilder
 
 # --------------------------------------------------------------------------------------
 # ---  PARSEO DE UBICACION PARA OBTENER LOS SOPORTES Y LA OFICINA DONDE SE RESGUARDA ---
@@ -46,6 +43,7 @@ class LocationValidator:
         parse_result = self.parser.parse(ubication_value, area_names)
         detections = self.location_review.review(ubication_value, parse_result)
 
+        #  TODO: revisar ubicacion en otras celdas
         for detection in detections:
 
             observations.append(

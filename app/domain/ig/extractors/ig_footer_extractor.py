@@ -43,7 +43,11 @@ class IGFooterExtractor:
             return IGFooter(
                 observations=[
                     self._create_observation(
-                        "La estructura de los datos de cierre del inventario de la hoja no es válida.",
+                        "El formato del cierre del Inventario General no corresponde al establecido por el ACA. "
+                        "Por favor, utilice el formato oficial disponible en "
+                        "<a href='https://www.aca.unam.mx/instrumentos/formatos.php'>"
+                        "https://www.aca.unam.mx/instrumentos/formatos.php"
+                        "</a>.",
                         Severity.HIGH,
                     )
                 ]

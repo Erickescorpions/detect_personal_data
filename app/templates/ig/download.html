@@ -161,8 +161,8 @@ Descargar IG
                             <td>
                                 <div class="space-y-2">
 
-                                    <p>
-                                        {{ observation.message }}
+                                    <p class="observation-message">
+                                        {{ observation.message | safe }}
                                     </p>
 
                                     {% if observation.matches %}

@@ -124,4 +124,16 @@
         @apply bg-sky-100 text-sky-800 border border-sky-200;
         overflow-wrap: anywhere;
     }
+
+    .observation-message {
+        @apply text-sm leading-6;
+    }
+
+    .observation-message a {
+        @apply text-primary underline underline-offset-2 transition-colors duration-200;
+    }
+
+    .observation-message a:hover {
+        @apply text-primary-light;
+    }
 }

@@ -51,13 +51,41 @@ Descargar IG
         <div class="tabs">
             <ul class="tabs-list">
                 {% for sheet_report in report.sheet_reports %}
-                <li>
+                <li class="tab-item">
                     <button data-tab="{{ sheet_report.sheet_name }}-data" data-active="false" class="tab-button">
                         Hoja: {{ sheet_report.sheet_name }}
                     </button>
                 </li>
                 {% endfor %}
             </ul>
+        </div>
+
+        <div>
+            Filtros
+
+            <div class="grid grid-cols-2 gap-4 mt-4">
+                <div>
+                    <label for="filter-severity" class="block text-sm font-medium text-slate-700">Severidad</label>
+                    <select id="filter-severity"
+                        class="mt-1 block w-full border border-slate-300 rounded-md shadow-sm focus:border-green-500 focus:ring focus:ring-green-500 focus:ring-opacity-50">
+                        <option value="">Todas</option>
+                        {% for severity in Severity %}
+                        <option value="{{ severity.value }}">{{ severity.value }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label for="filter-type" class="block text-sm font-medium text-slate-700">Tipo</label>
+                    <select id="filter-type"
+                        class="mt-1 block w-full border border-slate-300 rounded-md shadow-sm focus:border-green-500 focus:ring focus:ring-green-500 focus:ring-opacity-50">
+                        <option value="">Todos</option>
+                        {% for type in FindingType %}
+                        <option value="{{ type.value }}">{{ type.value }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
         </div>
 
         {% for sheet_report in report.sheet_reports %}
@@ -137,7 +165,8 @@ Descargar IG
                     <tbody>
                         {% for observation in sheet_report.observations %}
 
-                        <tr class="severity-{{ observation.severity.lower() }}">
+                        <tr class="severity-{{ observation.severity.lower() }} observation-row"
+                            data-severity="{{ observation.severity.value }}" data-type="{{ observation.type.value }}">
                             <td class="report-table-compact font-mono font-semibold text-center">
                                 {{ observation.register_number or "-" }}
                             </td>
@@ -196,12 +225,6 @@ Descargar IG
 {% endblock %} {% block js %}
 <script>
     document.addEventListener("DOMContentLoaded", function () {
-        /*
-        const downloadLink = document.querySelector("button[type='submit']");
-        if (downloadLink) {
-          downloadLink.click();
-        }
-        */
         const buttons = document.querySelectorAll("button[data-tab]");
         const sections = document.querySelectorAll("div[data-tab]");
 
@@ -225,6 +248,98 @@ Descargar IG
         if (buttons.length > 0) {
             buttons[0].click();
         }
+
+
+        const severityFilter = document.getElementById("filter-severity");
+        const typeFilter = document.getElementById("filter-type");
+
+        const observationRows = document.querySelectorAll(".observation-row");
+
+        function applyFilters() {
+            const selectedSeverity = severityFilter.value;
+            const selectedType = typeFilter.value;
+
+            let firstAvailableTab = null;
+            let activeSectionHasResults = false;
+            let totalVisibleRows = 0;
+
+            sections.forEach((section) => {
+                const rows = section.querySelectorAll(".observation-row");
+
+                let visibleRows = 0;
+
+                rows.forEach((row) => {
+                    const rowSeverity = row.dataset.severity;
+                    const rowType = row.dataset.type;
+
+                    const matchesSeverity =
+                        !selectedSeverity || rowSeverity === selectedSeverity;
+
+                    const matchesType =
+                        !selectedType || rowType === selectedType;
+
+                    const visible = matchesSeverity && matchesType;
+
+                    row.hidden = !visible;
+
+                    if (visible) {
+                        visibleRows++;
+                        totalVisibleRows++;
+                    }
+                });
+
+                const tabButton = document.querySelector(
+                    `button[data-tab="${section.dataset.tab}"]`
+                );
+
+                const tabItem = tabButton?.closest(".tab-item");
+
+                if (!tabItem) {
+                    return;
+                }
+
+                const hasResults = visibleRows > 0;
+
+                // Ocultamos la pestaña si no tiene resultados
+                tabItem.hidden = !hasResults;
+
+                // Ocultamos también el panel
+                section.hidden = !hasResults;
+
+                if (hasResults) {
+                    // Guardamos la primera pestaña disponible
+                    if (!firstAvailableTab) {
+                        firstAvailableTab = tabButton;
+                    }
+
+                    // Verificamos si era la sección activa
+                    if (section.dataset.active === "true") {
+                        activeSectionHasResults = true;
+                    }
+                }
+            });
+
+            /*
+             * Si la sección activa ya no tiene resultados,
+             * seleccionamos la primera hoja que sí tenga resultados.
+             */
+            if (!activeSectionHasResults && firstAvailableTab) {
+                firstAvailableTab.click();
+            }
+
+            /*
+             * Si ninguna hoja tiene resultados,
+             * dejamos todos los paneles ocultos.
+             */
+            if (totalVisibleRows === 0) {
+                sections.forEach((section) => {
+                    section.hidden = true;
+                });
+            }
+        }
+
+        severityFilter.addEventListener("change", applyFilters);
+        typeFilter.addEventListener("change", applyFilters);
     });
 </script>
 {% endblock %}

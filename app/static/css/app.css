@@ -18,6 +18,42 @@
     --color-tabs-light: #f9c6d0;
 }
 
+select {
+    width: 100%;
+    min-height: 2.5rem;
+    padding: 0.5rem 2.5rem 0.5rem 0.75rem;
+
+    border: 1px solid #cbd5e1;
+    border-radius: 0.5rem;
+
+    background-color: #ffffff;
+    color: #334155;
+
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+
+    cursor: pointer;
+
+    transition:
+        border-color 150ms ease,
+        box-shadow 150ms ease;
+}
+
+select:hover {
+    border-color: #94a3b8;
+}
+
+select:focus {
+    outline: none;
+    border-color: #16a34a;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.12);
+}
+
+select:disabled {
+    background-color: #f8fafc;
+    color: #94a3b8;
+    cursor: not-allowed;
+}
 
 @layer components {
     .btn {

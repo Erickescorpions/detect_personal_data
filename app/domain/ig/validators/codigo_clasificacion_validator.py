@@ -95,16 +95,22 @@ class CodigoClasificacionValidator:
             or codigo_clasificacion.anio_apertura == ""
             or codigo_clasificacion.secuencia == None
         ):
+            # TODO: revisar este caso
             if codigo_clasificacion.anio_apertura != str(fecha_apertura.year):
                 return self.no_valid(
-                    f"El año de apertura del código de clasificación ({codigo_clasificacion.anio_apertura}) no coincide con el año de apertura del expediente ({fecha_apertura.year}).",
+                    f"Codigo de clasificacion invalido:",
                     context,
+                    [f"Código de clasificación: {codigo}"],
                 )
 
         if codigo_clasificacion.anio_apertura != str(fecha_apertura.year):
             return self.no_valid(
                 f"El año de apertura del código de clasificación ({codigo_clasificacion.anio_apertura}) no coincide con el año de apertura del expediente ({fecha_apertura.year}).",
                 context,
+                [
+                    f"Código de clasificación: {codigo}",
+                    f"Fecha de apertura registrada: {fecha_apertura.strftime('%d/%m/%Y')}",
+                ],
             )
 
         if codigo_clasificacion.area_universitaria != codigo_area:

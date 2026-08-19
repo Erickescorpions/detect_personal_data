@@ -133,11 +133,11 @@ select:disabled {
     }
 
     .severity-media {
-        @apply bg-amber-50;
+        @apply bg-orange-50;
     }
 
     .severity-baja {
-        @apply bg-green-50;
+        @apply bg-amber-50;
     }
 
     .badge {
@@ -149,11 +149,11 @@ select:disabled {
     }
 
     .badge-media {
-        @apply bg-amber-500 text-white;
+        @apply bg-orange-500 text-white;
     }
 
     .badge-baja {
-        @apply bg-green-600 text-white;
+        @apply bg-amber-500 text-white;
     }
 
     .badge-info {

@@ -221,6 +221,90 @@ Descargar IG
     {% else %}
     <h3>No se detectaron observaciones en el archivo analizado.</h3>
     {% endif %}
+
+    <aside class="fixed left-0 top-1/2 z-50
+       -translate-x-full -translate-y-1/2
+       transition-transform duration-300 ease-out
+       hover:translate-x-0">
+
+        <!-- Pestaña -->
+        <div class="absolute left-full top-1/2 -translate-y-1/2
+           flex cursor-pointer items-center
+           rounded-r-lg border border-l-0 border-slate-200
+           bg-green-700 px-2.5 py-4
+           text-xs font-bold tracking-wider text-white
+           shadow-md
+           [writing-mode:vertical-rl]">
+
+            LEYENDA
+
+        </div>
+
+        <!-- Panel -->
+        <div class="w-80 overflow-hidden rounded-r-2xl
+           border border-l-0 border-slate-200
+           bg-white shadow-xl">
+
+            <!-- Header -->
+            <div class="px-5 py-4">
+
+                <h2 class="text-base font-bold text-slate-800">
+                    Leyenda
+                </h2>
+
+                <p class="mt-1 text-xs leading-relaxed text-slate-500">
+                    Consulta el significado de los niveles de severidad
+                    utilizados en las observaciones.
+                </p>
+
+            </div>
+
+            <!-- Severidades -->
+            <div class="space-y-5 p-5">
+
+                <!-- Alta -->
+                <div>
+                    <span class="badge badge-alta">
+                        Severidad alta
+                    </span>
+
+                    <p class="mt-2 text-sm leading-relaxed text-slate-600">
+                        Se detectó una observación que debe atenderse
+                        antes de publicar el instrumento en las
+                        plataformas de transparencia.
+                    </p>
+                </div>
+
+                <!-- Media -->
+                <div>
+                    <span class="badge badge-media">
+                        Severidad media
+                    </span>
+
+                    <p class="mt-2 text-sm leading-relaxed text-slate-600">
+                        Se detectó una observación que requiere revisión
+                        y criterio del usuario. No necesariamente impide
+                        la publicación.
+                    </p>
+                </div>
+
+                <!-- Baja -->
+                <div>
+                    <span class="badge badge-baja">
+                        Severidad baja
+                    </span>
+
+                    <p class="mt-2 text-sm leading-relaxed text-slate-600">
+                        Se detectó una observación de forma o presentación.
+                        Se recomienda corregirla, aunque no impide
+                        la publicación.
+                    </p>
+                </div>
+
+            </div>
+        </div>
+
+    </aside>
 </div>
 {% endblock %} {% block js %}
 <script>

@@ -48,3 +48,10 @@ IDENTIFICATION_NUMBER_DETECTION = (
 )
 
 #
+INVALID_IG_FORMAT = (
+    "El archivo no contiene ninguna hoja válida con formato del Inventario General. "
+    "Verifique que el archivo cumpla con el formato requerido."
+)
+
+REQUIRED_VALUE_MISSING = 'No se encontró el valor para "{label}".'
+INVALID_IG_FILE_TYPE = 'El valor para "Tipo de archivo" es inválido.'

@@ -77,6 +77,8 @@ class CodigoClasificacionValidator:
                 [f"Fecha de apertura inválida: {fecha_apertura}"],
             )
 
+        codigo = codigo.replace(" ", "")
+
         try:
             codigo_clasificacion = self.parser.parse(codigo)
         except ValueError as e:

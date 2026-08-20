@@ -1,4 +1,3 @@
-from re import S
 from app.domain.ig.extractors.ig_footer_extractor import IGFooterExtractor
 from app.domain.ig.models.sheet_analysis_result import SheetAnalysisResult
 from app.domain.ig.parsing.codigo_clasificacion_parser import CodigoClasificacionParser
@@ -25,7 +24,6 @@ from app.infrastructure.excel.add_comment_to_excel import add_comment_to_excel
 from app.infrastructure.excel.excel_reader import ExcelReader
 from app.infrastructure.persistence.models.area_model import AreaModel
 from app.infrastructure.persistence.report_serializer import ReportSerializer
-from app.shared.excel_utils import build_cell_reference
 from dataclasses import asdict
 from openpyxl.cell.cell import MergedCell
 from openpyxl.styles import PatternFill

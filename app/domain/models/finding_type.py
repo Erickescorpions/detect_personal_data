@@ -7,7 +7,7 @@ class FindingType(StrEnum):
     NO_IDENTIFICADO = "No identificado"
 
     # Metadatos
-    IDENTIFICION_IG = "Identificación de IG"
+    IDENTIFICACION_IG = "Identificación de IG"
     # Encabezados
     ENCABEZADO_IG = "Encabezado de IG"
 

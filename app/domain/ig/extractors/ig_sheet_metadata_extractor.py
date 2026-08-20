@@ -5,6 +5,7 @@ from app.domain.ig.models.sheet_metadata import SheetMetadata
 from app.domain.models.finding_type import FindingType
 from app.domain.models.severity import Severity
 from app.domain.models.validation_report import Observation
+from app.messages import messages
 from app.shared.string_utils import normalize
 
 
@@ -243,7 +244,7 @@ class IGSheetMetadataExtractor:
         if not value:
             observations.append(
                 self._build_observation(
-                    f'No se encontró el valor para "{label}".',
+                    messages.REQUIRED_VALUE_MISSING.format(label=label),
                     values.get(key),
                     severity,
                 )
@@ -262,7 +263,7 @@ class IGSheetMetadataExtractor:
         if not value:
             observations.append(
                 self._build_observation(
-                    'No se encontró el valor para "Tipo de archivo".',
+                    messages.REQUIRED_VALUE_MISSING.format(label="Tipo de archivo"),
                     values.get("file_type"),
                     Severity.LOW,
                 )
@@ -275,7 +276,7 @@ class IGSheetMetadataExtractor:
         if value not in self.VALID_FILE_TYPES:
             observations.append(
                 self._build_observation(
-                    'El valor para "Tipo de archivo" es inválido.',
+                    messages.INVALID_IG_FILE_TYPE,
                     values.get("file_type"),
                     Severity.LOW,
                 )
@@ -294,7 +295,7 @@ class IGSheetMetadataExtractor:
         if value is None:
             observations.append(
                 self._build_observation(
-                    'No se encontró el valor para "Fecha de entrega".',
+                    messages.REQUIRED_VALUE_MISSING.format(label="Fecha de entrega"),
                     values.get("delivery_date"),
                     Severity.MEDIUM,
                 )
@@ -319,18 +320,20 @@ class IGSheetMetadataExtractor:
     @staticmethod
     def _build_observation(
         message,
-        value,
+        field,
         severity,
     ) -> Observation:
 
-        value = value or {}
+        field = field or {}
+        value = field.get("value", "")
+        matches = [str(value)] if value else []
 
         return Observation(
             message=message,
             type=FindingType.IDENTIFICACION_IG,
-            matches=[str(value.get("value", ""))],
+            matches=matches,
             severity=severity,
-            row=value.get("row", 0),
-            col=value.get("column", 0),
+            row=field.get("row", 0),
+            col=field.get("column", 0),
             register_number=None,
         )

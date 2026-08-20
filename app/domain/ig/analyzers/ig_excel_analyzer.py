@@ -10,6 +10,7 @@ from app.domain.ig.models.ig_format import IGFormat
 from app.domain.ig.models.sheet_analysis_result import SheetAnalysisResult
 from app.domain.ig.models.workbook_analysis_result import WorkbookAnalysisResult
 
+from app.messages import messages
 from app.shared.string_utils import get_most_common
 
 from app.domain.ig.extractors.ig_sheet_metadata_extractor import (
@@ -29,9 +30,7 @@ class IGExcelAnalyzer:
         sheets_analysis = self._analyze_sheets(file)
 
         if not sheets_analysis:
-            raise InvalidFormat(
-                "El archivo no contiene ninguna hoja válida con formato del Inventario General"
-            )
+            raise InvalidFormat(messages.INVALID_IG_FORMAT)
 
         university_area_name = get_most_common(
             [result.metadata.university_area for result in sheets_analysis.values()]

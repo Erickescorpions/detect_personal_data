@@ -13,6 +13,13 @@ from app.domain.detectors.shared.physical_location_reference_detector import (
 from app.domain.detectors.shared.inventory_keyword_detectors import (
     InventoryKeywordDetector,
 )
+from app.messages.messages import (
+    CLOUD_OR_PATHS_DETECTION,
+    COMPUTER_NAMES_DETECTION,
+    IDENTIFICATION_NUMBER_DETECTION,
+    INSTITUTIONAL_SYSTEMS_DETECTION,
+    PHYSICAL_LOCATION_REFERENCE_DETECTION,
+)
 
 
 class SpecificLocationDetector:
@@ -35,7 +42,7 @@ class SpecificLocationDetector:
                     type=FindingType.INFORMACION_RESERVADA,
                     severity=Severity.MEDIUM,
                     matches=computer_names,
-                    message="Se detectaron posibles nombres o marcas de equipos de cómputo",
+                    message=COMPUTER_NAMES_DETECTION,
                 )
             )
 
@@ -47,7 +54,7 @@ class SpecificLocationDetector:
                     type=FindingType.INFORMACION_RESERVADA,
                     severity=Severity.HIGH,
                     matches=cloud_or_paths,
-                    message="Se detectaron posibles rutas de acceso o servicios de almacenamiento",
+                    message=CLOUD_OR_PATHS_DETECTION,
                 )
             )
 
@@ -59,7 +66,7 @@ class SpecificLocationDetector:
                     type=FindingType.INFORMACION_RESERVADA,
                     severity=Severity.MEDIUM,
                     matches=institutional_systems,
-                    message="Se detectaron posibles nombres de sistemas institucionales",
+                    message=INSTITUTIONAL_SYSTEMS_DETECTION,
                 )
             )
 
@@ -77,7 +84,7 @@ class SpecificLocationDetector:
                     type=FindingType.INFORMACION_RESERVADA,
                     severity=Severity.HIGH,
                     matches=physical_matches,
-                    message="Se detectó una posible descripción que indica el lugar exacto donde se resguarda la documentación",
+                    message=PHYSICAL_LOCATION_REFERENCE_DETECTION,
                 )
             )
 
@@ -100,7 +107,7 @@ class SpecificLocationDetector:
                 type=FindingType.INFORMACION_RESERVADA,
                 severity=Severity.HIGH,
                 matches=matches,
-                message="Se detectaron posibles números de inventario, serie o identificación",
+                message=IDENTIFICATION_NUMBER_DETECTION,
             )
         )
 

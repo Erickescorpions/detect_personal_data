@@ -38,7 +38,6 @@ logger = logging.getLogger(__name__)
 def check_sheet_format(sheet_analysis, sheet_report: SheetReport):
     if not sheet_analysis.metadata.is_valid:
         for observation in sheet_analysis.metadata.observations:
-            cell_ref = build_cell_reference(observation.row, observation.col, 0)
             sheet_report.add(observation)
 
     if not sheet_analysis.headers.is_valid:

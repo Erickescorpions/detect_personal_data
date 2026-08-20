@@ -2,6 +2,14 @@ from app.domain.ig.models.ig_parsing import SupportMatch
 from app.domain.models.detection_result import DetectionResult
 from app.domain.models.finding_type import FindingType
 from app.domain.models.severity import Severity
+from app.messages.messages import (
+    MISSING_DOCUMENTATION_SIZE,
+    MISSING_DOCUMENTATION_SIZE_DIGITAL,
+    MISSING_DOCUMENTATION_SIZE_FISICO,
+    MISSING_SUPPORT_TYPE,
+    MISSING_SUPPORT_TYPE_DIGITAL,
+    MISSING_SUPPORT_TYPE_FISICO,
+)
 from app.shared.date_utils import has_valid_date
 from app.shared.string_utils import normalize
 from datetime import datetime
@@ -111,9 +119,7 @@ def indicate_type_support(value: str, supports: list[SupportMatch]) -> list[str]
 
     if not supports:
         if not has_digital and not has_fisico and not has_hibrido:
-            missing.append(
-                "No se identificó el tipo de soporte. Debe indicarse el tipo soporte en el que se resguarda el expediente (por ejemplo: SOPORTE FÍSICO, SOPORTE DIGITAL o SOPORTE HÍBRIDO)."
-            )
+            missing.append(MISSING_SUPPORT_TYPE)
 
     unique_supports = unique_supports_by_category(supports)
 
@@ -122,19 +128,17 @@ def indicate_type_support(value: str, supports: list[SupportMatch]) -> list[str]
         if support.category == "DIGITAL":
             if not (has_digital or has_hibrido):
                 missing.append(
-                    f"De acuerdo con el tipo de soporte especificado en la columna 'UBICACIÓN' ({support.canonical}), es necesario indicar: SOPORTE DIGITAL."
+                    MISSING_SUPPORT_TYPE_DIGITAL.format(support=support.canonical)
                 )
 
         elif support.category == "FISICO":
             if not (has_fisico or has_hibrido):
                 missing.append(
-                    f"De acuerdo con el tipo de soporte especificado en la columna 'UBICACIÓN' ({support.canonical}), es necesario indicar: SOPORTE FISICO."
+                    MISSING_SUPPORT_TYPE_FISICO.format(support=support.canonical)
                 )
 
         else:
-            missing.append(
-                'No se identificó un tipo de soporte válido. Debe indicarse en la columna "UBICACIÓN" el soporte en el que se resguarda el expediente (por ejemplo: SOPORTE FÍSICO, SOPORTE DIGITAL o SOPORTE HÍBRIDO).'
-            )
+            missing.append(MISSING_SUPPORT_TYPE)
 
     return missing
 
@@ -148,31 +152,21 @@ def review_size_record(value: str, supports: list[SupportMatch]) -> list[str]:
 
     if not supports:
         if not DIGITAL_PATTERN.search(value) and not FISICO_PATTERN.search(value):
-            missing.append(
-                "Debe especificarse el tamaño del expediente (en KB o MB para soporte digital, "
-                "o la cantidad de fojas para soporte físico) porque el expediente está concluido."
-            )
+            missing.append(MISSING_DOCUMENTATION_SIZE)
 
     unique_supports = unique_supports_by_category(supports)
 
     for support in unique_supports:
         if support.category == "DIGITAL":
             if not DIGITAL_PATTERN.search(value):
-                missing.append(
-                    "Debe especificarse el tamaño del expediente digital en KB o MB porque el expediente está concluido."
-                )
+                missing.append(MISSING_DOCUMENTATION_SIZE_DIGITAL)
 
         elif support.category == "FISICO":
             if not FISICO_PATTERN.search(value):
-                missing.append(
-                    "Debe especificarse la cantidad de fojas del expediente físico porque el expediente está concluido."
-                )
+                missing.append(MISSING_DOCUMENTATION_SIZE_FISICO)
 
         else:
-            missing.append(
-                "Debe especificarse el tamaño del expediente (en KB o MB para soporte digital, "
-                "o la cantidad de fojas para soporte físico) porque el expediente está concluido."
-            )
+            missing.append(MISSING_DOCUMENTATION_SIZE)
 
     return missing
 

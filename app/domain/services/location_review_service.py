@@ -4,6 +4,7 @@ from app.domain.detectors.location.specific_location_detector import (
 from app.domain.models.detection_result import DetectionResult
 from app.domain.models.finding_type import FindingType
 from app.domain.models.severity import Severity
+from app.messages.messages import MISSING_AREA, MISSING_LOCATION, MISSING_SUPPORTS
 
 
 class LocationReviewService:
@@ -19,10 +20,7 @@ class LocationReviewService:
                     type=FindingType.UBICACION_INCOMPLETA,
                     severity=Severity.HIGH,
                     matches=[],
-                    message=(
-                        "La ubicación está vacía. Registre el <strong>área productora</strong> "
-                        "y el <strong>tipo de mueble o espacio</strong> donde se resguarda la documentación."
-                    ),
+                    message=MISSING_LOCATION,
                 )
             ]
 
@@ -36,12 +34,7 @@ class LocationReviewService:
                     type=FindingType.UBICACION_INCOMPLETA,
                     severity=Severity.MEDIUM,
                     matches=[],
-                    message=(
-                        "No se identificó el área productora. La ubicación debe indicar el "
-                        "<strong>área productora</strong> seguida del <strong>tipo de mueble</strong> "
-                        "(por ejemplo, archivero) o del <strong>tipo de espacio</strong> donde se "
-                        "encuentra la documentación."
-                    ),
+                    message=MISSING_AREA,
                 )
             )
 
@@ -51,11 +44,7 @@ class LocationReviewService:
                     type=FindingType.UBICACION_INCOMPLETA,
                     severity=Severity.HIGH,
                     matches=[],
-                    message=(
-                        "Falta indicar dónde se resguarda la documentación. Agregue el "
-                        "<strong>tipo de mueble</strong> (por ejemplo, archivero) o el "
-                        "<strong>tipo de espacio</strong> donde se encuentra."
-                    ),
+                    message=MISSING_SUPPORTS,
                 )
             )
 

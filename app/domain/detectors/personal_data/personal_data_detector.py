@@ -8,12 +8,17 @@ from app.domain.detectors.shared.rfc_detector import RFCDetector
 from app.domain.models.detection_result import DetectionResult
 from app.domain.models.finding_type import FindingType
 from app.domain.models.severity import Severity
-
 from app.domain.catalogs.persons import (
     COMMON_NAMES,
     COMMON_SURNAMES,
     ACADEMIC_TITLES,
     NAME_CONNECTORS,
+)
+from app.messages.messages import (
+    CURP_DETECTION,
+    EMAIL_DETECTION,
+    RFC_DETECTION,
+    PERSON_NAME_DETECTION,
 )
 
 
@@ -124,8 +129,8 @@ class PersonalDataDetector:
                 DetectionResult(
                     type=FindingType.INFORMACION_CONFIDENCIAL,
                     matches=names,
-                    severity=Severity.LOW,
-                    message="Se detectaron posibles nombres de personas, se recomienda abreviar esta información.",
+                    severity=Severity.MEDIUM,
+                    message=PERSON_NAME_DETECTION,
                 )
             )
         if emails:
@@ -134,7 +139,7 @@ class PersonalDataDetector:
                     type=FindingType.INFORMACION_CONFIDENCIAL,
                     matches=emails,
                     severity=Severity.HIGH,
-                    message="Se detectaron direcciones de correo electrónico, se recomienda eliminar esta información.",
+                    message=EMAIL_DETECTION,
                 )
             )
         if curps:
@@ -142,8 +147,8 @@ class PersonalDataDetector:
                 DetectionResult(
                     type=FindingType.INFORMACION_CONFIDENCIAL,
                     matches=curps,
-                    severity=Severity.HIGH,
-                    message="Se detectaron CURP, se recomienda eliminar esta información.",
+                    severity=Severity.MEDIUM,
+                    message=CURP_DETECTION,
                 )
             )
         if rfcs:
@@ -152,7 +157,7 @@ class PersonalDataDetector:
                     type=FindingType.INFORMACION_CONFIDENCIAL,
                     matches=rfcs,
                     severity=Severity.MEDIUM,
-                    message="Se detectaron RFC, se recomienda eliminar esta información.",
+                    message=RFC_DETECTION,
                 )
             )
 

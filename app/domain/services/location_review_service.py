@@ -12,9 +12,9 @@ class LocationReviewService:
     def __init__(self):
         self.detector = SpecificLocationDetector()
 
-    def review(self, ubication_value, parse_result):
+    def review(self, value):
 
-        if not ubication_value or ubication_value.strip() == "":
+        if not value or value.strip() == "":
             return [
                 DetectionResult(
                     type=FindingType.UBICACION_INCOMPLETA,
@@ -24,31 +24,6 @@ class LocationReviewService:
                 )
             ]
 
-        missing_area = parse_result.area is None
-        missing_supports = not parse_result.supports
-        detections = []
-
-        if missing_area:
-            detections.append(
-                DetectionResult(
-                    type=FindingType.UBICACION_INCOMPLETA,
-                    severity=Severity.MEDIUM,
-                    matches=[],
-                    message=MISSING_AREA,
-                )
-            )
-
-        if missing_supports:
-            detections.append(
-                DetectionResult(
-                    type=FindingType.UBICACION_INCOMPLETA,
-                    severity=Severity.HIGH,
-                    matches=[],
-                    message=MISSING_SUPPORTS,
-                )
-            )
-
-        for token in parse_result.tokens:
-            detections.extend(self.detector.check(token))
+        detections = self.detector.check(value)
 
         return detections

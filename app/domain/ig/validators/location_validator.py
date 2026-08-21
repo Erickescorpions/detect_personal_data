@@ -41,7 +41,10 @@ class LocationValidator:
 
         # obtiene area, soportes y tokens de la ubicacion
         parse_result = self.parser.parse(ubication_value, area_names)
-        detections = self.location_review.review(ubication_value, parse_result)
+
+        detections = []
+        for token in parse_result.tokens:
+            detections.extend(self.location_review.review(token))
 
         #  TODO: revisar ubicacion en otras celdas
         for detection in detections:
@@ -55,6 +58,24 @@ class LocationValidator:
                     row=row_idx,
                     col=column_idx,
                     column_name=IGHeader.UBICACION.value,
+                    register_number=context.get(IGHeader.REGISTRO),
+                )
+            )
+
+        observation_value = context.get_text(IGHeader.OBSERVACIONES)
+
+        observation_col_detections = self.location_review.review(observation_value)
+
+        for detection in observation_col_detections:
+            observations.append(
+                Observation(
+                    message=detection.message,
+                    type=detection.type,
+                    matches=detection.matches,
+                    severity=detection.severity,
+                    row=row_idx,
+                    col=context.get_col(IGHeader.OBSERVACIONES),
+                    column_name=IGHeader.OBSERVACIONES.value,
                     register_number=context.get(IGHeader.REGISTRO),
                 )
             )

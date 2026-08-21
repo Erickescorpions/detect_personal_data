@@ -174,7 +174,6 @@ LOCATION_UNITS = [
     "AZOTEA",
     "TORRE",
     "MODULO",
-    "SECCION",
     "VENTANILLA",
 ]
 
@@ -203,7 +202,6 @@ INVENTORY_KEYWORDS = [
     "IDENTIFICADOR",
     "ETIQUETA",
     "ID",
-    "ACTIVO",
     "PATRIMONIO",
     "NUMERO DE SERIE",
     "NO SERIE",

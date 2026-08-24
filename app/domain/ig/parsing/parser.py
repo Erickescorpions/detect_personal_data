@@ -1,4 +1,8 @@
 import re
+
+from app.domain.models.detection_result import DetectionResult
+from app.domain.models.finding_type import FindingType
+from app.domain.models.severity import Severity
 from .tokens import SEPARATORS, VALID_SUPPORTS_KEYWORDS, SupportCatalog
 import re
 import difflib
@@ -30,29 +34,59 @@ class Parser:
         tokens = self._tokenize(protected_text)
         tokens = self._restore_patterns(tokens, replacements)
         idx_area_found, area, pos = self._detect_area_in_tokens(tokens, catalog_areas)
-        errors = self._validate(area, idx_area_found, pos)
         self._remove_area_from_tokens(tokens, area, idx_area_found)
         supports, fragments = self._extract_supports(tokens)
+        detections = self._validate(area, idx_area_found, pos, supports)
 
         return ParseResult(
             area=area,
             supports=supports,
-            errors=errors,
+            detections=detections,
             tokens=tokens,
         )
 
-    def _validate(self, area, idx_area_found, pos):
+    def _validate(self, area, idx_area_found, pos, supports):
+        detections = []
+
         if not area:
-            return []
+            detections.append(
+                DetectionResult(
+                    message=(
+                        "No fue posible identificar el área productora en la ubicación. "
+                        "Verifica que esté indicada correctamente."
+                    ),
+                    type=FindingType.UBICACION_INCOMPLETA,
+                    matches=[],
+                    severity=Severity.HIGH,
+                )
+            )
 
-        errors = []
+        if not supports:
+            detections.append(
+                DetectionResult(
+                    message=(
+                        "No fue posible identificar el soporte donde se resguarda la documentación. "
+                        "Verifica que esté indicado correctamente."
+                    ),
+                    type=FindingType.UBICACION_INCOMPLETA,
+                    matches=[],
+                    severity=Severity.HIGH,
+                )
+            )
 
-        if pos > 0:
-            errors.append("El área productora debe aparecer al inicio del texto")
-        if idx_area_found > 0:
-            errors.append("El área productora debe aparecer antes que los soportes")
+        if idx_area_found > 0 or pos > 0:
+            detections.append(
+                DetectionResult(
+                    message=(
+                        "El área productora no aparece al inicio de la ubicación."
+                    ),
+                    type=FindingType.FORMATO,
+                    matches=[],
+                    severity=Severity.LOW,
+                )
+            )
 
-        return errors
+        return detections
 
     def _remove_area_from_tokens(self, tokens, area, idx_area_found):
         if not area or idx_area_found == -1:

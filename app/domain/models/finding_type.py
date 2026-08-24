@@ -19,6 +19,7 @@ class FindingType(StrEnum):
     # UBICACION
     INFORMACION_RESERVADA = "Información reservada"
     UBICACION_INCOMPLETA = "Ubicación incompleta"
+    FORMATO = "Formato"
 
     # DATOS PERSONALES
     INFORMACION_CONFIDENCIAL = "Información confidencial"

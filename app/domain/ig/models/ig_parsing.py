@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from typing import List
 
+from app.domain.models.detection_result import DetectionResult
+
 
 @dataclass
 class SupportMatch:
@@ -14,4 +16,4 @@ class ParseResult:
     area: str | None
     supports: List[SupportMatch]
     tokens: List[str]
-    errors: List[str]
+    detections: List[DetectionResult]

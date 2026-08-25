@@ -1,10 +1,8 @@
 from openpyxl.worksheet.worksheet import Worksheet
 from app.domain.ig.models.ig_header_validation_result import HeaderAnalyzerResult
 from app.domain.ig.models.ig_format import IGFormat
-from app.domain.models.detection_result import DetectionResult
 from app.domain.models.finding_type import FindingType
 from app.domain.models.severity import Severity
-from app.domain.models.validation_issue import ValidationIssue
 from app.domain.models.validation_report import Observation
 from app.shared.string_utils import normalize
 
@@ -25,7 +23,6 @@ class IGHeaderAnalyzer:
                     Observation(
                         message=f'No se encontró la fila de encabezados requerida en la hoja "{sheet.title}".',
                         type=FindingType.ENCABEZADO_IG,
-                        matches=[sheet.title],
                         severity=Severity.HIGH,
                     )
                 ],

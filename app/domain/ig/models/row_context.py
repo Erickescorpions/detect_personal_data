@@ -10,7 +10,6 @@ class RowContext:
     row: tuple
     row_idx: int
     cols_to_process: dict
-    cells: dict
 
     def get(self, header: IGHeader):
 

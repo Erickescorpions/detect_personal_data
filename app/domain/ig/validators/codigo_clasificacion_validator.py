@@ -194,5 +194,7 @@ class CodigoClasificacionValidator:
                 severity=Severity.MEDIUM,
                 column_name=IGHeader.CLASIFICACION.value,
                 register_number=context.get(IGHeader.REGISTRO),
+                col=context.get_col(IGHeader.CLASIFICACION),
+                row=context.row_idx,
             )
         ]

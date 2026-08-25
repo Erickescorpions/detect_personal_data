@@ -3,7 +3,6 @@ from app.domain.ig.models.sheet_analysis_result import SheetAnalysisResult
 from app.domain.ig.parsing.codigo_clasificacion_parser import CodigoClasificacionParser
 from app.domain.ig.services.apply_issues import apply_issues
 from app.domain.ig.utils.row_utils import (
-    build_row_cells,
     is_empty_row,
     is_year_separator,
 )
@@ -136,7 +135,8 @@ def process_sheet(
 
     location_validator, personal_data_validator, observation_validator = validators
 
-    check_sheet_format(sheet_analysis, sheet_report)
+    apply_issues(sheet_report, 0, sheet_analysis.metadata.observations)
+    apply_issues(sheet_report, 0, sheet_analysis.headers.observations)
 
     if not sheet_analysis.headers.is_valid:
         save_analysis_sheet(sheet_name, asdict(sheet_report), sheet_index, job_id, None)
@@ -148,7 +148,6 @@ def process_sheet(
 
     sheet = excel_instance.get_sheet_by_name(sheet_name)
 
-    changes = []
     headers = sheet_analysis.headers
     data_row_start = headers.data_row_start
     data_row_end, footer_row = find_data_limit(
@@ -156,7 +155,7 @@ def process_sheet(
     )
 
     footer = IGFooterExtractor().extract(sheet, footer_row)
-    check_footer_format(footer, sheet_report)
+    apply_issues(sheet_report, 0, footer.observations)
 
     rows = excel_reader.read_sheet(sheet, data_row_start, data_row_end)
 
@@ -168,8 +167,6 @@ def process_sheet(
         if is_empty_row(row, cols_to_process) or is_year_separator(row):
             continue
 
-        cells = build_row_cells(row, cols_to_process)
-
         # TODO: validar los tipos de datos en las columnas a revisar
 
         # extraemos los valores de las columnas a revisar
@@ -177,7 +174,6 @@ def process_sheet(
             row=row,
             row_idx=row_idx,
             cols_to_process=cols_to_process,
-            cells=cells,
         )
 
         try:
@@ -186,8 +182,9 @@ def process_sheet(
                     context, sheet_analysis.metadata.university_area_code
                 )
 
-                apply_observation_of_codigo_clasificacion(
+                apply_issues(
                     sheet_report,
+                    data_row_start,
                     observations,
                 )
 
@@ -197,17 +194,17 @@ def process_sheet(
                     catalog_areas.get_area_names(),
                 )
 
-                apply_issues(observations, cells, sheet_report, data_row_start)
+                apply_issues(sheet_report, data_row_start, observations)
 
             observations = personal_data_validator.validate(context)
-            apply_issues(observations, cells, sheet_report, data_row_start)
+            apply_issues(sheet_report, data_row_start, observations)
 
             if is_valid_row_or_just_and_extension(context):
                 observations = observation_validator.validate(
                     context, parse_result.supports
                 )
 
-                apply_issues(observations, cells, sheet_report, data_row_start)
+                apply_issues(sheet_report, data_row_start, observations)
 
         except Exception:
             excel_row = row_idx + data_row_start
@@ -217,17 +214,6 @@ def process_sheet(
             )
 
             raise
-
-        # agregamos los comentarios inmediatamente
-        for _, col_index in cols_to_process.items():
-            if not cells[col_index].is_valid:
-                changes.append(
-                    (
-                        row_idx + data_row_start,
-                        col_index + 1,
-                        cells[col_index].suggestion_message,
-                    )
-                )
 
     # -------------------------------------------------------------------
     # -------------  GUARDADO DE REPORTE Y CAMBIOS EN EXCEL -------------
@@ -246,12 +232,36 @@ def process_sheet(
             area_producer.id,
         )
 
-    for row_excel, col_excel, message in changes:
-        cell = book.cell(row=row_excel, column=col_excel)
+    observations_by_cell = {}
+
+    for observation in sheet_report.observations:
+        key = (observation.row, observation.col)
+        observations_by_cell.setdefault(key, []).append(observation)
+
+    for (row, col), observations in observations_by_cell.items():
+        if row == 0 or col == 0:
+            continue
+
+        cell = book.cell(row=row, column=col + 1)
 
         if isinstance(cell, MergedCell):
             continue
 
-        if message:
-            cell.fill = relleno_amarillo
-            add_comment_to_excel(cell, message)
+        messages = []
+
+        for observation in observations:
+            if not observation.message:
+                continue
+
+            msg = observation.message
+
+            if observation.matches:
+                msg = f'{msg}\n- {"\n- ".join(observation.matches)}'
+
+            messages.append(msg)
+
+        if not messages:
+            continue
+
+        cell.fill = relleno_amarillo
+        add_comment_to_excel(cell, "\n\n".join(messages))

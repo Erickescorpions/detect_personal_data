@@ -55,6 +55,14 @@ select:disabled {
     cursor: not-allowed;
 }
 
+.report-page-restoring {
+    visibility: hidden;
+}
+
+.report-page-ready {
+    visibility: visible;
+}
+
 @layer components {
     .btn {
         @apply inline-flex items-center justify-center rounded-xl px-8 py-3 font-semibold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:scale-100 disabled:hover:shadow-none;

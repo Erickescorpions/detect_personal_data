@@ -11,10 +11,10 @@ from app.domain.models.validation_report import (
 
 class ReportSerializer:
     @staticmethod
-    def serialize(report: SheetReport) -> dict:
-        """
-        Se serializa el reporte por hoja en esta version.
-        """
+    def serialize(report: SheetReport | None) -> dict | None:
+        if report is None or report.is_empty:
+            return None
+
         return asdict(report)
 
     def deserialize(data: dict) -> Report:
@@ -47,3 +47,29 @@ class ReportSerializer:
             report.sheet_reports.append(sheet_report)
 
         return report
+
+    def deserialize_sheet(data: dict) -> SheetReport:
+        sheet_report = SheetReport(
+            sheet_name=data["sheet_name"],
+            summary=ReportSummary(
+                total_errors=data["summary"]["total_errors"],
+                total_low=data["summary"]["total_low"],
+                total_medium=data["summary"]["total_medium"],
+                total_high=data["summary"]["total_high"],
+            ),
+        )
+
+        for observation_data in data["observations"]:
+            observation = Observation(
+                message=observation_data["message"],
+                type=FindingType(observation_data["type"]),
+                matches=observation_data["matches"],
+                severity=Severity(observation_data["severity"]),
+                row=observation_data.get("row"),
+                col=observation_data.get("col"),
+                register_number=observation_data.get("register_number"),
+                column_name=observation_data.get("column_name"),
+            )
+            sheet_report.observations.append(observation)
+
+        return sheet_report

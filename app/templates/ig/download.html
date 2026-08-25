@@ -44,17 +44,17 @@ Descargar IG
 
     </div>
 
-    {% if report %}
     <div class="space-y-6">
         <h2>Reporte</h2>
 
         <div class="tabs">
             <ul class="tabs-list">
-                {% for sheet_report in report.sheet_reports %}
+                {% for sheet in sheets %}
                 <li class="tab-item">
-                    <button data-tab="{{ sheet_report.sheet_name }}-data" data-active="false" class="tab-button">
-                        Hoja: {{ sheet_report.sheet_name }}
-                    </button>
+                    <a href="{{ url_for('main.reporte', job_id=job_id, id=sheet.id) }}" class="btn tab-button"
+                        data-active="{{ 'true' if sheet.id == selected_sheet_id else 'false' }}">
+                        Hoja: {{ sheet.sheet_name }}
+                    </a>
                 </li>
                 {% endfor %}
             </ul>
@@ -88,8 +88,7 @@ Descargar IG
             </div>
         </div>
 
-        {% for sheet_report in report.sheet_reports %}
-        <div class="tab-panel report-sheet mt-8" data-tab="{{ sheet_report.sheet_name }}-data" data-active="false">
+        <div class="tab-panel report-sheet mt-8" data-active="true">
             <div>
                 <h3 class="text-2xl font-semibold text-slate-800">
                     {{ sheet_report.sheet_name }}
@@ -216,11 +215,7 @@ Descargar IG
             </div>
 
         </div>
-        {% endfor %}
     </div>
-    {% else %}
-    <h3>No se detectaron observaciones en el archivo analizado.</h3>
-    {% endif %}
 
     <aside class="fixed left-0 top-1/2 z-50
        -translate-x-full -translate-y-1/2
@@ -306,124 +301,200 @@ Descargar IG
 
     </aside>
 </div>
-{% endblock %} {% block js %}
+{% endblock %}
+
+{% block js %}
 <script>
     document.addEventListener("DOMContentLoaded", function () {
-        const buttons = document.querySelectorAll("button[data-tab]");
-        const sections = document.querySelectorAll("div[data-tab]");
-
-        document.addEventListener("click", (event) => {
-            if (event.target.matches("button[data-tab]")) {
-                dataTabFunction(event);
-            }
-        });
-
-        const dataTabFunction = (event) => {
-            buttons.forEach((button) => button.setAttribute("data-active", "false"));
-            sections.forEach((section) => section.setAttribute("data-active", "false"));
-
-            event.target.setAttribute("data-active", "true");
-            const similarAttribute = event.target.getAttribute("data-tab");
-            const sectionToActivate = document.querySelector(`div[data-tab="${similarAttribute}"]`);
-            sectionToActivate.setAttribute("data-active", "true");
-        };
-
-        // mostramos la primer hoja
-        if (buttons.length > 0) {
-            buttons[0].click();
-        }
-
 
         const severityFilter = document.getElementById("filter-severity");
         const typeFilter = document.getElementById("filter-type");
 
-        const observationRows = document.querySelectorAll(".observation-row");
+        const observationRows =
+            document.querySelectorAll(".observation-row");
+
+        const tabLinks =
+            document.querySelectorAll(".tab-button");
+
+        const tabsContainer =
+            document.querySelector(".tabs");
+
+        function getFiltersFromUrl() {
+            const params = new URLSearchParams(window.location.search);
+
+            return {
+                severity: params.get("severity") || "",
+                type: params.get("type") || ""
+            };
+        }
+
+        function saveFiltersToUrl() {
+            const params = new URLSearchParams(window.location.search);
+
+            const severity = severityFilter.value;
+            const type = typeFilter.value;
+
+            if (severity) {
+                params.set("severity", severity);
+            } else {
+                params.delete("severity");
+            }
+
+            if (type) {
+                params.set("type", type);
+            } else {
+                params.delete("type");
+            }
+
+            const queryString = params.toString();
+
+            const newUrl =
+                window.location.pathname +
+                (queryString ? `?${queryString}` : "");
+
+            window.history.replaceState({}, "", newUrl);
+        }
 
         function applyFilters() {
+
             const selectedSeverity = severityFilter.value;
             const selectedType = typeFilter.value;
 
-            let firstAvailableTab = null;
-            let activeSectionHasResults = false;
-            let totalVisibleRows = 0;
+            observationRows.forEach((row) => {
 
-            sections.forEach((section) => {
-                const rows = section.querySelectorAll(".observation-row");
+                const rowSeverity = row.dataset.severity;
+                const rowType = row.dataset.type;
 
-                let visibleRows = 0;
+                const matchesSeverity =
+                    !selectedSeverity ||
+                    rowSeverity === selectedSeverity;
 
-                rows.forEach((row) => {
-                    const rowSeverity = row.dataset.severity;
-                    const rowType = row.dataset.type;
+                const matchesType =
+                    !selectedType ||
+                    rowType === selectedType;
 
-                    const matchesSeverity =
-                        !selectedSeverity || rowSeverity === selectedSeverity;
-
-                    const matchesType =
-                        !selectedType || rowType === selectedType;
-
-                    const visible = matchesSeverity && matchesType;
-
-                    row.hidden = !visible;
-
-                    if (visible) {
-                        visibleRows++;
-                        totalVisibleRows++;
-                    }
-                });
-
-                const tabButton = document.querySelector(
-                    `button[data-tab="${section.dataset.tab}"]`
-                );
-
-                const tabItem = tabButton?.closest(".tab-item");
-
-                if (!tabItem) {
-                    return;
-                }
-
-                const hasResults = visibleRows > 0;
-
-                // Ocultamos la pestaña si no tiene resultados
-                tabItem.hidden = !hasResults;
-
-                // Ocultamos también el panel
-                section.hidden = !hasResults;
-
-                if (hasResults) {
-                    // Guardamos la primera pestaña disponible
-                    if (!firstAvailableTab) {
-                        firstAvailableTab = tabButton;
-                    }
-
-                    // Verificamos si era la sección activa
-                    if (section.dataset.active === "true") {
-                        activeSectionHasResults = true;
-                    }
-                }
+                row.hidden =
+                    !(matchesSeverity && matchesType);
             });
-
-            /*
-             * Si la sección activa ya no tiene resultados,
-             * seleccionamos la primera hoja que sí tenga resultados.
-             */
-            if (!activeSectionHasResults && firstAvailableTab) {
-                firstAvailableTab.click();
-            }
-
-            /*
-             * Si ninguna hoja tiene resultados,
-             * dejamos todos los paneles ocultos.
-             */
-            if (totalVisibleRows === 0) {
-                sections.forEach((section) => {
-                    section.hidden = true;
-                });
-            }
         }
 
-        severityFilter.addEventListener("change", applyFilters);
-        typeFilter.addEventListener("change", applyFilters);
+        function updateTabLinks() {
+
+            const severity = severityFilter.value;
+            const type = typeFilter.value;
+
+            tabLinks.forEach((link) => {
+
+                const url = new URL(link.href);
+
+                if (severity) {
+                    url.searchParams.set("severity", severity);
+                } else {
+                    url.searchParams.delete("severity");
+                }
+
+                if (type) {
+                    url.searchParams.set("type", type);
+                } else {
+                    url.searchParams.delete("type");
+                }
+
+                link.href = url.href;
+            });
+        }
+
+        function onFilterChange() {
+            applyFilters();
+            saveFiltersToUrl();
+            updateTabLinks();
+        }
+
+
+        const filters = getFiltersFromUrl();
+
+        severityFilter.value = filters.severity;
+        typeFilter.value = filters.type;
+
+        applyFilters();
+        updateTabLinks();
+
+        severityFilter.addEventListener(
+            "change",
+            onFilterChange
+        );
+
+        typeFilter.addEventListener(
+            "change",
+            onFilterChange
+        );
+
+
+        const scrollState = sessionStorage.getItem(
+            "report-scroll-state"
+        );
+
+        if (scrollState) {
+
+            try {
+
+                const {
+                    y,
+                    tabsX
+                } = JSON.parse(scrollState);
+
+                requestAnimationFrame(() => {
+
+                    window.scrollTo({
+                        top: y,
+                        left: 0,
+                        behavior: "auto"
+                    });
+
+                    if (tabsContainer) {
+                        tabsContainer.scrollLeft = tabsX;
+                    }
+
+                    document.documentElement.classList.remove(
+                        "report-page-restoring"
+                    );
+
+                });
+
+            } catch (error) {
+
+                console.warn(
+                    "No se pudo restaurar el scroll del reporte.",
+                    error
+                );
+
+                document.documentElement.classList.remove(
+                    "report-page-restoring"
+                );
+            }
+
+            sessionStorage.removeItem(
+                "report-scroll-state"
+            );
+        }
+
+        tabLinks.forEach((link) => {
+
+            link.addEventListener("click", () => {
+
+                sessionStorage.setItem(
+                    "report-scroll-state",
+                    JSON.stringify({
+                        y: window.scrollY,
+                        tabsX: tabsContainer
+                            ? tabsContainer.scrollLeft
+                            : 0
+                    })
+                );
+
+            });
+
+        });
+
     });
 </script>
 {% endblock %}

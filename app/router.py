@@ -2,7 +2,11 @@ from app.application.use_cases.process_ig import process_ig
 from app.domain.models.finding_type import FindingType
 from app.domain.models.severity import Severity
 from app.extensions import executor
-from app.infrastructure.persistence.analysis_sheet_store import get_all
+from app.infrastructure.persistence.analysis_sheet_store import (
+    get_all,
+    get_analysis,
+    get_analysis_sheets,
+)
 from app.infrastructure.persistence.job_store import create_job, get_job
 from app.infrastructure.persistence.report_serializer import ReportSerializer
 from flask import render_template, Blueprint
@@ -100,6 +104,39 @@ def download(job_id):
         return jsonify({"error": "Archivo no disponible"}), 404
 
     return send_file(job.output_path, as_attachment=True)
+
+
+@main_bp.route("/ig/reporte/<job_id>")
+def reporte(job_id):
+
+    job = get_job(job_id)
+
+    if not job or job.status != "done":
+        return jsonify({"error": "Archivo no disponible"}), 404
+
+    sheets = get_analysis_sheets(job.id)
+
+    selected_sheet_id = request.args.get("id", type=int)
+
+    if selected_sheet_id is None and sheets:
+        selected_sheet_id = sheets[0].id
+
+    sheet_report_db = get_analysis(job.id, selected_sheet_id)
+
+    if not sheet_report_db:
+        return jsonify({"error": "Hoja no disponible"}), 404
+
+    sheet_report = ReportSerializer.deserialize_sheet(sheet_report_db.report)
+
+    return render_template(
+        "ig/download.html",
+        job_id=job_id,
+        sheets=sheets,
+        selected_sheet_id=selected_sheet_id,
+        sheet_report=sheet_report,
+        Severity=Severity,
+        FindingType=FindingType,
+    )
 
 
 @main_bp.route("/ig/ubicacion-especifica/<job_id>")

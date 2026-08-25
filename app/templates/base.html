@@ -13,6 +13,16 @@
     {% endif %}
 
     {% block css %}{% endblock %}
+
+    <script>
+        if (sessionStorage.getItem("report-scroll-state")) {
+            document.documentElement.classList.add("report-page-restoring");
+        }
+
+        if ("scrollRestoration" in history) {
+            history.scrollRestoration = "manual";
+        }
+    </script>
 </head>
 
 <body>

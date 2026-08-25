@@ -223,7 +223,7 @@
                 .then((data) => {
                     if (data.status === "done") {
                         removeStatus();
-                        window.location.href = `${BASE_URL}/ig/ubicacion-especifica/${jobId}`;
+                        window.location.href = `${BASE_URL}/ig/reporte/${jobId}`;
                     } else if (data.status === "processing") {
                         setTimeout(() => checkStatus(jobId), 10000);
                     } else if (data.status === "error") {

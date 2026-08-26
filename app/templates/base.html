@@ -8,9 +8,16 @@
     <title>{% block title %}HERIA - ACA UNAM{% endblock %}</title>
 
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
-    {% if not vite_dev() %}
+    
+    <!-- {% if vite_dev() %}
+        <script type="module" src="http://localhost:5173/app/static/js/app.js"></script>
+    {% else %}
+        <link rel="stylesheet" href="{{ url_for('static', filename='dist/app.css') }}">
+        <script type="module" src="{{ url_for('static', filename='dist/app.js') }}"></script>
+    {% endif %} -->
+
     <link rel="stylesheet" href="{{ url_for('static', filename='dist/app.css') }}">
-    {% endif %}
+    <script type="module" src="{{ url_for('static', filename='dist/app.js') }}"></script>
 
     {% block css %}{% endblock %}
 
@@ -140,14 +147,6 @@
     <script>
         const BASE_URL = "{{ request.script_root }}";
     </script>
-
-    {% if vite_dev() %}
-    <script type="module" src="http://localhost:5173/app/static/js/app.js">
-    </script>
-    {% else %}
-    <script type="module" src="{{ url_for('static', filename='dist/app.js') }}">
-    </script>
-    {% endif %}
 
     {% block js %}{% endblock %}
 </body>

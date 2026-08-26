@@ -11,6 +11,7 @@ Su propósito es apoyar a los responsables de archivo de las áreas universitari
 ## Requerimientos
 
 - python 3.12
+- Node.js y npm
 - docker engine + docker compose
 
 ## Instalación
@@ -42,42 +43,61 @@ Windows (PowerShell)
 ```
 pip install -r requirements.txt
 ```
-4. Configurar el archivo .env
+
+4. Instalar dependencias de Node.js
+```
+npm install
+```
+
+5. Configurar el archivo .env
 
 Modificar los siguientes valores:
 ```
 DATABASE_HOST=localhost
 DATABASE_PORT=3307
 ```
-5. Levantar únicamente la base de datos
+6. Levantar únicamente la base de datos
 ```
 docker compose up -d mysql
 ```
-6. Ejecutar las migraciones
+7. Ejecutar las migraciones
 ```
 python scripts/run_migrations.py
 ```
 
-7. Iniciar la aplicación
+8. Compilar los assets de frontend:
+```
+npm run build
+```
+Los estilos utilizan Tailwind CSS y Vite. Los assets deben compilarse después de realizar cambios en los estilos o recursos del frontend.
+
+9.  Iniciar la aplicación
 ```
 flask --app run --debug
 ```
 
-8. Probar la aplicación en el navegador, accediendo a la URL: http://localhost:5000
+10. Probar la aplicación en el navegador, accediendo a la URL: http://localhost:5000
 
 ### Opción 2. Docker Compose
-1. Configurar el archivo .env
+1. Instalar las dependencias de Node.js
+```
+npm install
+```
+2. Compilar los assets de frontend:
+```
+npm run build
+```
+3. Configurar el archivo .env
 ```
 DATABASE_HOST=mysql
 DATABASE_PORT=3306
 ```
-2. Construir y levantar los contenedores
+4. Construir y levantar los contenedores
 ```
 docker compose up -d --build
 ```
-3. Ejecutar las migraciones
+5. Ejecutar las migraciones
 ```
 docker exec flask-app python scripts/run_migrations.py
 ```
-
-4. Probar la aplicación en el navegador, accediendo a la URL: http://localhost:5001
+6. Probar la aplicación en el navegador, accediendo a la URL: http://localhost:5001

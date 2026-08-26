@@ -7,9 +7,7 @@
     "test": "tests"
   },
   "scripts": {
-    "vite": "vite",
-    "flask": "flask --app app run --debug --no-reload",
-    "dev": "concurrently \"npm:flask\" \"npm:vite\"",
+    "flask": "flask --app app run --debug",
     "build": "vite build"
   },
   "repository": {

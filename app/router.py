@@ -27,7 +27,10 @@ main_bp = Blueprint("main", __name__)
 def validacion():
     maintenance_mode = current_app.config["MAINTENANCE_MODE"]
     logger.debug(f"Maintenance mode: {maintenance_mode}")
-    return render_template("ig/validacion.html", maintenance_mode=maintenance_mode)
+    return render_template(
+        "ig/validacion.html",
+        maintenance_mode=maintenance_mode,
+    )
 
 
 ALLOWED_EXTENSIONS = ["xlsx", "xlsm"]

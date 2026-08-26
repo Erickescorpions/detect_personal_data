@@ -1,5 +1,8 @@
 from app.extensions import db
-from app.infrastructure.persistence.models.analysis_model import AnalysisSheetsModel
+from app.infrastructure.persistence.models.analysis_model import (
+    AnalysisModel,
+    AnalysisSheetsModel,
+)
 from sqlalchemy import null
 
 
@@ -47,3 +50,26 @@ def get_analysis_sheets(analysis_id):
         .order_by(AnalysisSheetsModel.order)
         .all()
     )
+
+
+def get_expired(expiration_date):
+    return AnalysisModel.query.filter(
+        AnalysisModel.finished_at.is_not(None),
+        AnalysisModel.finished_at < expiration_date,
+        AnalysisModel.status == "done",
+    ).all()
+
+
+def delete_by_analysis_id(analysis_id):
+    AnalysisSheetsModel.query.filter_by(analysis_id=analysis_id).delete()
+
+
+def clear_files(analysis_id):
+    analysis = db.session.get(
+        AnalysisModel,
+        analysis_id,
+    )
+
+    if analysis:
+        analysis.file = None
+        analysis.output_path = None

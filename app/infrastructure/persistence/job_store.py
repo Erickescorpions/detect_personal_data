@@ -11,13 +11,15 @@ def count_active_jobs():
     return AnalysisModel.query.filter(AnalysisModel.status.in_(["processing"])).count()
 
 
-def create_job(job_id):
+def create_job(job_id, file_path):
     if count_active_jobs() >= ACTIVE_JOBS_LIMIT:
         raise Exception(
             "El sistema tiene varios archivos en proceso en este momento. Por favor, intente nuevamente en unos minutos."
         )
 
-    job = AnalysisModel(id=job_id, status="processing", created_at=datetime.now())
+    job = AnalysisModel(
+        id=job_id, status="processing", created_at=datetime.now(), file=file_path
+    )
 
     db.session.add(job)
     db.session.commit()

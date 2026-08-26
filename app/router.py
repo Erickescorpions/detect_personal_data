@@ -59,17 +59,17 @@ def analize():
             400,
         )
 
-    job_id = str(uuid.uuid4())
-    try:
-        create_job(job_id)
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400
-
     # guardamos el archivo provisionalmente
     filename = f"{job_id}_{secure_filename(file.filename)}"
     file_path = os.path.join(current_app.config["UPLOAD_FOLDER"], filename)
     os.makedirs(current_app.config["UPLOAD_FOLDER"], exist_ok=True)
     file.save(file_path)
+
+    job_id = str(uuid.uuid4())
+    try:
+        create_job(job_id, file_path)
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
 
     temp_folder = current_app.config["TEMP_FOLDER"]
     os.makedirs(temp_folder, exist_ok=True)

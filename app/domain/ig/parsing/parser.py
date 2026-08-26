@@ -57,7 +57,7 @@ class Parser:
                     ),
                     type=FindingType.UBICACION_INCOMPLETA,
                     matches=[],
-                    severity=Severity.HIGH,
+                    severity=Severity.MEDIUM,
                 )
             )
 
@@ -70,7 +70,7 @@ class Parser:
                     ),
                     type=FindingType.UBICACION_INCOMPLETA,
                     matches=[],
-                    severity=Severity.HIGH,
+                    severity=Severity.MEDIUM,
                 )
             )
 

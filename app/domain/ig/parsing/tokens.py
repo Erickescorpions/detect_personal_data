@@ -254,6 +254,7 @@ class SupportCatalog:
         "PAGINA WEB": "DIGITAL",
         "SERVICIO DE ALMACENAMIENTO EN LA NUBE": "DIGITAL",
         "ALMACENAMIENTO EN LA NUBE": "DIGITAL",
+        "PLATAFORMA DE ALOJAMIENTO": "DIGITAL",
         "NUBE": "DIGITAL",
         "DRIVE": "DIGITAL",
         "ONEDRIVE": "DIGITAL",

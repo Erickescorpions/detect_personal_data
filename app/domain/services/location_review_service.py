@@ -18,7 +18,7 @@ class LocationReviewService:
             return [
                 DetectionResult(
                     type=FindingType.UBICACION_INCOMPLETA,
-                    severity=Severity.HIGH,
+                    severity=Severity.MEDIUM,
                     matches=[],
                     message=MISSING_LOCATION,
                 )

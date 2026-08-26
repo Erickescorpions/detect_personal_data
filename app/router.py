@@ -59,13 +59,13 @@ def analize():
             400,
         )
 
+    job_id = str(uuid.uuid4())
     # guardamos el archivo provisionalmente
     filename = f"{job_id}_{secure_filename(file.filename)}"
     file_path = os.path.join(current_app.config["UPLOAD_FOLDER"], filename)
     os.makedirs(current_app.config["UPLOAD_FOLDER"], exist_ok=True)
     file.save(file_path)
 
-    job_id = str(uuid.uuid4())
     try:
         create_job(job_id, file_path)
     except Exception as e:
@@ -108,23 +108,31 @@ def download(job_id):
 
 @main_bp.route("/ig/reporte/<job_id>")
 def reporte(job_id):
-
     job = get_job(job_id)
 
-    if not job or job.status != "done":
-        return jsonify({"error": "Archivo no disponible"}), 404
+    if not job:
+        return render_template("errors/404.html"), 404
+
+    if job.status == "error":
+        return render_template("errors/analysis_error.html")
+
+    if job.status == "processing":
+        return render_template("errors/analysis_processing.html")
 
     sheets = get_analysis_sheets(job.id)
 
+    if not sheets:
+        return render_template("errors/report_expired.html"), 410
+
     selected_sheet_id = request.args.get("id", type=int)
 
-    if selected_sheet_id is None and sheets:
+    if selected_sheet_id is None:
         selected_sheet_id = sheets[0].id
 
     sheet_report_db = get_analysis(job.id, selected_sheet_id)
 
     if not sheet_report_db:
-        return jsonify({"error": "Hoja no disponible"}), 404
+        return render_template("errors/report_expired.html"), 410
 
     sheet_report = ReportSerializer.deserialize_sheet(sheet_report_db.report)
 

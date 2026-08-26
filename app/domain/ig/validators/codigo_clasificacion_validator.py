@@ -191,7 +191,7 @@ class CodigoClasificacionValidator:
                 message=msg,
                 matches=matches,
                 type=FindingType.CODIGO_CLASIFICACION,
-                severity=Severity.MEDIUM,
+                severity=Severity.LOW,
                 column_name=IGHeader.CLASIFICACION.value,
                 register_number=context.get(IGHeader.REGISTRO),
                 col=context.get_col(IGHeader.CLASIFICACION),

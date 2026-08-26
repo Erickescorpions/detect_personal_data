@@ -30,11 +30,12 @@ def delete_file(file_path):
 
 
 def cleanup_expired_analyses():
-    expiration_date = datetime.now() - timedelta(hours=1)
+    expiration_date = datetime.now() - timedelta(minutes=24)
     print(f"Limpiando análisis expirados antes de: {expiration_date}")
 
     # Buscamos el analisis
     analyses = get_expired(expiration_date)
+    print(f"Total de análisis a limpiar: {len(analyses)}")
 
     for analysis in analyses:
         try:

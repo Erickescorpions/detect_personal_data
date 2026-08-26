@@ -3,7 +3,7 @@ from app.infrastructure.persistence.models.analysis_model import (
     AnalysisModel,
     AnalysisSheetsModel,
 )
-from sqlalchemy import null
+from sqlalchemy import null, or_
 
 
 def save_analysis_sheet(sheet_name, report, order, analysis_id, area_producer_id):
@@ -56,7 +56,11 @@ def get_expired(expiration_date):
     return AnalysisModel.query.filter(
         AnalysisModel.finished_at.is_not(None),
         AnalysisModel.finished_at < expiration_date,
-        AnalysisModel.status == "done",
+        AnalysisModel.status.in_(["done", "error"]),
+        or_(
+            AnalysisModel.file.is_not(None),
+            AnalysisModel.output_path.is_not(None),
+        ),
     ).all()
 
 

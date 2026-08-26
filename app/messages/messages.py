@@ -1,7 +1,7 @@
-PERSON_NAME_DETECTION = "Se detectaron posibles nombres de personas, se recomienda revisar esta informacion y abreviarla si es necesario."
-EMAIL_DETECTION = "Se detectaron direcciones de correo electrónico, se recomienda eliminar esta información."
-CURP_DETECTION = "Se detectaron CURP, se recomienda eliminar esta información."
-RFC_DETECTION = "Se detectaron RFC, se recomienda eliminar esta información."
+PERSON_NAME_DETECTION = "Posibles nombres de personas detectados. Valide la información y, si es falso positivo, haga caso omiso."
+EMAIL_DETECTION = "Posibles correos electrónicos detectados. Valide la información y, si es falso positivo, haga caso omiso."
+CURP_DETECTION = "Posibles CURP detectadas. Valide la información y, si es falso positivo, haga caso omiso."
+RFC_DETECTION = "Posibles RFC detectados. Valide la información y, si es falso positivo, haga caso omiso."
 
 MISSING_SUPPORT_TYPE = "Debe indicarse textualmente el tipo soporte acorde al tipo de mueble o espacio donde se resguarda la documentacion (Ejm. SOPORTE FÍSICO, SOPORTE DIGITAL o SOPORTE HÍBRIDO)."
 MISSING_SUPPORT_TYPE_DIGITAL = "De acuerdo con el tipo de espacio donde almacena su documentacion ({support}), es necesario indicar: SOPORTE DIGITAL."

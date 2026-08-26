@@ -129,7 +129,7 @@ class PersonalDataDetector:
                 DetectionResult(
                     type=FindingType.INFORMACION_CONFIDENCIAL,
                     matches=names,
-                    severity=Severity.MEDIUM,
+                    severity=Severity.HIGH,
                     message=PERSON_NAME_DETECTION,
                 )
             )
@@ -147,7 +147,7 @@ class PersonalDataDetector:
                 DetectionResult(
                     type=FindingType.INFORMACION_CONFIDENCIAL,
                     matches=curps,
-                    severity=Severity.MEDIUM,
+                    severity=Severity.HIGH,
                     message=CURP_DETECTION,
                 )
             )
@@ -156,7 +156,7 @@ class PersonalDataDetector:
                 DetectionResult(
                     type=FindingType.INFORMACION_CONFIDENCIAL,
                     matches=rfcs,
-                    severity=Severity.MEDIUM,
+                    severity=Severity.HIGH,
                     message=RFC_DETECTION,
                 )
             )

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}
+Error al procesar
+{% endblock %}
+
+{% block content %}
+
+<div class="container mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <div class="mx-auto max-w-2xl text-center">
+
+        <div class="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-red-100">
+            <svg
+                class="h-8 w-8 text-red-600"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+            >
+                <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M6 18L18 6M6 6l12 12"
+                />
+            </svg>
+        </div>
+
+        <h1 class="text-3xl font-bold text-gray-900">
+            Ocurrió un error al procesar tu Inventario General
+        </h1>
+
+        <p class="mt-4 text-gray-600">
+            No fue posible completar el análisis.
+            Por favor, intenta realizarlo nuevamente.
+        </p>
+
+        <div class="mt-8">
+            <a
+                href="{{ url_for('main.home') }}"
+                class="inline-flex items-center rounded-lg bg-primary px-5 py-3
+                       text-sm font-semibold text-white transition hover:opacity-90"
+            >
+                Realizar nuevo análisis
+            </a>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

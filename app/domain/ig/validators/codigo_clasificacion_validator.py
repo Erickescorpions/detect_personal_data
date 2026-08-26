@@ -16,6 +16,15 @@ logger = logging.getLogger(__name__)
 
 
 class CodigoClasificacionValidator:
+
+    # hay excepciones
+    # 1S.10 Alumnos -> Identificador: numero de cuenta
+    # 4C.2 Trabajadores universitarios: Numero de trabajador asignado por DGP
+    # 4C.9 Concursos de oposicion: Numero de plaza
+    # 7C.11 Control de parque vehicular: Registro patrimonial asignado por la DGPU
+    # 12C.3 Solicitudes de acceso a la informacion: Numero de folio de la solicitud
+    # 11C.3 Solicitudes de acceso a la informacion (solo aplica para docuemntacion anterior al 24 de abril del 2024)
+    # para estos casos en el array de secuencias por serie se guardara el valor tal cual como un array, para evitar duplicados
     SERIES_EXCEPCIONES = [
         "1S.10",
         "4C.2",
@@ -23,6 +32,8 @@ class CodigoClasificacionValidator:
         "7C.11",
         "12C.3",
     ]
+
+    FECHA_EXCEPCION_11C3 = datetime(2024, 6, 17)
 
     def __init__(self, parser: CodigoClasificacionParser):
         self.parser = parser
@@ -32,10 +43,10 @@ class CodigoClasificacionValidator:
         self,
         key: str,
         secuencia: str,
-        serie: str,
+        es_excepcion: bool,
     ):
 
-        if serie in self.SERIES_EXCEPCIONES:
+        if es_excepcion:
             if key not in self.secuencias_por_serie:
                 self.secuencias_por_serie[key] = []
             self.secuencias_por_serie[key].append(secuencia)
@@ -55,7 +66,7 @@ class CodigoClasificacionValidator:
         context: RowContext,
         codigo_area: str,
     ):
-        codigo = context.get(IGHeader.CLASIFICACION)
+        codigo = str(context.get(IGHeader.CLASIFICACION)).strip().replace(" ", "")
         fecha_apertura = context.get_datetime(IGHeader.APERTURA)
 
         if codigo == "" or codigo == None:
@@ -76,8 +87,6 @@ class CodigoClasificacionValidator:
                 context,
                 [f"Fecha de apertura inválida: {fecha_apertura}"],
             )
-
-        codigo = codigo.replace(" ", "")
 
         try:
             codigo_clasificacion = self.parser.parse(codigo)
@@ -121,18 +130,14 @@ class CodigoClasificacionValidator:
                 context,
             )
 
-        key = codigo_clasificacion.key()
+        es_excepcion = self.es_serie_excepcion(
+            codigo_clasificacion.serie,
+            fecha_apertura,
+        )
+        key = self.generate_key(codigo_clasificacion, es_excepcion)
         secuencias = self.secuencias_por_serie.get(key, [])
 
-        # hay excepciones
-        # 1S.10 Alumnos -> Identificador: numero de cuenta
-        # 4C.2 Trabajadores universitarios: Numero de trabajador asignado por DGP
-        # 4C.9 Concursos de oposicion: Numero de plaza
-        # 7C.11 Control de parque vehicular: Registro patrimonial asignado por la DGPU
-        # 12C.3 Solicitudes de acceso a la informacion: Numero de folio de la solicitud
-        # para estos casos en el array de secuencias por serie se guardara el valor tal cual como un array, para evitar duplicados
-
-        if codigo_clasificacion.serie in self.SERIES_EXCEPCIONES:
+        if es_excepcion:
             if codigo_clasificacion.secuencia in secuencias:
                 return self.no_valid(
                     f"Ya existe un expediente con el identificador "
@@ -142,9 +147,7 @@ class CodigoClasificacionValidator:
                 )
 
             self.update_secuencias_por_serie(
-                key,
-                codigo_clasificacion.secuencia,
-                codigo_clasificacion.serie,
+                key, codigo_clasificacion.secuencia, es_excepcion
             )
         else:
             ultima_secuencia = int(secuencias or 0)
@@ -172,9 +175,7 @@ class CodigoClasificacionValidator:
                 )
 
             self.update_secuencias_por_serie(
-                key,
-                codigo_clasificacion.secuencia,
-                codigo_clasificacion.serie,
+                key, codigo_clasificacion.secuencia, es_excepcion
             )
 
         return []
@@ -198,3 +199,24 @@ class CodigoClasificacionValidator:
                 row=context.row_idx,
             )
         ]
+
+    def es_serie_excepcion(
+        self,
+        serie: str,
+        fecha_apertura: datetime,
+    ) -> bool:
+        if serie in self.SERIES_EXCEPCIONES:
+            return True
+
+        if serie == "11C.3":
+            return fecha_apertura < self.FECHA_EXCEPCION_11C3
+
+        return False
+
+    def generate_key(self, codigo_clasificacion, es_excepcion) -> str:
+        prefix = ""
+        if es_excepcion:
+            prefix = "EXCEPCION-"
+        return (
+            f"{prefix}{codigo_clasificacion.serie}-{codigo_clasificacion.anio_apertura}"
+        )

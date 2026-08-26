@@ -43,6 +43,9 @@ def normalize_row(text: str | None) -> str:
 
 
 def get_most_common(items: list[str]):
+    items = [item for item in items if item != ""]
+
     if not items:
         return None
+
     return max(set(items), key=items.count)

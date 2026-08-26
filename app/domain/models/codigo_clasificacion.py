@@ -13,5 +13,5 @@ class CodigoClasificacion:
     def __str__(self):
         return f'{self.fondo}:{self.serie}/{self.area_universitaria}-{self.area_productora}"{self.anio_apertura}"/{self.secuencia}'
 
-    def key(self):
-        return f"{self.serie}-{self.anio_apertura}"
+    # def key(self):
+    #     return f"{self.serie}-{self.anio_apertura}"

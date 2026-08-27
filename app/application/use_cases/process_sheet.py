@@ -1,3 +1,4 @@
+import os
 from app.domain.ig.extractors.ig_footer_extractor import IGFooterExtractor
 from app.domain.ig.models.sheet_analysis_result import SheetAnalysisResult
 from app.domain.ig.parsing.codigo_clasificacion_parser import CodigoClasificacionParser
@@ -14,18 +15,16 @@ from app.domain.models.excel_file import ExcelFile
 from app.domain.ig.models.ig_format import IGHeader
 from app.domain.ig.models.row_context import RowContext
 from app.domain.models.validation_report import Observation, SheetReport
+from app.infrastructure.excel.excel_reader import ExcelReader
 from app.infrastructure.persistence.analysis_sheet_store import save_analysis_sheet
 from app.infrastructure.persistence.area_store import get_or_create_area_producer
 from app.domain.ig.validators.location_validator import LocationValidator
 from app.domain.ig.validators.observation_validator import ObservationValidator
 from app.domain.ig.validators.personal_data_validator import PersonalDataValidator
-from app.infrastructure.excel.add_comment_to_excel import add_comment_to_excel
-from app.infrastructure.excel.excel_reader import ExcelReader
+
 from app.infrastructure.persistence.models.area_model import AreaModel
 from app.infrastructure.persistence.report_serializer import ReportSerializer
 from dataclasses import asdict
-from openpyxl.cell.cell import MergedCell
-from openpyxl.styles import PatternFill
 
 import logging
 
@@ -125,10 +124,9 @@ def process_sheet(
     validators: tuple[LocationValidator, PersonalDataValidator, ObservationValidator],
     job_id: str,
     excel_instance: ExcelFile,
-    excel_instance_w: ExcelFile,
+    excel_observations: dict,
     excel_reader: ExcelReader,
     area: AreaModel,
-    relleno_amarillo: PatternFill,
 ):
     # reporte por hoja
     sheet_report = SheetReport(sheet_name=sheet_name)
@@ -216,9 +214,8 @@ def process_sheet(
             raise
 
     # -------------------------------------------------------------------
-    # -------------  GUARDADO DE REPORTE Y CAMBIOS EN EXCEL -------------
+    # --------  GUARDADO DE REPORTE Y GENERACION DE OBS EN EXCEL --------
     # -------------------------------------------------------------------
-    book = excel_instance_w.get_sheet_by_name(sheet_name)
 
     # guardando el reporte por hoja en la bd para mostrarlo posteriormente en el front
     if sheet_report.is_empty:
@@ -232,36 +229,19 @@ def process_sheet(
             area_producer.id,
         )
 
-    observations_by_cell = {}
+    excel_observations[sheet_name] = {}
 
     for observation in sheet_report.observations:
+        if not observation.message:
+            continue
+
+        msg = observation.message
+
+        if observation.matches:
+            msg = f"{msg}\n- " + "\n- ".join(
+                str(match) for match in observation.matches
+            )
+
         key = (observation.row, observation.col)
-        observations_by_cell.setdefault(key, []).append(observation)
 
-    for (row, col), observations in observations_by_cell.items():
-        if row == 0 or col == 0:
-            continue
-
-        cell = book.cell(row=row, column=col + 1)
-
-        if isinstance(cell, MergedCell):
-            continue
-
-        messages = []
-
-        for observation in observations:
-            if not observation.message:
-                continue
-
-            msg = observation.message
-
-            if observation.matches:
-                msg = f'{msg}\n- {"\n- ".join(observation.matches)}'
-
-            messages.append(msg)
-
-        if not messages:
-            continue
-
-        cell.fill = relleno_amarillo
-        add_comment_to_excel(cell, "\n\n".join(messages))
+        excel_observations[sheet_name].setdefault(key, []).append(msg)

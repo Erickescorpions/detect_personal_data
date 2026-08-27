@@ -14,3 +14,17 @@ def load_workbooks(file_path: str):
     excel_instance_w.load_workbook()
 
     return excel_instance, excel_instance_w
+
+
+def load_workbook_read(file_path: str):
+    # cargamos el excel en modo lectura
+    excel_instance = ExcelFile(file_path)
+    excel_instance.load_workbook(read_only=True)
+    return excel_instance
+
+
+def load_workbook_write(file_path: str):
+    # cargamos el excel en modo escritura
+    excel_instance_w = ExcelFile(file_path)
+    excel_instance_w.load_workbook()
+    return excel_instance_w

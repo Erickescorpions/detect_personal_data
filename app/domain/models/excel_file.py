@@ -28,5 +28,6 @@ class ExcelFile:
             self._workbook.save(output_path)
 
     def close(self):
-        if self._workbook:
+        if self._workbook is not None:
             self._workbook.close()
+            self._workbook = None

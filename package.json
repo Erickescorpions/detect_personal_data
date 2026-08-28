@@ -1,0 +1,32 @@
+{
+  "name": "detect_personal_data",
+  "version": "1.0.0",
+  "description": "Autor: Erick Alejandro Vazquez Sanchez \\ Email: erick.vazquez.wk@gmail.com",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "flask": "flask --app app run --debug",
+    "build": "vite build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Erickescorpions/detect_personal_data.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Erickescorpions/detect_personal_data/issues"
+  },
+  "homepage": "https://github.com/Erickescorpions/detect_personal_data#readme",
+  "devDependencies": {
+    "concurrently": "^10.0.4",
+    "vite": "^8.2.0"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "tailwindcss": "^4.3.3"
+  }
+}

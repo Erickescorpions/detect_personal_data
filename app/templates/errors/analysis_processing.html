@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}
+Análisis en proceso
+{% endblock %}
+
+{% block content %}
+
+<div class="container mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <div class="mx-auto max-w-2xl text-center">
+
+        <div class="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-blue-100">
+            <svg
+                class="h-8 w-8 animate-spin text-blue-600"
+                fill="none"
+                viewBox="0 0 24 24"
+            >
+                <circle
+                    class="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    stroke-width="4"
+                ></circle>
+
+                <path
+                    class="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                ></path>
+            </svg>
+        </div>
+
+        <h1 class="text-3xl font-bold text-gray-900">
+            Tu Inventario General se está procesando
+        </h1>
+
+        <p class="mt-4 text-gray-600">
+            El análisis todavía no ha terminado.
+            Por favor, espera unos momentos y vuelve a consultar el reporte.
+        </p>
+
+        <div class="mt-8">
+            <a
+                href="{{ request.url }}"
+                class="inline-flex items-center rounded-lg border border-gray-300
+                       bg-white px-5 py-3 text-sm font-semibold text-gray-700
+                       transition hover:bg-gray-50"
+            >
+                Actualizar
+            </a>
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

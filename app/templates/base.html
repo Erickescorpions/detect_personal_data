@@ -5,57 +5,149 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Revisor de Instrumentos Archivísticos ACA-UNAM">
-    <title>{% block title %}ACA-UNAM - Herramienta de Revisión de Instrumentos Archivísticos {% endblock %}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/header.css') }}">
+    <title>{% block title %}HERIA - ACA UNAM{% endblock %}</title>
+
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
+    
+    <!-- {% if vite_dev() %}
+        <script type="module" src="http://localhost:5173/app/static/js/app.js"></script>
+    {% else %}
+        <link rel="stylesheet" href="{{ url_for('static', filename='dist/app.css') }}">
+        <script type="module" src="{{ url_for('static', filename='dist/app.js') }}"></script>
+    {% endif %} -->
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='dist/app.css') }}">
+    <script type="module" src="{{ url_for('static', filename='dist/app.js') }}"></script>
 
     {% block css %}{% endblock %}
+
+    <script>
+        if (sessionStorage.getItem("report-scroll-state")) {
+            document.documentElement.classList.add("report-page-restoring");
+        }
+
+        if ("scrollRestoration" in history) {
+            history.scrollRestoration = "manual";
+        }
+    </script>
 </head>
 
 <body>
-    <header class="header">
-        <div class="header-content">
-            <img src="{{ url_for('static', filename='images/aca_unam_logo.png') }}" alt="ACA-UNAM Logo"
-                class="logo-aca">
-            <img src="{{ url_for('static', filename='images/logo2.png') }}"
-                alt="Logo Herramienta de Validación de Instrumentos Archivísticos ACA-UNAM" class="logo">
-            <h1>
-                Herramienta de Revisión de Instrumentos Archivísticos
-            </h1>
-        </div>
+    <div class="flex flex-col min-h-screen">
 
-        <nav>
-            <ul>
-                <li>
-                    <a href="{{ url_for('main.home') }}" {% if request.path==url_for('main.home') %}class="active" {%
-                        endif %}>Inicio</a>
-                </li>
-                <li>
-                    <a href="{{ url_for('main.validacion') }}" {% if request.path==url_for('main.validacion')
-                        %}class="active" {% endif %}>Revisión IG</a>
-                </li>
-                <!-- <li>
-                    <a href="#">Revision GAD</a>
-                </li> -->
-            </ul>
-        </nav>
-    </header>
+        <header class="py-4 bg-primary border-b border-slate-200 shadow-sm">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
-    <main class="content">
-        {% block content %}
-        {% endblock %}
-    </main>
+                <div class="flex h-16 items-center justify-between">
 
-    <footer class="footer hidden">
-        <span class="footer-text">
-            Hecho con ❤️ por Erick Vazquez
-        </span>
-    </footer>
+                    <!-- Logo + título -->
+                    <div class="flex items-center gap-4">
+
+                        <img src="{{ url_for('static', filename='images/aca_unam_logo.png') }}" alt="ACA-UNAM"
+                            class="h-15 w-auto">
+
+                        <img src="{{ url_for('static', filename='images/logo2.png') }}" alt="Herramienta"
+                            class="h-15 w-auto">
+
+                        <span class="hidden lg:block text-lg font-semibold text-white">
+                            Herramienta de Revisión de Instrumentos Archivísticos
+                        </span>
+
+                    </div>
+
+                    <!-- Navegación -->
+                    <nav class="flex items-center gap-6">
+
+                        <a href="{{ url_for('main.home') }}"
+                            class="rounded-md px-3 py-2 text-sm font-medium text-white transition hover:bg-slate-100 hover:text-blue-700">
+                            Inicio
+                        </a>
+
+                        <a href="{{ url_for('main.validacion') }}"
+                            class="rounded-md px-3 py-2 text-sm font-medium text-white transition hover:bg-slate-100 hover:text-blue-700">
+                            Revisión IG
+                        </a>
+
+                    </nav>
+
+                </div>
+
+            </div>
+        </header>
+
+        <main class="flex-1">
+            {% block content %}
+            {% endblock %}
+        </main>
+
+        <!-- <footer class="hidden">
+            <span>Hecho con ❤️ por Erick Vázquez</span>
+        </footer> -->
+
+        <footer class="border-t border-slate-200 bg-primary text-white">
+            <div class="container mx-auto px-6 py-10">
+
+                <div class="grid gap-10 md:grid-cols-2">
+
+                    <!-- Información -->
+                    <div>
+
+                        <h3 class="text-lg font-semibold">
+                            Área Coordinadora de Archivos
+                        </h3>
+
+                        <p class="mt-3 text-sm leading-5">
+                            Universidad Nacional Autónoma de México
+                        </p>
+
+                        <p class="mt-4 text-sm leading-5 text-slate-400">
+                            Edificio del Archivo General, 1er piso <br>
+                            Zona Cultural, Ciudad Universitaria <br>
+                            Coyoacán, C.P. 04510 · Ciudad de México
+                        </p>
+
+                    </div>
+
+                    <!-- Contacto -->
+                    <div>
+
+                        <h3 class="text-lg font-semibold">
+                            Contacto
+                        </h3>
+
+                        <div class="mt-4 text-sm">
+
+                            <a href="mailto:siaunam@dgsgm.unam.mx" class="block hover:text-white transition">
+                                ✉️ siaunam@dgsgm.unam.mx
+                            </a>
+
+                            <p>
+                                ☎️ 55 5622 6603 · Ext. 26603
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="my-8 h-px bg-white"></div>
+
+                <div class="flex flex-col items-center justify-between gap-3 text-sm text-slate-400 md:flex-row">
+                    <p>
+                        © 2026 Universidad Nacional Autónoma de México.
+                    </p>
+
+                    <p>
+                        HERIA · Área Coordinadora de Archivos
+                    </p>
+                </div>
+            </div>
+        </footer>
+
+    </div>
 
     <script>
         const BASE_URL = "{{ request.script_root }}";
     </script>
+
     {% block js %}{% endblock %}
 </body>
 

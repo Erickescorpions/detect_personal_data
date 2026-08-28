@@ -16,18 +16,22 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     SQLALCHEMY_DATABASE_URI = (
-        f"{DB_ENGINE}://{DB_USER}:{DB_PASSWORD}"
-        f"@{DB_HOST}:{DB_PORT}/{DB_NAME}"
+        f"{DB_ENGINE}://{DB_USER}:{DB_PASSWORD}" f"@{DB_HOST}:{DB_PORT}/{DB_NAME}"
     )
+
+    # Modo mantenimiento
+    MAINTENANCE_MODE = os.getenv("MAINTENANCE_MODE", "false").lower() == "true"
 
 
 class DevelopmentConfig(Config):
     DEBUG = True
+    LOG_LEVEL = "DEBUG"
 
 
 class TestingConfig(Config):
     TESTING = True
     DB_NAME = os.environ.get("TEST_DATABASE_NAME", "test_db")
+    LOG_LEVEL = "WARNING"
 
     SQLALCHEMY_DATABASE_URI = (
         f"{Config.DB_ENGINE}://{Config.DB_USER}:{Config.DB_PASSWORD}"
@@ -37,3 +41,4 @@ class TestingConfig(Config):
 
 class ProductionConfig(Config):
     DEBUG = False
+    LOG_LEVEL = "INFO"

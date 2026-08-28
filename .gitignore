@@ -2,5 +2,8 @@ __pycache__/
 instance/
 uploads/
 *.xlsm
+!tests/test_files/*.xlsm
 venv
 .env
+node_modules/
+dist/

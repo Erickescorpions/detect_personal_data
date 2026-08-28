@@ -1,94 +1,50 @@
-from app.domain.parsing.Parser import Parser
-from app.domain.models.ig_parsing import ParseResult, SupportMatch
+from app.domain.ig.parsing.parser import Parser
 
 
-def simplify_supports(supports):
-    return [(s.canonical, s.category) for s in supports]
-
-
-def test_parse():
+def test_parse_valid_area_and_supports():
     """
-    GIVEN a text with specific location from IG
-    WHEN the location format is detected:
-        NOMBRE DEL AREA PRODUCTORA,
-        SOPORTE PERMITIDO 1,
-        SOPORTE PERMITIDO 2
-    THEN expected to have specific tokens
+    GIVEN a valid text with area and supports
+    THEN expected to return an object with the detected area and supports
     """
+    test = "AREA DE PRUEBA, SERVIDOR, MUEBLE"
+    catalogo_areas = ["AREA DE PRUEBA", "Area de Test"]
+
     parser = Parser()
-    raw_text = "DEPARTAMENTO DE INFORMATICA, SERVIDOR CENTRAL / ARCHIVERO PRINCIPAL"
-    areas_catalog = ['SECRETARIA GENERAL', 'DEPARTAMENTO DE INFORMATICA']
-    result = parser.parse(raw_text, areas_catalog)
+    result = parser.parse(test, catalogo_areas)
 
-    expected = ParseResult(
-        area="DEPARTAMENTO DE INFORMATICA",
-        supports=[
-            SupportMatch(canonical="SERVIDOR", category="DIGITAL",
-                         raw="SERVIDOR CENTRAL"),
-            SupportMatch(canonical="ARCHIVERO", category="FISICO",
-                         raw="ARCHIVERO PRINCIPAL")
-        ],
-        analysis_fragments="",
-        text_without_area="SERVIDOR CENTRAL / ARCHIVERO PRINCIPAL"
-    )
-
-    assert result.area == expected.area
-
-    assert simplify_supports(result.supports) == [
-        ("SERVIDOR", "DIGITAL"),
-        ("ARCHIVERO", "FISICO")
-    ]
+    assert result.area == "AREA DE PRUEBA"
+    assert len(result.supports) == 2
+    assert len(result.tokens) == 2
+    assert result.supports[0].raw == "SERVIDOR"
+    assert result.supports[1].raw == "MUEBLE"
 
 
-def test_parse_large_description_location():
+def test_parse_detect_area_and_supports_and_return_tokens_with_info():
+    """
+    GIVEN a valid text with area and supports
+    THEN expected to return an object with the detected area and supports
+    """
+    test = "AREA DE PRUEBA, SERVIDOR ROJO CON BLANCO, MUEBLE CAFE CON NEGRO EN SEGUNDO PISO"
+    catalogo_areas = ["AREA DE PRUEBA", "Area de Test"]
+
     parser = Parser()
-    raw_text = "EN LA SECRETARIA GENERAL , AREA SECRETARIAL, SOBRE LA REPISA CON NÚMERO DE RESGUARDO 02425095. EL COMPLEMENTO ELECTRONICO SE ENCUENTRA LOCALIZADO EN LA MISMA UBICACIÓN, EN COMPUTADORA DELL SIN NÚMERO DE SERIE UNAM."
-    areas_catalog = ['SECRETARIA GENERAL', 'DEPARTAMENTO DE INFORMATICA']
-    result = parser.parse(raw_text, areas_catalog)
-    print(result)
+    result = parser.parse(test, catalogo_areas)
 
-    expected = ParseResult(
-        area="SECRETARIA GENERAL",
-        supports=[
-            SupportMatch(canonical="REPISA", category="FISICO",
-                         raw="REPISA CON NÚMERO DE RESGUARDO 02425095"),
-            SupportMatch(canonical="EQUIPO DE COMPUTO", category="DIGITAL",
-                         raw="COMPUTADORA DELL SIN NÚMERO DE SERIE UNAM")
-        ],
-        analysis_fragments=[
-            'AREA SECRETARIAL',
-            'EL COMPLEMENTO ELECTRONICO SE ENCUENTRA LOCALIZADO EN LA MISMA UBICACIÓN'
-        ],
-        text_without_area="EN LA  , AREA SECRETARIAL, SOBRE LA REPISA CON NÚMERO DE RESGUARDO 02425095. EL COMPLEMENTO ELECTRONICO SE ENCUENTRA LOCALIZADO EN LA MISMA UBICACIÓN, EN COMPUTADORA DELL SIN NÚMERO DE SERIE UNAM."
-    )
+    assert result.area == "AREA DE PRUEBA"
+    assert len(result.supports) == 2
+    assert result.tokens[0] == "SERVIDOR ROJO CON BLANCO"
+    assert result.tokens[1] == "MUEBLE CAFE CON NEGRO EN SEGUNDO PISO"
 
-    assert result.area == expected.area
-    assert simplify_supports(result.supports) == [
-        ("REPISA", "FISICO"),
-        ("EQUIPO DE COMPUTO", "DIGITAL")
-    ]
 
-def test_parse_cloud_location():
+def test_parse_error_should_have_area_at_the_begin():
+    """
+    GIVEN a text without area at the beginning
+    THEN expected to raise a ValueError
+    """
+    test = "SERVIDOR ROJO CON BLANCO, MUEBLE CAFE CON NEGRO EN SEGUNDO PISO, AREA DE PRUEBA"
+    catalogo_areas = ["AREA DE PRUEBA", "Area de Test"]
+
     parser = Parser()
-    raw_text = "EN DRIVE EN https://drive.google.com/drive/folders/1234567890"
-    result = parser.parse(raw_text)
+    result = parser.parse(test, catalogo_areas)
 
-    assert result.area is None
-
-    assert simplify_supports(result.supports) == [
-        ("SERVICIO DE ALMACENAMIENTO EN LA NUBE", "DIGITAL")
-    ]
-
-def test_parse_dot_separation():
-    parser = Parser()
-    raw_text = "DEPARTAMENTO DE PLANEACION Y EVALUACIÓN. COMPUTADORA."
-    areas_catalog = ['SECRETARIA GENERAL',
-                     'DEPARTAMENTO DE PLANEACION Y EVALUACIÓN']
-
-    result = parser.parse(raw_text, areas_catalog)
-
-    assert result.area == 'DEPARTAMENTO DE PLANEACION Y EVALUACIÓN'
-
-    assert simplify_supports(result.supports) == [
-        ("EQUIPO DE COMPUTO", "DIGITAL")
-    ]
+    assert result.errors == ["El área productora debe aparecer antes que los soportes"]

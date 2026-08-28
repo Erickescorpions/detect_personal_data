@@ -1,68 +1,292 @@
-{% extends "base.html" %} {% block title %}Revisión IG{% endblock %} {% block css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/upload_file.css' )}}" />
-{% endblock %} {% block content %}
-<div class="container upload-page">
-  <section class="upload-card">
-    <header class="upload-header">
-      <h1>Revisión de Inventario General</h1>
-      <p class="upload-intro">
-        Sube el archivo de Excel de tu Inventario General para realizar un analisis preliminar.
-      </p>
-    </header>
+{% extends "base.html" %}
 
-    <form enctype="multipart/form-data" class="form upload-form" method="post">
-      <!-- INPUT -->
-      <div class="form-group">
-        <label for="file" class="form-label"> Archivo de Inventario General (Excel) </label>
+{% block title %}Revisión IG{% endblock %}
 
-        <input type="file" name="file" id="file" class="form-file" accept=".xls,.xlsx,.xlsm" required />
+{% block css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages/upload_file.css') }}" />
+{% endblock %}
 
-        <p class="file-hint">Formatos permitidos: .xls, .xlsx, .xlsm</p>
+{% block content %}
+<div class="container mx-auto space-y-8 px-4 sm:px-6 lg:px-8 py-10">
+    <section class="rounded-2xl bg-white p-8 shadow-sm border border-slate-200">
 
-        <p id="fileName" class="file-selected hidden"></p>
-      </div>
+        <!-- HEADER -->
+        <header class="mb-8 border-b border-slate-200 pb-6">
+            <h1 class="text-3xl font-bold text-primary">
+                Revisión de Inventario General
+            </h1>
 
-      <!-- CTA -->
-      <button type="submit" id="submitBtn" class="btn btn-primary" disabled>
-        Iniciar revisión
-      </button>
+            {% if not maintenance_mode %}
+            <p class="mt-2 text-slate-600 text-sm">
+                Carga el archivo Excel de tu Inventario General para realizar
+                una revisión preliminar e identificar posibles observaciones.
+            </p>
+            {% endif %}
+        </header>
 
-      <div id="errorBox" class="hidden error-box"></div>
+        {% if maintenance_mode %}
 
-      <!-- PROCESO -->
-      <div id="processingMessage" class="processing hidden">
-        <div class="spinner"></div>
-        <p>
-          Procesando el archivo.<br />
-          Este proceso puede tardar unos minutos.
-        </p>
-      </div>
-    </form>
+        <!-- MANTENIMIENTO -->
+        <div class="rounded-2xl bg-yellow-50 p-6 shadow-sm border border-yellow-200 text-yellow-800 space-y-4">
+            <p>
+                ⚠️ El sistema de revisión de Inventario General
+                se encuentra temporalmente fuera de servicio
+                debido a tareas de mantenimiento.
+            </p>
 
-    <div class="upload-info">
-      <p>
-        Esta herramienta <strong>no modifica tu archivo original</strong>.
-      </p>
+            <p>
+                Por favor, intenta nuevamente más tarde.
+            </p>
+        </div>
 
-      <p>
-        El sistema genera un archivo Excel con observaciones, en el que se señalan posibles áreas de mejora
-        mediante celdas resaltadas y comentarios.
-      </p>
+        {% else %}
 
-      <p>
-        ⚠️ El archivo generado es únicamente un <strong>reporte de revisión</strong>.
-        Las correcciones deben realizarse sobre el <strong>archivo de trabajo original</strong> que se cargue en el
-        sistema.
-      </p>
+        <!-- FORMULARIO -->
+        <form enctype="multipart/form-data" method="post" id="upload-form" class="space-y-4">
 
-      <p>
-        El sistema únicamente identifica posibles ubicaciones específicas; se recomienda realizar
-        una <strong>revisión manual posterior</strong>.
-      </p>
-    </div>
-  </section>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <!-- INPUT FILE -->
+            <div class="space-y-4">
+
+                <label for="fileInput" class="block text-sm font-medium text-slate-700">
+
+                    Archivo de Inventario General
+
+                </label>
+
+                <input id="fileInput" type="file" name="file" accept=".xls,.xlsx,.xlsm" required class="block w-full rounded-xl border border-slate-300 bg-slate-50
+               file:mr-4  file:border-0
+               file:bg-primary file:px-5 file:py-3
+               file:font-medium file:text-white
+               hover:file:bg-primary-dark
+               focus:border-primary focus:ring-2 focus:ring-blue-200">
+
+                <p class="text-sm text-slate-500">
+                    Formatos permitidos: .xlsx y .xlsm
+                </p>
+
+                <p id="fileName" class="hidden rounded-lg bg-blue-50 px-4 py-2 text-sm text-heria-blue">
+                </p>
+
+            </div>
+
+            <!-- ERROR -->
+            <div id="errorBox" class="hidden rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            </div>
+
+            <!-- BOTÓN -->
+            <button type="submit" id="submitBtn" class="btn btn-primary self-center" disabled>
+                Iniciar revisión
+            </button>
+
+            <!-- PROCESANDO -->
+            <div id="processingMessage" class="hidden mt-8 flex items-center gap-4 rounded-xl
+           border border-blue-200 bg-blue-50 p-5">
+
+                <div class="h-6 w-6 animate-spin rounded-full
+               border-4 border-primary border-t-transparent">
+                </div>
+
+                <div>
+
+                    <p class="font-medium text-primary">
+                        Procesando archivo...
+                    </p>
+
+                    <p class="text-sm text-slate-600">
+                        Este proceso puede tardar algunos minutos.
+                    </p>
+
+                </div>
+
+            </div>
+        </form>
+
+        <!-- INFORMACIÓN -->
+        <!-- Información -->
+        <div class="mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-6">
+
+            <div class="border-l-4 border-heria-blue pl-4">
+                <h2 class="text-lg font-semibold text-heria-blue">
+                    Información importante
+                </h2>
+
+                <p class="mt-1 text-sm text-slate-600">
+                    Antes de iniciar la revisión, considere lo siguiente:
+                </p>
+            </div>
+
+            <ul class="mt-6 space-y-4 text-sm leading-6 text-slate-700">
+
+                <li>
+                    El archivo original <strong>no es modificado</strong> durante el proceso de revisión.
+                </li>
+
+                <li>
+                    Se genera un <strong>reporte en formato Excel</strong> con las observaciones detectadas.
+                </li>
+
+                <li>
+                    Las correcciones deben realizarse sobre el <strong>archivo original</strong>, no sobre el reporte
+                    generado.
+                </li>
+
+                <li>
+                    Los resultados corresponden a una revisión automática y <strong>deben complementarse con una
+                        revisión humana</strong>.
+                </li>
+
+            </ul>
+
+        </div>
+
+        {% endif %}
+
+    </section>
 </div>
+{% endblock %}
 
-{% endblock %} {% block js %}
-<script src="{{ url_for('static', filename='js/pages/ig/validacion.js') }}"></script>
+{% block js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const form = document.getElementById("upload-form");
+        const fileInput = document.getElementById("fileInput");
+        const fileName = document.getElementById("fileName");
+        const submitButton = document.getElementById("submitBtn");
+        const processingMessage = document.getElementById("processingMessage");
+        const errorBox = document.getElementById("errorBox");
+
+        checkIfJobInProgress();
+
+        // Paso 1: Seleccion de archivo
+        fileInput.addEventListener("change", () => {
+            if (fileInput.files.length > 0) {
+                setFilename(fileInput.files[0].name);
+                fileName.classList.remove("hidden");
+                submitButton.disabled = false;
+            } else {
+                fileName.classList.add("hidden");
+                submitButton.disabled = true;
+            }
+        });
+
+        // Paso 2: Envío del formulario
+        form.addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            if (!fileInput.files.length) return;
+
+            const formData = new FormData(form);
+
+            submitButton.disabled = true;
+            processingMessage.classList.remove("hidden");
+            errorBox.classList.add("hidden");
+
+            console.log("Submitting form with file:", fileInput.files[0].name);
+            console.log("route:", `${BASE_URL}/ig/analize`);
+
+            fetch(`${BASE_URL}/ig/analize`, {
+                method: "POST",
+                body: formData,
+            })
+                .then(async (res) => {
+                    const data = await res.json();
+
+                    if (!res.ok) {
+                        throw new Error(data.error || "No fue posible procesar la solicitud.");
+                    }
+
+                    console.log("data", data);
+
+                    return data;
+                })
+                .then((data) => {
+                    saveStatus(data.job_id, "ig", fileInput.files[0].name);
+                    checkStatus(data.job_id);
+                })
+                .catch((error) => {
+                    errorBox.textContent = error.message;
+
+                    errorBox.classList.remove("hidden");
+
+                    submitButton.disabled = false;
+
+                    processingMessage.classList.add("hidden");
+                });
+        });
+
+
+        // Paso 3: Verificación del estado del proceso
+        function checkStatus(jobId) {
+            fetch(`${BASE_URL}/ig/status/${jobId}`)
+                .then((res) => res.json())
+                .then((data) => {
+                    if (data.status === "done") {
+                        removeStatus();
+                        window.location.href = `${BASE_URL}/ig/reporte/${jobId}`;
+                    } else if (data.status === "processing") {
+                        setTimeout(() => checkStatus(jobId), 10000);
+                    } else if (data.status === "error") {
+                        removeStatus();
+                        showError(data);
+                        resetForm();
+                    }
+                })
+                .catch(() => {
+                    showError({
+                        error_message: "Error al consultar el estado del proceso.",
+                    });
+                    resetForm();
+                });
+        }
+
+        function saveStatus(jobId, type, file) {
+            localStorage.setItem("jobId", jobId);
+            localStorage.setItem("jobType", type);
+            localStorage.setItem("filename", fileInput.files[0].name);
+        }
+
+        function removeStatus() {
+            localStorage.removeItem("jobId");
+            localStorage.removeItem("jobType");
+            localStorage.removeItem("filename");
+        }
+
+        function checkIfJobInProgress() {
+            const jobId = localStorage.getItem("jobId");
+            const jobType = localStorage.getItem("jobType");
+            const filename = localStorage.getItem("filename");
+
+            if (jobId && jobType === "ig") {
+                processingMessage.classList.remove("hidden");
+                submitButton.disabled = true;
+                checkStatus(jobId);
+            }
+
+            if (filename) {
+                setFilename(filename);
+                fileName.classList.remove("hidden");
+                submitButton.disabled = false;
+            }
+        }
+
+        function resetForm() {
+            submitButton.disabled = false;
+            processingMessage.classList.add("hidden");
+            fileName.classList.add("hidden");
+        }
+
+        function setFilename(filename) {
+            fileName.textContent = `Archivo seleccionado: ${filename}`;
+        }
+
+        function showError(data) {
+            let message = data.error_message || "Ocurrió un error inesperado.";
+
+            errorBox.textContent = message;
+            errorBox.classList.remove("hidden");
+        }
+    });
+
+</script>
 {% endblock %}

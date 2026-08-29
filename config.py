@@ -21,6 +21,7 @@ class Config:
 
     # Modo mantenimiento
     MAINTENANCE_MODE = os.getenv("MAINTENANCE_MODE", "false").lower() == "true"
+    VITE_DEV = os.getenv("VITE_DEV", "false").lower() == "true"
 
 
 class DevelopmentConfig(Config):

@@ -9,15 +9,12 @@
 
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
     
-    <!-- {% if vite_dev() %}
+    {% if vite_dev() %}
         <script type="module" src="http://localhost:5173/app/static/js/app.js"></script>
     {% else %}
         <link rel="stylesheet" href="{{ url_for('static', filename='dist/app.css') }}">
         <script type="module" src="{{ url_for('static', filename='dist/app.js') }}"></script>
-    {% endif %} -->
-
-    <link rel="stylesheet" href="{{ url_for('static', filename='dist/app.css') }}">
-    <script type="module" src="{{ url_for('static', filename='dist/app.js') }}"></script>
+    {% endif %}
 
     {% block css %}{% endblock %}
 

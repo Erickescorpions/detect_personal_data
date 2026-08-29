@@ -7,7 +7,7 @@
     "test": "tests"
   },
   "scripts": {
-    "flask": "flask --app app run --debug",
+    "dev": "vite",
     "build": "vite build"
   },
   "repository": {

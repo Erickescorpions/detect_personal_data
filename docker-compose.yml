@@ -46,5 +46,22 @@ services:
 
     command: flask --app run.py run --host=0.0.0.0 --port=5000 --debug
 
+  node:
+    image: node:22
+
+    container_name: node-app
+
+    working_dir: /app
+
+    volumes:
+      - .:/app
+      - node-modules:/app/node_modules
+
+    ports:
+      - "5173:5173"
+
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+
 volumes:
   mysql-data:
+  node-modules:

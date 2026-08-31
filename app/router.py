@@ -1,7 +1,8 @@
+from sqlalchemy import text
 from app.application.use_cases.process_ig import process_ig
 from app.domain.models.finding_type import FindingType
 from app.domain.models.severity import Severity
-from app.extensions import executor
+from app.extensions import executor, db
 from app.infrastructure.persistence.analysis_sheet_store import (
     get_all,
     get_analysis,
@@ -181,3 +182,12 @@ def home():
 @main_bp.route("/test")
 def test():
     return render_template("test.html")
+
+
+@main_bp.route("/health")
+def health():
+    try:
+        db.session.execute(text("SELECT 1"))
+        return {"status": "ok", "database": "ok"}, 200
+    except Exception:
+        return {"status": "error", "database": "error"}, 503

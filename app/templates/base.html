@@ -8,16 +8,13 @@
     <title>{% block title %}HERIA - ACA UNAM{% endblock %}</title>
 
     <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" type="image/x-icon">
-    
-    <!-- {% if vite_dev() %}
-        <script type="module" src="http://localhost:5173/app/static/js/app.js"></script>
-    {% else %}
-        <link rel="stylesheet" href="{{ url_for('static', filename='dist/app.css') }}">
-        <script type="module" src="{{ url_for('static', filename='dist/app.js') }}"></script>
-    {% endif %} -->
 
+    {% if vite_dev() %}
+    <script type="module" src="http://localhost:5173/app/static/js/app.js"></script>
+    {% else %}
     <link rel="stylesheet" href="{{ url_for('static', filename='dist/app.css') }}">
     <script type="module" src="{{ url_for('static', filename='dist/app.js') }}"></script>
+    {% endif %}
 
     {% block css %}{% endblock %}
 
@@ -35,29 +32,26 @@
 <body>
     <div class="flex flex-col min-h-screen">
 
-        <header class="py-4 bg-primary border-b border-slate-200 shadow-sm">
+        <header class="bg-primary border-b border-slate-200 shadow-sm">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-                <div class="flex h-16 items-center justify-between">
+                <div
+                    class="flex min-h-16 flex-col items-center justify-center gap-3 py-4 sm:flex-row sm:justify-between">
 
                     <!-- Logo + título -->
-                    <div class="flex items-center gap-4">
-
+                    <div class="flex items-center justify-center gap-3 sm:gap-4">
                         <img src="{{ url_for('static', filename='images/aca_unam_logo.png') }}" alt="ACA-UNAM"
-                            class="h-15 w-auto">
+                            class="h-12 w-auto sm:h-15">
 
                         <img src="{{ url_for('static', filename='images/logo2.png') }}" alt="Herramienta"
-                            class="h-15 w-auto">
+                            class="h-12 w-auto sm:h-15">
 
                         <span class="hidden lg:block text-lg font-semibold text-white">
                             Herramienta de Revisión de Instrumentos Archivísticos
                         </span>
-
                     </div>
 
                     <!-- Navegación -->
-                    <nav class="flex items-center gap-6">
-
+                    <nav class="flex items-center gap-2 sm:gap-6">
                         <a href="{{ url_for('main.home') }}"
                             class="rounded-md px-3 py-2 text-sm font-medium text-white transition hover:bg-slate-100 hover:text-blue-700">
                             Inicio
@@ -67,11 +61,9 @@
                             class="rounded-md px-3 py-2 text-sm font-medium text-white transition hover:bg-slate-100 hover:text-blue-700">
                             Revisión IG
                         </a>
-
                     </nav>
 
                 </div>
-
             </div>
         </header>
 
@@ -79,10 +71,6 @@
             {% block content %}
             {% endblock %}
         </main>
-
-        <!-- <footer class="hidden">
-            <span>Hecho con ❤️ por Erick Vázquez</span>
-        </footer> -->
 
         <footer class="border-t border-slate-200 bg-primary text-white">
             <div class="container mx-auto px-6 py-10">

@@ -7,6 +7,7 @@
 {% endblock %}
 
 {% block content %}
+{% include "components/google-form.html" %}
 <div class="container mx-auto space-y-8 px-4 sm:px-6 lg:px-8 py-10">
     <section class="rounded-2xl bg-white p-8 shadow-sm border border-slate-200">
 
@@ -54,12 +55,8 @@
 
                 </label>
 
-                <input id="fileInput" type="file" name="file" accept=".xls,.xlsx,.xlsm" required class="block w-full rounded-xl border border-slate-300 bg-slate-50
-               file:mr-4  file:border-0
-               file:bg-primary file:px-5 file:py-3
-               file:font-medium file:text-white
-               hover:file:bg-primary-dark
-               focus:border-primary focus:ring-2 focus:ring-blue-200">
+                <input id="fileInput" type="file" name="file" accept=".xls,.xlsx,.xlsm" required
+                    class="block w-full rounded-xl border border-slate-300 bg-slate-50 file:mr-4 file:border-0 file:bg-primary file:px-5 file:py-3 file:font-medium file:text-white hover:file:bg-primary-dark focus:border-primary focus:ring-2 focus:ring-blue-200 disabled:cursor-not-allowed disabled:opacity-60">
 
                 <p class="text-sm text-slate-500">
                     Formatos permitidos: .xlsx y .xlsm
@@ -149,6 +146,8 @@
 {% block js %}
 <script>
     document.addEventListener("DOMContentLoaded", function () {
+        let jobInProgress = false;
+
         const form = document.getElementById("upload-form");
         const fileInput = document.getElementById("fileInput");
         const fileName = document.getElementById("fileName");
@@ -160,6 +159,11 @@
 
         // Paso 1: Seleccion de archivo
         fileInput.addEventListener("change", () => {
+            if (jobInProgress) {
+                fileInput.value = "";
+                return;
+            }
+
             if (fileInput.files.length > 0) {
                 setFilename(fileInput.files[0].name);
                 fileName.classList.remove("hidden");
@@ -174,16 +178,17 @@
         form.addEventListener("submit", function (event) {
             event.preventDefault();
 
+            if (jobInProgress) return;
             if (!fileInput.files.length) return;
 
             const formData = new FormData(form);
 
+            jobInProgress = true;
+            fileInput.disabled = true;
             submitButton.disabled = true;
+
             processingMessage.classList.remove("hidden");
             errorBox.classList.add("hidden");
-
-            console.log("Submitting form with file:", fileInput.files[0].name);
-            console.log("route:", `${BASE_URL}/ig/analize`);
 
             fetch(`${BASE_URL}/ig/analize`, {
                 method: "POST",
@@ -206,11 +211,11 @@
                 })
                 .catch((error) => {
                     errorBox.textContent = error.message;
-
                     errorBox.classList.remove("hidden");
 
+                    jobInProgress = false;
+                    fileInput.disabled = false;
                     submitButton.disabled = false;
-
                     processingMessage.classList.add("hidden");
                 });
         });
@@ -258,22 +263,37 @@
             const filename = localStorage.getItem("filename");
 
             if (jobId && jobType === "ig") {
-                processingMessage.classList.remove("hidden");
+                jobInProgress = true;
+
+                fileInput.disabled = true;
                 submitButton.disabled = true;
+
+                if (filename) {
+                    setFilename(filename);
+                    fileName.classList.remove("hidden");
+                }
+
+                processingMessage.classList.remove("hidden");
+
                 checkStatus(jobId);
+
+                return;
             }
+
+            jobInProgress = false;
 
             if (filename) {
                 setFilename(filename);
                 fileName.classList.remove("hidden");
-                submitButton.disabled = false;
             }
         }
 
         function resetForm() {
-            submitButton.disabled = false;
+            fileInput.disabled = false;
+            submitButton.disabled = true;
             processingMessage.classList.add("hidden");
             fileName.classList.add("hidden");
+            fileInput.value = "";
         }
 
         function setFilename(filename) {

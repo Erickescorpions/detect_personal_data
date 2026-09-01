@@ -9,6 +9,7 @@ class RowContext:
 
     row: tuple
     row_idx: int
+    register_number: int
     cols_to_process: dict
 
     def get(self, header: IGHeader):

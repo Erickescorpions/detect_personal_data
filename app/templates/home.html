@@ -37,8 +37,7 @@
 
         <div class="mt-8">
 
-            <a href="{{ url_for('main.validacion') }}"
-                class="btn btn-ghost">
+            <a href="{{ url_for('main.validacion') }}" class="btn btn-ghost">
 
                 Analizar Inventario General
 
@@ -58,22 +57,22 @@
             ¿Qué encontrarás en esta herramienta?
         </h2>
         <ul class="grid gap-3 md:grid-cols-2">
+            <!-- <li><a class="block rounded-lg border border-slate-200 px-4 py-3 transition hover:border-primary hover:bg-blue-50"
+                    href="#video">1. Video de presentación</a></li> -->
             <li><a class="block rounded-lg border border-slate-200 px-4 py-3 transition hover:border-primary hover:bg-blue-50"
-                    href="#video">1. Video de presentación</a></li>
+                    href="#uso">1. Cómo usar la herramienta</a></li>
             <li><a class="block rounded-lg border border-slate-200 px-4 py-3 transition hover:border-primary hover:bg-blue-50"
-                    href="#uso">2. Cómo usar la herramienta</a></li>
+                    href="#resultados">2. Cómo interpretar los resultados</a></li>
             <li><a class="block rounded-lg border border-slate-200 px-4 py-3 transition hover:border-primary hover:bg-blue-50"
-                    href="#resultados">3. Cómo interpretar los resultados</a></li>
+                    href="#consideraciones">3. Alcance y consideraciones</a></li>
             <li><a class="block rounded-lg border border-slate-200 px-4 py-3 transition hover:border-primary hover:bg-blue-50"
-                    href="#consideraciones">4. Alcance y consideraciones</a></li>
+                    href="#normativa">4. Marco normativo aplicable</a></li>
             <li><a class="block rounded-lg border border-slate-200 px-4 py-3 transition hover:border-primary hover:bg-blue-50"
-                    href="#normativa">5. Marco normativo aplicable</a></li>
-            <li><a class="block rounded-lg border border-slate-200 px-4 py-3 transition hover:border-primary hover:bg-blue-50"
-                    href="#soporte">6. Soporte y contacto</a></li>
+                    href="#soporte">5. Soporte y contacto</a></li>
         </ul>
     </section>
 
-    <section class="rounded-2xl bg-white p-8 shadow-sm border border-slate-200" id="video">
+    <!-- <section class="rounded-2xl bg-white p-8 shadow-sm border border-slate-200" id="video">
         <h2 class="mb-6 text-2xl font-bold text-primary">
             Video de presentación
         </h2>
@@ -87,7 +86,7 @@
                 Tu navegador no soporta la reproducción de video.
             </video>
         </div>
-    </section>
+    </section> -->
 
     <!-- USO -->
     <section class="rounded-2xl bg-white p-8 shadow-sm border border-slate-200" id="uso">
@@ -163,8 +162,8 @@
         <ul class="list-inside space-y-2 text-slate-600">
             <li>
                 <a class="block rounded-lg border border-slate-200 px-4 py-3 transition hover:border-primary hover:bg-blue-50"
-                    href="{{ url_for('static', filename='files/ICCA2025.pdf' )}}" target="_blank">
-                    ICCA 2025
+                    href="https://www.aca.unam.mx/instrumentos/formatos.php" target="_blank">
+                    Instrumentos de Control y Consulta Archivística
                 </a>
             </li>
             <li>

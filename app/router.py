@@ -128,23 +128,23 @@ def reporte(job_id):
     if not sheets:
         return render_template("errors/report_expired.html"), 410
 
-    selected_sheet_id = request.args.get("id", type=int)
-
-    if selected_sheet_id is None:
-        selected_sheet_id = sheets[0].id
-
+    selected_sheet_id = request.args.get("id", None, type=int)
     sheet_report_db = get_analysis(job.id, selected_sheet_id)
 
-    if not sheet_report_db:
-        return render_template("errors/report_expired.html"), 410
-
-    sheet_report = ReportSerializer.deserialize_sheet(sheet_report_db.report)
+    if sheet_report_db:
+        sheet_report = (
+            ReportSerializer.deserialize_sheet(sheet_report_db.report)
+            if sheet_report_db.report
+            else None
+        )
+    else:
+        sheet_report = None
 
     return render_template(
         "ig/download.html",
         job_id=job_id,
         sheets=sheets,
-        selected_sheet_id=selected_sheet_id,
+        selected_sheet_id=sheet_report_db.id,
         sheet_report=sheet_report,
         Severity=Severity,
         FindingType=FindingType,

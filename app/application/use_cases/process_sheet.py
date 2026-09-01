@@ -103,6 +103,22 @@ def find_data_limit(ws, registro_col) -> tuple[int, int]:
     return -1, -1
 
 
+def is_footer_row(row) -> bool:
+    target = "el presente inventario"
+
+    footer_values = row[:5]
+    for value in footer_values:
+        if not isinstance(value, str):
+            continue
+
+        normalized = value.strip().lower()
+
+        if target in normalized:
+            return True
+
+    return False
+
+
 def is_valid_row_or_just_and_extension(context: RowContext) -> bool:
     """
     Determina si es una fila con todos los valores o si es una fila con solo valores extra de DOCUMENTACION que excedian el limite de alto de celda y se pusieron en una fila aparte, es decir, si es una fila de extension de DOCUMENTACION
@@ -148,20 +164,22 @@ def process_sheet(
 
     headers = sheet_analysis.headers
     data_row_start = headers.data_row_start
-    data_row_end, footer_row = find_data_limit(
-        sheet, headers.headers_map[IGHeader.REGISTRO]
-    )
+    # data_row_end, footer_row = find_data_limit(
+    #     sheet, headers.headers_map[IGHeader.REGISTRO]
+    # )
 
-    footer = IGFooterExtractor().extract(sheet, footer_row)
-    apply_issues(sheet_report, 0, footer.observations)
-
-    rows = excel_reader.read_sheet(sheet, data_row_start, data_row_end)
+    rows = excel_reader.read_sheet(sheet, data_row_start)
 
     cols_to_process = build_columns_map(headers.headers_map)
+    footer_row = -1
 
     codigo_clasificacion_val = CodigoClasificacionValidator(CodigoClasificacionParser())
 
     for row_idx, row in enumerate(rows):
+        if is_footer_row(row):
+            footer_row = row_idx + data_row_start
+            break
+
         if is_empty_row(row, cols_to_process) or is_year_separator(row):
             continue
 
@@ -212,6 +230,16 @@ def process_sheet(
             )
 
             raise
+
+    if footer_row == -1:
+        logger.warning(
+            "No se encontró el pie de página en la hoja %s del job %s",
+            sheet_name,
+            job_id,
+        )
+    else:
+        footer = IGFooterExtractor().extract(sheet, footer_row)
+        apply_issues(sheet_report, 0, footer.observations)
 
     # -------------------------------------------------------------------
     # --------  GUARDADO DE REPORTE Y GENERACION DE OBS EN EXCEL --------

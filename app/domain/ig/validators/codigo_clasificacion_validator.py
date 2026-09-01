@@ -194,7 +194,7 @@ class CodigoClasificacionValidator:
                 type=FindingType.CODIGO_CLASIFICACION,
                 severity=Severity.LOW,
                 column_name=IGHeader.CLASIFICACION.value,
-                register_number=context.get(IGHeader.REGISTRO),
+                register_number=context.register_number,
                 col=context.get_col(IGHeader.CLASIFICACION),
                 row=context.row_idx,
             )

@@ -21,7 +21,7 @@ class IGHeaderAnalyzer:
                 data_row_start=0,
                 observations=[
                     Observation(
-                        message=f'No se encontró la fila de encabezados requerida en la hoja "{sheet.title}".',
+                        message=f'No se encontraron los encabezados requeridos en la hoja "{sheet.title}".',
                         type=FindingType.ENCABEZADO_IG,
                         severity=Severity.HIGH,
                     )
@@ -29,7 +29,6 @@ class IGHeaderAnalyzer:
             )
 
         headers_map, observations = self._map_headers(sheet, header_row_index)
-
         data_row_start = header_row_index + 2
 
         return HeaderAnalyzerResult(

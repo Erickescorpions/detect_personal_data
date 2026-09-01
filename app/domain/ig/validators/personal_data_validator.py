@@ -45,7 +45,7 @@ class PersonalDataValidator:
                         row=context.row_idx,
                         col=column_idx,
                         column_name=header.value,
-                        register_number=context.get(IGHeader.REGISTRO),
+                        register_number=context.register_number,
                     )
                 )
 

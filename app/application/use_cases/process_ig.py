@@ -25,6 +25,10 @@ from app.domain.detectors.personal_data.personal_data_detector import (
     PersonalDataDetector as PDD2,
 )
 from openpyxl.cell.cell import MergedCell
+from app.domain.ig.validators.codigo_clasificacion_validator import (
+    CodigoClasificacionValidator,
+)
+from app.domain.ig.parsing.codigo_clasificacion_parser import CodigoClasificacionParser
 
 import os
 import traceback
@@ -53,11 +57,13 @@ def build_validators():
     location_validator = LocationValidator(LocationReviewService())
     personal_data_validator = PersonalDataValidator(PersonalDataReviewService(PDD2()))
     observation_validator = ObservationValidator()
+    codigo_clasificacion_val = CodigoClasificacionValidator(CodigoClasificacionParser())
 
     return (
         location_validator,
         personal_data_validator,
         observation_validator,
+        codigo_clasificacion_val,
     )
 
 
@@ -70,38 +76,45 @@ def process_ig(app, job_id, file_path, filename, temp_folder):
         try:
             logger.info("Iniciando proceso para el job: %s", job_id)
 
+            # cargamos el excel en modo lectura para analizarlo y en modo escritura para agregar comentarios
             excel_instance = load_workbook_read(file_path)
+
+            # obtiene la informacion de identificacion de las hojas de los inventarios y los encabezados de cada hoja
             excel_analysis = analyze_ig(excel_instance)
+
+            # obtenemos el area universitaria a la que pertenece el inventario y construimos los validadores
             area = resolve_university_area(excel_analysis.data.university_area)
             validators = build_validators()
-
-            relleno_amarillo = PatternFill(
-                start_color="FFFFFF00", end_color="FFFFFF00", fill_type="solid"
-            )
 
             ig_reader = ExcelReader()
             excel_observations = {}
 
+            catalog_areas = excel_analysis.data.catalog_areas
+
             for i, sheet_name in enumerate(excel_analysis.data.sheet_names):
                 sheet_analysis = excel_analysis.sheets_analysis[sheet_name]
-                sheet_data = excel_analysis.data
+
                 process_sheet(
-                    sheet_analysis,
-                    sheet_data.catalog_areas,
-                    sheet_name,
-                    i,
-                    validators,
                     job_id,
+                    i,
+                    sheet_name,
+                    sheet_analysis,
+                    catalog_areas,
+                    area,
+                    validators,
                     excel_instance,
                     excel_observations,
                     ig_reader,
-                    area,
                 )
 
             if excel_instance is not None:
                 excel_instance.close()
 
             excel_instance_w = load_workbook_write(file_path)
+
+            relleno_amarillo = PatternFill(
+                start_color="FFFFFF00", end_color="FFFFFF00", fill_type="solid"
+            )
 
             for sheet_name, observations_by_cell in excel_observations.items():
                 book = excel_instance_w.get_sheet_by_name(sheet_name)

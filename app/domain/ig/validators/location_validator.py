@@ -57,7 +57,7 @@ class LocationValidator:
                     row=row_idx,
                     col=column_idx,
                     column_name=IGHeader.UBICACION.value,
-                    register_number=context.get(IGHeader.REGISTRO),
+                    register_number=context.register_number,
                 )
             )
 
@@ -71,7 +71,7 @@ class LocationValidator:
                     row=row_idx,
                     col=column_idx,
                     column_name=IGHeader.UBICACION.value,
-                    register_number=context.get(IGHeader.REGISTRO),
+                    register_number=context.register_number,
                 )
             )
 
@@ -89,7 +89,7 @@ class LocationValidator:
                     row=row_idx,
                     col=context.get_col(IGHeader.OBSERVACIONES),
                     column_name=IGHeader.OBSERVACIONES.value,
-                    register_number=context.get(IGHeader.REGISTRO),
+                    register_number=context.register_number,
                 )
             )
 

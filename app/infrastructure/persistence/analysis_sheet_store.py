@@ -30,12 +30,16 @@ def get_all(analysis_id):
 
 
 def get_analysis(analysis_id, sheet_id):
-    return (
-        AnalysisSheetsModel.query.filter_by(
+
+    if sheet_id:
+        return AnalysisSheetsModel.query.filter_by(
             id=sheet_id,
             analysis_id=analysis_id,
-        )
-        .filter(AnalysisSheetsModel.report.isnot(None))
+        ).first()
+
+    return (
+        AnalysisSheetsModel.query.filter_by(analysis_id=analysis_id)
+        .order_by(AnalysisSheetsModel.order)
         .first()
     )
 
@@ -46,7 +50,6 @@ def get_analysis_sheets(analysis_id):
             AnalysisSheetsModel.id, AnalysisSheetsModel.sheet_name
         )
         .filter_by(analysis_id=analysis_id)
-        .filter(AnalysisSheetsModel.report.isnot(None))
         .order_by(AnalysisSheetsModel.order)
         .all()
     )

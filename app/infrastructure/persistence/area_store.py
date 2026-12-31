@@ -1,6 +1,8 @@
-from app.infrastructure.persistence.models.area_model import AreaModel
-from app.infrastructure.persistence.models.area_producer_model import AreaProducerModel
-from app.extensions import db
+from app.database.models import (
+    AreaModel,
+    ProducingAreaModel,
+)
+from app.database.extensions import db
 
 
 def get_or_create_area(name):
@@ -32,12 +34,12 @@ def get_or_create_area_producer(area_info, area_id):
     if len(clave) > 10:
         clave = "NA"
 
-    area_producer = AreaProducerModel.query.filter_by(
+    area_producer = ProducingAreaModel.query.filter_by(
         name=name, area_id=area_id
     ).first()
 
     if not area_producer:
-        area_producer = AreaProducerModel(name=name, clave=clave, area_id=area_id)
+        area_producer = ProducingAreaModel(name=name, clave=clave, area_id=area_id)
         db.session.add(area_producer)
         db.session.commit()
 

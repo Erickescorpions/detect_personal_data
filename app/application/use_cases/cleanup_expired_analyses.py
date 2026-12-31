@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 import os
-from app.extensions import db
+from app.database.extensions import db
 
 from app.infrastructure.persistence.analysis_sheet_store import (
     clear_files,

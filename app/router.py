@@ -1,8 +1,9 @@
 from sqlalchemy import text
-from app.application.use_cases.process_ig import process_ig
+# from app.application.use_cases.process_ig import process_ig
 from app.domain.models.finding_type import FindingType
 from app.domain.models.severity import Severity
-from app.extensions import executor, db
+from app.extensions import executor
+from app.database.extensions import db
 from app.infrastructure.persistence.analysis_sheet_store import (
     get_all,
     get_analysis,
@@ -42,52 +43,52 @@ def allowed_extension(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
-@main_bp.route("/ig/analize", methods=["POST"])
-def analize():
+# @main_bp.route("/ig/analize", methods=["POST"])
+# def analize():
 
-    if "file" not in request.files:
-        return jsonify({"error": "No se adjunto un archivo para analizar"}), 400
+#     if "file" not in request.files:
+#         return jsonify({"error": "No se adjunto un archivo para analizar"}), 400
 
-    file = request.files["file"]
-    if file.filename == "":
-        return jsonify({"error": "No se selecciono un archivo valido"}), 400
+#     file = request.files["file"]
+#     if file.filename == "":
+#         return jsonify({"error": "No se selecciono un archivo valido"}), 400
 
-    if not allowed_extension(file.filename):
-        return (
-            jsonify(
-                {
-                    "error": "No es una extension valida, se requiere: "
-                    + ", ".join(ALLOWED_EXTENSIONS)
-                }
-            ),
-            400,
-        )
+#     if not allowed_extension(file.filename):
+#         return (
+#             jsonify(
+#                 {
+#                     "error": "No es una extension valida, se requiere: "
+#                     + ", ".join(ALLOWED_EXTENSIONS)
+#                 }
+#             ),
+#             400,
+#         )
 
-    job_id = str(uuid.uuid4())
-    # guardamos el archivo provisionalmente
-    filename = f"{job_id}_{secure_filename(file.filename)}"
-    file_path = os.path.join(current_app.config["UPLOAD_FOLDER"], filename)
-    os.makedirs(current_app.config["UPLOAD_FOLDER"], exist_ok=True)
-    file.save(file_path)
+#     job_id = str(uuid.uuid4())
+#     # guardamos el archivo provisionalmente
+#     filename = f"{job_id}_{secure_filename(file.filename)}"
+#     file_path = os.path.join(current_app.config["UPLOAD_FOLDER"], filename)
+#     os.makedirs(current_app.config["UPLOAD_FOLDER"], exist_ok=True)
+#     file.save(file_path)
 
-    try:
-        create_job(job_id, file_path)
-    except Exception as e:
-        return jsonify({"error": str(e)}), 400
+#     try:
+#         create_job(job_id, file_path)
+#     except Exception as e:
+#         return jsonify({"error": str(e)}), 400
 
-    temp_folder = current_app.config["TEMP_FOLDER"]
-    os.makedirs(temp_folder, exist_ok=True)
+#     temp_folder = current_app.config["TEMP_FOLDER"]
+#     os.makedirs(temp_folder, exist_ok=True)
 
-    executor.submit(
-        process_ig,
-        current_app._get_current_object(),
-        job_id,
-        file_path,
-        filename,
-        temp_folder,
-    )
+#     executor.submit(
+#         process_ig,
+#         current_app._get_current_object(),
+#         job_id,
+#         file_path,
+#         filename,
+#         temp_folder,
+#     )
 
-    return jsonify({"job_id": job_id}), 202
+#     return jsonify({"job_id": job_id}), 202
 
 
 @main_bp.route("/ig/status/<job_id>")

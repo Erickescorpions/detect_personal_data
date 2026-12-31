@@ -1,13 +1,13 @@
-from app.extensions import db
-from app.infrastructure.persistence.models.analysis_model import (
+from app.database.extensions import db
+from app.database.models import (
     AnalysisModel,
-    AnalysisSheetsModel,
+    AnalysisSheetModel,
 )
 from sqlalchemy import null, or_
 
 
 def save_analysis_sheet(sheet_name, report, order, analysis_id, area_producer_id):
-    analysis_sheet = AnalysisSheetsModel(
+    analysis_sheet = AnalysisSheetModel(
         analysis_id=analysis_id,
         area_producer_id=area_producer_id,
         sheet_name=sheet_name,
@@ -23,8 +23,8 @@ def save_analysis_sheet(sheet_name, report, order, analysis_id, area_producer_id
 
 def get_all(analysis_id):
     return (
-        AnalysisSheetsModel.query.filter_by(analysis_id=analysis_id)
-        .order_by(AnalysisSheetsModel.order)
+        AnalysisSheetModel.query.filter_by(analysis_id=analysis_id)
+        .order_by(AnalysisSheetModel.order)
         .all()
     )
 
@@ -32,25 +32,25 @@ def get_all(analysis_id):
 def get_analysis(analysis_id, sheet_id):
 
     if sheet_id:
-        return AnalysisSheetsModel.query.filter_by(
+        return AnalysisSheetModel.query.filter_by(
             id=sheet_id,
             analysis_id=analysis_id,
         ).first()
 
     return (
-        AnalysisSheetsModel.query.filter_by(analysis_id=analysis_id)
-        .order_by(AnalysisSheetsModel.order)
+        AnalysisSheetModel.query.filter_by(analysis_id=analysis_id)
+        .order_by(AnalysisSheetModel.order)
         .first()
     )
 
 
 def get_analysis_sheets(analysis_id):
     return (
-        AnalysisSheetsModel.query.with_entities(
-            AnalysisSheetsModel.id, AnalysisSheetsModel.sheet_name
+        AnalysisSheetModel.query.with_entities(
+            AnalysisSheetModel.id, AnalysisSheetModel.sheet_name
         )
         .filter_by(analysis_id=analysis_id)
-        .order_by(AnalysisSheetsModel.order)
+        .order_by(AnalysisSheetModel.order)
         .all()
     )
 
@@ -68,7 +68,7 @@ def get_expired(expiration_date):
 
 
 def delete_by_analysis_id(analysis_id):
-    AnalysisSheetsModel.query.filter_by(analysis_id=analysis_id).delete()
+    AnalysisSheetModel.query.filter_by(analysis_id=analysis_id).delete()
 
 
 def clear_files(analysis_id):

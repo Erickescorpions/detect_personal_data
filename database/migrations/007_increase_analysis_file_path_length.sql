@@ -1,3 +1,0 @@
-ALTER TABLE analysis_ig
-    MODIFY COLUMN file VARCHAR(512) NULL,
-    MODIFY COLUMN output_path VARCHAR(512) NULL;

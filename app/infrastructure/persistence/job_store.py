@@ -1,6 +1,6 @@
 from datetime import datetime
-from app.extensions import db
-from app.infrastructure.persistence.models.analysis_model import AnalysisModel
+from app.database.extensions import db
+from app.database.models import AnalysisModel
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy import func
 

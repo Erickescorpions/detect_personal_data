@@ -11,7 +11,7 @@ from app.domain.services.location_review_service import LocationReviewService
 from app.domain.ig.validators.location_validator import LocationValidator
 from app.domain.ig.validators.observation_validator import ObservationValidator
 from app.domain.ig.validators.personal_data_validator import PersonalDataValidator
-from app.extensions import db
+from app.database.extensions import db
 from app.domain.ig.analyzers.ig_excel_analyzer import IGExcelAnalyzer
 from app.infrastructure.excel.excel_reader import ExcelReader
 from app.infrastructure.excel.excel_loader import (
